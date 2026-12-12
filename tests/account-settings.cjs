@@ -9,6 +9,8 @@ const props={gamingEnabled:false,gamingPlatforms:[],onGamingChange(){},onGamePla
 const render=(extra={})=>renderToStaticMarkup(React.createElement(RemindersProvider,null,React.createElement(Account,{...props,...extra})));
 const sections=html=>html.match(/<button class="account-menu-row" id="settings-[^"]+-link"/g)||[];
 const member=render();
+assert.match(render({initialSection:"settings-appearance"}),/Jump back in/,"Home customisation links to Appearance");
+assert.match(render({initialSection:"settings-notifications"}),/id="settings-notifications"/,"Updates link opens Notifications");
 assert.equal(sections(member).length,8);
 for(const label of ['Feedback','Appearance &amp; home','Gaming','Notifications','Security &amp; sessions','Your data &amp; account','Install &amp; updates'])assert.ok(member.includes(label),label);
 assert.ok(!member.includes('Owner tools'));assert.ok(!member.includes('Create invite'));assert.ok(!member.includes('Manage releases'));

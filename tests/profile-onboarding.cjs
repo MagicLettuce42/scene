@@ -48,7 +48,7 @@ assert.match(editor,/role="alert"/,'upload error announced');
 assert.match(editor,/Remove photo/); assert.match(editor,/Use this photo/);
 const welcome = fs.readFileSync('app/components/welcome.tsx','utf8');
 assert.match(welcome,/useState\(gamingEnabled\)/,'setup reuses current preference');
-assert.match(welcome,/onComplete\(choices, palette, gaming\)/);
+assert.match(welcome,/onComplete\(choices, palette, gaming, country\)/);
 console.log('PASS: profile validation, size limits, removal, persistence, account isolation and Gaming setup.');
 (async () => {
   let crop, encoded = 0, reads = 0;

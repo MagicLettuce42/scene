@@ -6,9 +6,9 @@ export function appManifest(now = new Date()) {
     background = halloween ? "#16121d" : "#faf9f7";
   return {
     id: "/",
-    name: "Scene — Find your next watch",
+    name: "Scene — Your entertainment library",
     short_name: "Scene",
-    description: "Find your next watch, follow upcoming releases and keep your watchlist across devices.",
+    description: "Track series, games and manga, find films on your services and plan what’s next.",
     lang: "en-GB",
     start_url: "/?source=homescreen",
     scope: "/",

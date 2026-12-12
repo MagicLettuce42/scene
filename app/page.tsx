@@ -68,10 +68,11 @@ import ShareTitle from "./components/share-title";
 import SpoilerContent, { SpoilerSettings } from "./components/spoiler-content";
 import SeriesGuide from "./components/series-guide";
 import SceneWordmark from "./components/scene-wordmark";
-import SceneNavigation from "./components/scene-navigation";
+import SceneHub from "./components/scene-hub";
+import SceneNavigation, {BrowseLinks, type Surface} from "./components/scene-navigation";
 import UpdatesInbox, { useSceneUpdates } from "./components/updates-inbox";
 import { parseSearchIntent } from "../lib/search-intent";
-import DaylightWatchlist from "./components/daylight-watchlist";
+
 import EpisodeTracker from "./components/episode-tracker";
 import NextUp from "./components/next-up";
 import SyncStatus from "./components/sync-status";
@@ -196,7 +197,9 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
   const [searchInfo,setSearchInfo]=useState<{suggestion?:string|null;interpretation?:string;emptyReason?:string}>({});
   const [movieNightEntry,setMovieNightEntry]=useState(false);
   const [mangaInitialTab,setMangaInitialTab]=useState<"explore"|"mine">("explore");
-  const [searchScope,setSearchScope]=useState<"all"|"movie"|"series"|"games">("all");
+  const [spotlightKey,setSpotlightKey]=useState("");
+  const [surface,setSurface]=useState<Surface>(null);
+  const [searchScope,setSearchScope]=useState<"all"|"movie"|"series"|"games"|"manga">("all");
   const searchRegion = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!searchFocused) return;
@@ -221,7 +224,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
   const [requestedView, setView] = useState<View>("discover"),
     [query, setQuery] = useState(""),
     [submitted, setSubmitted] = useState("");
-  useEffect(()=>setSearchScope("all"),[submitted]);
+  useEffect(()=>{if(!library.gamingEnabled && searchScope==="games")setSearchScope("all");},[library.gamingEnabled,searchScope]);
   const [searchPage, setSearchPage] = useState(1), [searchHasMore, setSearchHasMore] = useState(false),
     [searchMoreBusy, setSearchMoreBusy] = useState(false), [searchMoreError, setSearchMoreError] = useState("");
   const [searchPeople, setSearchPeople] = useState<Person[]>([]),
@@ -380,6 +383,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
         userNavigated.current = true;
         startApplied.current = true;
         setSharedToken(token);
+        setSurface(null);
         setView("watchlist");
         viewRef.current = "watchlist";
         setWatchlistTab("shared");
@@ -604,6 +608,8 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     rememberTab();
     searchAbort.current?.abort();
     setSearching(false); setSearchChecking(false); setSearchMoreBusy(false); setSearchMoreError("");
+    setSurface(null);
+    setSearchScope("all");
     setView(next);
     viewRef.current = next;
     const previous = tabMemory.current[next];
@@ -633,6 +639,24 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     try {
       sessionStorage.setItem(tabsStorageKey, JSON.stringify({ view: next, provider: activeProvider, tabs: tabMemory.current }));
     } catch {}
+  }
+  function openSurface(next: Surface) {
+    if (next === "search" && (submitted || surface === "search")) {
+      window.scrollTo({top:0,behavior:"instant"});
+      searchInput.current?.focus();
+      return;
+    }
+    navigate("discover");
+    setSurface(next);
+    setShowFilters(false);
+    if(next==="search")requestAnimationFrame(()=>searchInput.current?.focus());
+  }
+  function browseView(next: View) {
+    navigate(next);
+    clearSearch();
+    if (next === "manga") setMangaInitialTab("explore");
+    restoreScroll.current=0;
+    window.scrollTo({top:0,behavior:"instant"});
   }
   function onFeedback(t: Title, action: FeedbackAction) {
     const previous = findFeedback(feedback, t);
@@ -997,6 +1021,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     return () => controller.abort();
   }, [submitted, library.gamingEnabled]);
   function setGameStatus(id: string, status: GameStatus | null) {
+    setUndoFeedback(null);
     library.setGameStatus(id, status, gameResults.find(game => game.id === id) || library.gameDetails[id]);
     setToast(
       status === "later"
@@ -1026,14 +1051,23 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     requestAnimationFrame(() => (document.querySelector("#catalogue-filters select") as unknown as HTMLSelectElement | null)?.focus());
   }
   const [showMoreDiscover, setShowMoreDiscover] = useState(false);
-  const visibleHomeSections = library.home.sections.filter(
-    (id) => id !== "tonight" && id !== "watchlist" && (id!=="games"||library.gamingEnabled) && !library.home.hidden.includes(id),
-  );
+  const homePage=discovering && !surface;
+  const hubPage=discovering && (surface==="library" || surface==="calendar");
+  const searchPageOpen=discovering && surface==="search";
+  const homeFormats=library.home.formats;
+  const visibleHomeSections = library.home.sections.filter(id=>{
+    if(id==="tonight"||id==="watchlist"||library.home.hidden.includes(id))return false;
+    if(id==="games")return library.gamingEnabled&&homeFormats.includes("game");
+    if(id==="manga"||id==="reading")return homeFormats.includes("manga");
+    if(id==="calendar")return homeFormats.includes("series");
+    if(id==="rated"||id==="short"||id==="recent")return homeFormats.includes("movie");
+    return homeFormats.includes("movie")||homeFormats.includes("series");
+  });
   const displayedHomeSections = showMoreDiscover ? visibleHomeSections : visibleHomeSections.slice(0, 2);
   const halloweenHome = false;
   const specialLibrary =
     view === "watchlist" && !submitted && ["shared", "watching", "calendar", "stats"].includes(watchlistTab);
-  const serviceFilterEnabled = !gaming && !(specialLibrary && ["shared", "stats"].includes(watchlistTab));
+  const serviceFilterEnabled = searchScope!=="manga" && searchScope!=="games" && !gaming && !(specialLibrary && ["shared", "stats"].includes(watchlistTab));
   const serviceFilter = (
     <label htmlFor="service-filter">
       Service
@@ -1093,7 +1127,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     library.tracking.map((t) => t.title.id),
   ]);
   const openCalendar = () => {
-    navigate("watchlist");
+    browseView("watchlist");
     setWatchlistTab("calendar");
   };
   const watchlistGroups = [
@@ -1198,7 +1232,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
                   <SlidersHorizontal size={16} /><span className="discovery-action-label">Filters</span> {hasFilters && <span className="active-dot" />}
                 </button>
               )}
-              {!discovering && !specialLibrary && !upcoming && !gaming && (
+              {!discovering && serviceFilterEnabled && !specialLibrary && !upcoming && !gaming && (
                 <button
                   className="icon-button shuffle"
                   aria-label="Pick a title for me"
@@ -1231,27 +1265,33 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
       />
     );
   return (
-    <div className="daylight-shell">
+    <div className={`daylight-shell scene-app ${homePage?"scene-home-page":""}`}>
       <SceneMotion />
       <QualityMonitor userId={account.id} enabled={library.sharePerformance && library.loaded && privacyConsent.performance} />
-      <SceneNavigation unreadCount={updates.unread} onUpdates={()=>setDialog("updates")} view={view} submitted={Boolean(submitted)} gamingEnabled={library.gamingEnabled} ready={ready} savedCount={saved.length} photo={library.avatar} name={account.name} onNavigate={navigate} onSearch={()=>{if(view==="manga")navigate("discover");window.scrollTo({top:0,behavior:"instant"});requestAnimationFrame(()=>searchInput.current?.focus());}} onAccount={()=>setDialog("account")}/>
+      <SceneNavigation surface={surface} onSurface={openSurface} unreadCount={updates.unread} onUpdates={()=>setDialog("updates")} view={view} submitted={Boolean(submitted)} gamingEnabled={library.gamingEnabled} ready={ready} savedCount={saved.length} photo={library.avatar} name={account.name} onNavigate={browseView} onAccount={()=>setDialog("account")}/>
       <main
         id="main"
         className={`page compact-page density-${library.home.density} ${view === "films" || view === "series" ? "library-browse" : ""} ${halloweenHome ? "seasonal-home" : discovering && !halloween ? "screening-home" : ""} ${watchlistScreen ? "watchlist-page" : ""}`}
       >
         <AppUpdateNotice pending={library.pending} />
         {view==="manga"&&!submitted&&<Suspense fallback={<p role="status">Loading manga…</p>}><MangaView initialTab={mangaInitialTab} collection={library.manga} onUpdate={library.updateManga} syncStatus={library.status} syncMessage={library.message}/></Suspense>}
-        <div hidden={view==="manga"&&!submitted}>
-        <section className="intro">
-          <h1 className={`daylight-page-heading${discovering ? " daylight-discover-title" : ""}`}>{discovering ? "Find your next favourite." : heading}</h1>
+        {(homePage||hubPage)&&ready&&<SectionBoundary section={surface||"home"}><SceneHub
+          library={library} surface={surface} onPick={setSpotlightKey} actions={cardActions} onEpisodes={onEpisodes}
+          notice={message=>{setUndoFeedback(null);setToast(message);}} search={()=>openSurface("search")}
+          watchlist={()=>{browseView("watchlist");setWatchlistTab("saved");}} episodes={openCalendar} upcoming={()=>browseView("upcoming")}
+          settings={()=>{setAccountSection("settings-appearance");setDialog("account");}}
+        /></SectionBoundary>}
+        {!(view==="manga"&&!submitted)&&!hubPage&&<div>
+        {!homePage&&<section className="intro">
+          <h1 className={`daylight-page-heading${discovering ? " daylight-discover-title" : ""}`}>{discovering ? "Search" : heading}</h1>
           {library.theme!=="daylight"&&<button className="daylight-theme-invite text-button" onClick={()=>library.setTheme("daylight")}>Try the new Daylight theme</button>}
           <div className="daylight-search-area">
             <div className="search-region" ref={searchRegion} onFocusCapture={()=>setSearchFocused(true)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();document.getElementById("search")?.focus();setSearchFocused(false);}}}>
           <form className="search-form" onSubmit={search} role="search">
             <label htmlFor="search" className="sr-only">
               {library.gamingEnabled
-                ? "Search films, TV series, actors, directors and games"
-                : "Search films, TV series, actors and directors"}
+                ? "Search films, TV series, people, games and manga"
+                : "Search films, TV series, people and manga"}
             </label>
             <Search size={21} />
             <input
@@ -1263,22 +1303,26 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
               enterKeyHint="search"
               minLength={2}
               maxLength={100}
-              placeholder={library.gamingEnabled ? "Search for a film, TV series or game" : "Search for a film or TV series"}
+              placeholder={library.gamingEnabled ? "Films, series, games and manga" : "Films, series and manga"}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <button type="submit" aria-label="Search" disabled={searching || query.trim().length < 2}>
-              {searching ? <LoaderCircle className="spin" size={20} /> : <ArrowRight size={20} />}
+            <button type="submit" aria-label="Search" disabled={query.trim().length < 2}>
+              {searching && searchScope!=="games" && searchScope!=="manga" ? <LoaderCircle className="spin" size={20} /> : <ArrowRight size={20} />}
             </button>
           </form>
-          <SearchSuggestions query={query} accountId={account.id} selected={activeServices} active={searchFocused} onChoose={t=>{setSearchFocused(false);openTitle(t);}} onSearch={q=>{setQuery(q);void search(undefined,q);}}/>
+          <SearchSuggestions query={query} accountId={account.id} selected={activeServices} active={searchFocused&&searchScope!=="manga"&&searchScope!=="games"} onChoose={t=>{setSearchFocused(false);openTitle(t);}} onSearch={q=>{setQuery(q);void search(undefined,q);}}/>
             </div>
           </div>
           <div className="daylight-catalogue-toolbar">
-            <div className="daylight-type-tabs" role="group" aria-label="Title type">{([{id:"all",label:"All",view:"discover"},{id:"movie",label:"Films",view:"films"},{id:"series",label:"TV series",view:"series"},...(library.gamingEnabled?[{id:"games",label:"Games",view:"gaming"}]:[])] as const).map(t=><button key={t.id} aria-pressed={submitted?searchScope===t.id:view===t.view} className={(submitted?searchScope===t.id:view===t.view)?"active":""} onClick={()=>{if(submitted)setSearchScope(t.id as typeof searchScope);else navigate(t.view as View);}}>{t.label}</button>)}</div>
-            <div className="daylight-toolbar-actions"><button className="daylight-services-button" disabled={!ready} onClick={()=>setDialog("services")}><Layers size={18}/><span>My services</span></button>{catalogueActions}</div>
+            <div className="daylight-type-tabs" role="group" aria-label="Title type">{([{id:"all",label:"All",view:"discover"},{id:"movie",label:"Films",view:"films"},{id:"series",label:"TV series",view:"series"},...(library.gamingEnabled?[{id:"games",label:"Games",view:"gaming"}]:[]),{id:"manga",label:"Manga",view:"manga"}] as const).map(t=>{
+              const active=submitted||searchPageOpen?searchScope===t.id:view===t.view;
+              return <button key={t.id} aria-pressed={active} className={active?"active":""} onClick={()=>{if(submitted||searchPageOpen)setSearchScope(t.id as typeof searchScope);else browseView(t.view as View);}}>{t.label}</button>;
+            })}</div>
+            <div className="daylight-toolbar-actions">{serviceFilterEnabled&&<button className="daylight-services-button" disabled={!ready} onClick={()=>setDialog("services")}><Layers size={18}/><span>My services</span></button>}{catalogueActions}</div>
           </div>
-        </section>
+        </section>}
+        {searchPageOpen&&<section className="scene-explore"><h2>Browse</h2><BrowseLinks view={view} gamingEnabled={library.gamingEnabled} onNavigate={browseView}/></section>}
         <section className="catalogue" aria-labelledby="results-heading">
           {!watchlistScreen && <div className={halloweenHome ? "halloween-catalogue-heading" : "catalogue-heading"}>
             <div>
@@ -1302,11 +1346,12 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
             settings={<><p className="fine-print">Your saved history includes unavailable titles. Service filters show subscription and free offers only.</p><WatchlistTools automatic={library.autoAvailability} onAutomatic={library.setAutoAvailability} titles={saved} value={availability} onChange={setAvailability} onRefresh={library.refreshTitles}/></>}
             canShuffle={!specialLibrary && filtered.length>0} onShuffle={()=>openTitle(filtered[Math.floor(Math.random()*filtered.length)])}
           />}
+          {homePage&&hasFilters&&<div className="scene-home-filter"><button className="text-button" onClick={clearFilters}>Clear filters</button>{catalogueActions}</div>}
           {!watchlistScreen && !catalogueScreen && (!discovering || halloween) && serviceFilterEnabled && !upcoming && <div className={discovering && !halloween ? "discover-services-outside" : undefined}>{serviceControls}</div>}
           {!watchlistScreen && serviceFilterEnabled && !upcoming && (
             <MotionDrawer open={showFilters}>{catalogueScreen && serviceControls}{discovering && !halloween && <div className="discover-services-inside">{serviceControls}</div>}{filterControls}</MotionDrawer>
           )}
-          {!specialLibrary && !upcoming && !gaming && (!discovering || hasFilters) && (
+          {!specialLibrary && !upcoming && !gaming && !homePage && searchScope!=="manga" && searchScope!=="games" && (!discovering || hasFilters) && (
             <div className="results-bar">
               <p role="status" aria-live="polite">
                 {discovering
@@ -1336,14 +1381,14 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
               </button>
             </div>
           )}
-          {searchError && !browsing && (
+          {searchError && !browsing && searchScope!=="manga" && searchScope!=="games" && (
             <div className="error-notice" role="alert">
               {searchError}
               <button onClick={() => search()}>Retry</button>
             </div>
           )}
           <SectionBoundary section={view + (submitted ? ":search" : "")}><Suspense fallback={<p role="status">Loading this section…</p>}>
-          {gaming && ready ? (
+          {searchPageOpen ? null : gaming && ready ? (
             <Gaming
               platforms={library.gamingPlatforms}
               onPlatform={library.setGamePlatform}
@@ -1371,8 +1416,8 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
               onServices={() => setDialog("services")}
               {...cardActions}
             />
-          ) : submitted ? (
-            <SearchResults
+          ) : submitted ? (<>
+            {searchScope!=="manga"&&<SearchResults
               query={submitted}
               matchedCount={results.filter(t=>searchScope==="all"||t.kind===searchScope).length} interpretation={searchInfo.interpretation} emptyReason={searchInfo.emptyReason} suggestion={searchInfo.suggestion} onSuggestion={q=>{setQuery(q);void search(undefined,q);}}
               mediaScope={searchScope}
@@ -1392,8 +1437,11 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
               onMorePeople={() => openPerson(null, submitted)}
               onServices={() => setDialog("services")}
               {...cardActions}
-            />
-          ) : specialLibrary ? (
+            />}
+            {(searchScope==="manga"||searchScope==="all"&&!parseSearchIntent(submitted))&&<Suspense fallback={<p role="status">Searching manga…</p>}>
+              <MangaView key={submitted} searchTerm={submitted} collection={library.manga} onUpdate={library.updateManga} syncStatus={library.status} syncMessage={library.message}/>
+            </Suspense>}
+          </>) : specialLibrary ? (
             watchlistTab === "stats" ? (
               <ViewingStats
                 feedback={feedback}
@@ -1426,15 +1474,13 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
               </button>
             </div>
           ) : discovering && ready ? (
-            <DiscoverVariety order={displayedHomeSections}><div className="home-sections">
-              {!library.home.hidden.includes("tonight")&&<Tonight featured {...cardActions} onMovieNight={()=>{setMovieNightEntry(true);navigate("watchlist");setWatchlistTab("shared");}}/>}
-              {!displayedHomeSections.length&&!library.home.hidden.includes("watchlist")&&<DaylightWatchlist titles={saved} onOpen={openTitle} onViewAll={()=>navigate("watchlist")}/>}
-              {displayedHomeSections.map((id,index) => (
+            <DiscoverVariety order={displayedHomeSections} reserved={spotlightKey}><div className="home-sections">
+              {displayedHomeSections.map((id) => (
                   <div key={id} className="home-section">
                     {id === "manga" || id === "reading" || id === "games" ? (
                       <Suspense fallback={<p role="status">Loading your picks…</p>}><MediaShelf kind={id} collection={library.manga} onManga={library.updateManga} onViewAll={()=>{setMangaInitialTab(id==="reading"?"mine":"explore");navigate(id==="games"?"gaming":"manga");}} onGame={setGameStatus} gameCollection={library.games} platforms={library.gamingPlatforms}/></Suspense>
                     ) : id === "arrivals" || id === "leaving" ? (
-                      <ServiceActivity
+                      <ServiceActivity formats={homeFormats}
                         mode={id === "arrivals" ? "new" : "leaving"}
                         {...cardActions}
                         genre={genre}
@@ -1442,7 +1488,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
                         hideWatched={hideWatched}
                       />
                     ) : id === "personal" ? (
-                      <><ForYou
+                      <><ForYou formats={homeFormats}
                         mode={library.recommendationMode} onMode={library.setRecommendationMode} onFavourites={library.addFavourites}
                         likedTitles={feedback.filter(f => f.liked).map(f => f.title)}
                         {...cardActions}
@@ -1464,7 +1510,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
                         onViewAll={openCalendar}
                       />
                     ) : (
-                      <Discover
+                      <Discover formats={homeFormats}
                         {...cardActions}
                         sectionId={id}
                         extra={extra}
@@ -1473,14 +1519,15 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
                         onGenres={mergeDiscoverGenres}
                       />
                     )}
-                    {index===0&&!library.home.hidden.includes("watchlist")&&<DaylightWatchlist titles={saved} onOpen={openTitle} onViewAll={()=>navigate("watchlist")}/>}
+
                   </div>
                 ))}
+              {homeFormats.includes("movie")&&!library.home.hidden.includes("tonight")&&<Tonight featured {...cardActions} onMovieNight={()=>{setMovieNightEntry(true);navigate("watchlist");setWatchlistTab("shared");}}/>}
               {visibleHomeSections.length > 2 && <button className="button secondary discover-more" aria-expanded={showMoreDiscover} onClick={() => setShowMoreDiscover(!showMoreDiscover)}>{showMoreDiscover ? "Show fewer sections" : "More to explore"}</button>}
-              {!visibleHomeSections.length && (!saved.length || library.home.hidden.includes("watchlist")) && library.home.hidden.includes("tonight") && (
+              {!visibleHomeSections.length && (
                 <div className="quiet-empty">
-                  <h3>Your home screen is clear</h3>
-                  <p>Choose sections in Account → Home screen & poster size.</p>
+                  <h3>Choose more for Home</h3>
+                  <p>Pick the recommendations you want in Appearance & home.</p>
                   <button className="text-button" onClick={() => setDialog("account")}>
                     Customise home screen
                   </button>
@@ -1593,7 +1640,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
             </p>
           )}
           </Suspense></SectionBoundary>
-          {submitted && (
+          {submitted && searchScope!=="manga" && searchScope!=="games" && (
             <a
               className="full-search"
               href={`https://www.justwatch.com/${country.guide}/search?q=${encodeURIComponent(submitted)}`}
@@ -1608,7 +1655,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
             </a>
           )}
         </section>
-        </div>
+        </div>}
         <footer>
           <span className="footer-brand"><SceneWordmark /></span>
           <p>
@@ -1964,7 +2011,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
                 <div className="where-heading">
                   <h3 id="where-to-watch" tabIndex={-1}>Where to watch</h3>
                   <span>
-                    <Globe2 size={14} /> United Kingdom
+                    <Globe2 size={14} /> {country.name}
                   </span>
                 </div>
                 {detailBusy && (

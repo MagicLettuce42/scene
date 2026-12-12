@@ -58,10 +58,12 @@ export type LibraryDocument = {
     theme?: ThemeId;
     onboarded?: boolean;
     home?: Partial<HomePreferences>;
+    plans?: Record<string, string>;
   };
 };
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
+  | { type: "plan"; key: string; date: string | null }
   | { type: "region"; value: Region }
   | {type:"manga-progress";manga:Manga;fields:Partial<MangaProgress>|null}
   | {type:"collection";id:string;action:"create"|"rename"|"delete";name?:string}
@@ -200,6 +202,16 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       doc.preferences.seasonal = op.value;
       continue;
     }
+    if (op.type === "plan") {
+      const plans = { ...doc.preferences.plans };
+      if (op.date === null) delete plans[op.key];
+      else {
+        if (!plans[op.key] && Object.keys(plans).length >= 500) throw Error("Remove an old plan to add another title.");
+        plans[op.key] = op.date;
+      }
+      doc.preferences.plans = plans;
+      continue;
+    }
     if (op.type === "home") {
       doc.preferences.home = { ...resolveHome(doc.preferences.home), ...op.fields };
       continue;
@@ -283,6 +295,7 @@ export function projectLibrary(doc: LibraryDocument) {
     autoAvailability: doc.preferences?.autoAvailability !== false,
     seasonal: doc.preferences?.seasonal !== false,
     home: resolveHome(doc.preferences?.home),
+    plans: doc.preferences?.plans || {},
     reviews: entries
       .filter((e) => e.rating || e.note)
       .map((e) => ({ title: e.title, rating: e.rating || null, note: e.note || "" })),
@@ -484,6 +497,13 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
       const title = cleanTitle(op.title);
       if (!title) return null;
       operations.push({ type: "refresh", title });
+      continue;
+    }
+    if (op?.type === "plan") {
+      if (typeof op.key !== "string" || !/^(screen|game|manga):[a-zA-Z0-9._:-]{1,160}$/.test(op.key)) return null;
+      if (op.date !== null && (typeof op.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(op.date) ||
+          !Number.isFinite(Date.parse(op.date)) || new Date(op.date).toISOString().slice(0, 10) !== op.date)) return null;
+      operations.push({ type: "plan", key: op.key, date: op.date });
       continue;
     }
     if (op?.type === "home") {

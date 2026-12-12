@@ -1,5 +1,5 @@
 // Change this revision when replacing the icon artwork, not on every release.
-const revision = "daylight-1";
+const revision = "flask-1";
 export const appIcons = {
   favicon: `/icons/scene-daylight-32.png?v=${revision}`,
   apple: `/icons/scene-daylight-180.png?v=${revision}`,

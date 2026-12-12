@@ -43,7 +43,7 @@ export default function ServiceActivity({
         .filter((t) => (genre === "all" || t.genres.includes(genre)) && matchesExtra(t, extra))
         .map((t) => t.id),
     ),
-    candidates = data?.items.filter((i) => visible.has(i.title.id)) || [];
+    candidates = data?.items.filter((i) => visible.has(i.title.id) && (!actions.formats || actions.formats.includes(i.title.kind))) || [];
   const items=useDiscoverVariety(mode==="new"?"arrivals":"leaving",candidates,item=>item.title,showAll?100:6);
   if(candidates.length && !items.length)return null;
   if (clientRegion() === "US") return <section className="discover-section"><h3>{mode === "new" ? "New on your services" : "Leaving soon"}</h3><p>US {mode === "new" ? "arrival announcements" : "leaving dates"} are not covered yet. Browse and search show current availability on your US services.</p></section>;

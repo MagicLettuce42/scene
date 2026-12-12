@@ -58,7 +58,7 @@ export default function SearchResults({
         {interpretation&&<p className="search-interpretation">Searching for {interpretation}</p>}
         {suggestion&&onSuggestion&&!checking&&<p className="search-correction">Did you mean <button className="text-button" onClick={()=>onSuggestion(suggestion)}>{suggestion}</button>?</p>}
         <h3 id="title-results-heading">{mediaScope==="games" ? "Games" : mediaScope==="movie" ? "Films" : mediaScope==="series" ? "TV series" : showGames ? "Films, TV series & games" : "Films & TV series"}</h3>
-        <p className="fine-print">Films and TV series are limited to subscription or free listings on your selected services. Availability is checked again when you open a title.</p>
+        {mediaScope!=="games"&&<p className="fine-print">Films and TV series are limited to subscription or free listings on your selected services. Availability is checked again when you open a title.</p>}
         {(checking || busy) && <p className="refresh-status" role="status"><LoaderCircle size={16} className="spin" /> Checking streaming availability… Matches appear as they are checked.</p>}
         {showGames && gameBusy && <p className="refresh-status" role="status"><LoaderCircle size={16} className="spin" /> Searching the games catalogue…</p>}
         {hasMatches ? (
@@ -79,7 +79,7 @@ export default function SearchResults({
           <div className="quiet-empty">
             <p>
               {checking || gameBusy ? "Checking for matching titles…" : mediaScope==="games" ? "No matching games found. Try another game name." : catalogueMatches>0 || emptyReason==="services" ? "Matching titles have no confirmed subscription or free listing for your selected services and filters. Try adjusting the filters or services." : showGames
-                  ? "No matching title found in this search. Try another spelling or a shorter title."
+                  ? "No matching films or series on your services, or games in the catalogue. Try another spelling or a shorter title."
                   : people.length
                     ? "No matching film or series titles. Select a person below to explore their work."
                     : "No matching film or series title found in this search. Try another spelling or a shorter title."}

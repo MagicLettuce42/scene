@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./daylight.css";
+import "./scene.css";
 import AppInstallProvider from "./components/app-install-provider";
 import BrowserTheme from "./components/browser-theme";
 import AppUpdateProvider from "./components/app-updates";
@@ -13,9 +14,9 @@ import LegalLinks from "./components/legal-links";
 export function generateMetadata(): Metadata {
   const icon = appIcons.favicon;
   return {
-    title: "Scene — Find your next watch",
+    title: "Scene — Your entertainment library",
     description:
-      "Find films and TV series, explore UK streaming options and keep one watchlist. Less searching. More watching.",
+      "Find films and TV series on your services. Track episodes, games and manga together in one place.",
     manifest: "/manifest.webmanifest",
     appleWebApp: { capable: true, title: "Scene", statusBarStyle: "default" },
     icons: {

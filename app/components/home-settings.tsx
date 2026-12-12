@@ -1,4 +1,5 @@
 "use client";
+import {ShelfSettings} from "./scene-hub";
 import SelectControl from "./select-control";
 import { ArrowUp, ArrowDown, RotateCcw } from "lucide-react";
 import { homeSections, defaultHome, type HomePreferences } from "../../lib/home-preferences";
@@ -34,7 +35,7 @@ export default function HomeSettings({
             value={value.startView === "gaming" && !gamingEnabled ? "discover" : value.startView}
             onChange={(e) => onChange({ startView: e.target.value as HomePreferences["startView"] })}
           >
-            <option value="discover">Discover</option>
+            <option value="discover">Home</option>
             <option value="films">Films</option>
             <option value="series">TV series</option>
             <option value="upcoming">Upcoming</option>
@@ -54,14 +55,16 @@ export default function HomeSettings({
           </SelectControl>
         </label>
       </div>
-      <h3>Your Discover mix</h3>
+      <h3>Jump back in</h3>
+      <ShelfSettings home={value} change={onChange} gaming={gamingEnabled}/>
+      <h3>Your Home mix</h3>
       <div className="inline-actions">
-        <button className="button secondary" onClick={()=>{const d=defaultHome();onChange({sections:d.sections,hidden:d.hidden});}}>Films & TV</button>
-        <button className="button secondary" onClick={()=>onChange({sections:["manga","reading",...value.sections.filter(id=>id!=="manga"&&id!=="reading")],hidden:value.sections.filter(id=>id!=="manga"&&id!=="reading")})}>Manga focus</button>
-        <button className="button secondary" onClick={()=>onChange({hidden:gamingEnabled?[]:["games"]})}>Everything</button>
+        <button className="button secondary" onClick={()=>{const d=defaultHome();onChange({sections:d.sections,hidden:d.hidden,formats:d.formats});}}>Films & TV</button>
+        <button className="button secondary" onClick={()=>onChange({formats:["manga"],sections:["manga","reading",...value.sections.filter(id=>id!=="manga"&&id!=="reading")],hidden:value.sections.filter(id=>id!=="manga"&&id!=="reading")})}>Manga focus</button>
+        <button className="button secondary" onClick={()=>onChange({formats:defaultHome().formats,hidden:gamingEnabled?[]:["games"]})}>Everything</button>
       </div>
-      <h3>Discover sections</h3>
-      <p className="fine-print">Choose what appears and move shelves into your preferred order. Discover starts with your first two enabled shelves; the rest appear under More to explore. Watch tonight stays at the top and your watchlist follows the first shelf when enabled. Episode tracking is in Watchlist → Watching. Enable Gaming in your account to add games.</p>
+      <h3>Home sections</h3>
+      <p className="fine-print">Choose what appears and move shelves into your preferred order. Your first two sections appear below Jump back in. Find the others under More to explore. Saved titles appear when nothing is in progress. Episode tracking is in Watchlist → Watching. Enable Gaming in your account to add games.</p>
       <ol className="home-section-order">
         {value.sections.map((id, i) => {
           const label = homeSections.find((s) => s.id === id)!.label;
@@ -104,7 +107,7 @@ export default function HomeSettings({
       </ol>
       {value.hidden.length === value.sections.length && (
         <p className="fine-print">
-          All Discover sections are hidden. Films, TV series and your watchlist remain available.
+          All Home sections are hidden. Films, TV series and your watchlist remain available.
         </p>
       )}
       <button className="text-button" onClick={() => onChange(defaultHome())}>

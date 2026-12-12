@@ -15,7 +15,7 @@ export function useSceneUpdates(accountId:string){
  useEffect(()=>{let last=Date.now();const refresh=()=>{if(document.visibilityState==='visible'&&Date.now()-last>300000){last=Date.now();setRevision(n=>n+1);}};document.addEventListener('visibilitychange',refresh);return()=>document.removeEventListener('visibilitychange',refresh);},[]);
  const rows=mergeUpdates(sources,read);
  function mark(ids:string[]){setRead(old=>{const next=[...new Set([...old,...ids])].slice(-500);try{localStorage.setItem(updateReadKey(accountId),JSON.stringify(next));}catch{}return next;});}
- return {rows,busy,errors,unread:rows.filter(r=>r.fresh).length,mark,refresh:()=>setRevision(n=>n+1),page,hasMore:sources.people?.hasMore||false,next:()=>setPage(n=>n+1),previous:()=>setPage(n=>Math.max(1,n-1)),partialPeople:sources.people?.failedPeople.length||0};
+ return {rows,busy,errors,unread:rows.filter(r=>r.fresh).length,mark,refresh:()=>setRevision(n=>n+1),page,hasMore:sources.people?.hasMore||false,next:()=>setPage(n=>n+1),previous:()=>setPage(n=>Math.max(1,n-1)),partialPeople:sources.people?.failedPeople?.length||0};
 }
 function localStorageSafe(key:string){try{return localStorage.getItem(key);}catch{return null;}}
 export default function UpdatesInbox({updates,onOpen,onUpcoming,onSettings}:{updates:ReturnType<typeof useSceneUpdates>;onOpen:(t:Title)=>void;onUpcoming:()=>void;onSettings:()=>void}){

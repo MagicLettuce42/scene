@@ -7,7 +7,7 @@ const Navigation = createContext<{active: string | null; open: (id: string | nul
 export function AccountSettingsShell({identity, profile, syncStatus, children, footer, initialSection}: {
   identity: ReactNode; profile: ReactNode; syncStatus?: ReactNode; children: ReactNode; footer: ReactNode; initialSection?: string | null;
 }) {
-  const [active, setActive] = useState<string | null>(() => initialSection ? "settings-notifications" : null);
+  const [active, setActive] = useState<string | null>(() => initialSection ?? null);
   const root = useRef<HTMLDivElement>(null), previous = useRef<string | null>(null);
   function open(id: string | null) { previous.current = active; setActive(id); }
   useEffect(() => {

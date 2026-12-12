@@ -24,7 +24,8 @@ const request=p=>new Request('https://scene.test/api/upcoming/services?'+new URL
  for(const title of data.titles){assert.equal(title.upcomingRelease.kind,'streaming');assert.equal(title.upcomingRelease.service,'netflix');assert.deepEqual(title.offers,[],'announced arrival is not a current viewing offer');}
  const title=data.titles[0],mutation=state.validateMutation({id:'arrivals-save-title',revision:0,operations:[{type:'title',title,fields:{saved:true}}]});assert.ok(mutation);
  const saved=state.projectLibrary(state.applyOperations(state.emptyLibrary(),mutation.mutation.operations)).saved[0];assert.deepEqual(saved.upcomingRelease,title.upcomingRelease);
- for(const patch of [{service:'fake'},{region:'US'},{sourceUrl:'javascript:alert(1)'},{verifiedOn:'2026-02-30'}])assert.equal(state.cleanTitle({...title,upcomingRelease:{...title.upcomingRelease,...patch}}).upcomingRelease,undefined);
+ assert.equal(state.cleanTitle({...title,upcomingRelease:{...title.upcomingRelease,region:'US'}}).upcomingRelease.region,'US');
+ for(const patch of [{service:'fake'},{region:'XX'},{sourceUrl:'javascript:alert(1)'},{verifiedOn:'2026-02-30'}])assert.equal(state.cleanTitle({...title,upcomingRelease:{...title.upcomingRelease,...patch}}).upcomingRelease,undefined);
  const opened=await detail.GET(new Request('https://scene.test/api/title/'+title.id),{params:Promise.resolve({id:title.id})});assert.equal(opened.status,200);assert.equal((await opened.json()).title.upcomingRelease.service,'netflix');
  const unknown=await detail.GET(new Request('https://scene.test/api/title/arrival-unknown'),{params:Promise.resolve({id:'arrival-unknown'})});assert.equal(unknown.status,404);
  process.env.TMDB_API_KEY='fixture-only';let calls=0;
@@ -32,6 +33,8 @@ const request=p=>new Request('https://scene.test/api/upcoming/services?'+new URL
  const enriched=await arrivals.serviceArrivalTitle('arrival-possible-love');assert.equal(enriched.tmdbId,51);assert.equal(enriched.upcomingRelease.service,'netflix');assert.equal(enriched.id,'arrival-possible-love');assert.equal(calls,2);
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const badge=renderToStaticMarkup(React.createElement(get('app/components/release-badge.js').default,{release:{...title.upcomingRelease,date:'2099-11-06'},detail:true}));assert.match(badge,/Netflix/);assert.match(badge,/official announcement/);assert.ok(!badge.includes('Cinema release date'));
+ const provider=get("app/components/app-install-provider.js");
+ provider.useAppInstall=()=>({platform:"android",installed:false,available:false});
  const install=renderToStaticMarkup(React.createElement(get('app/components/install-scene.js').default));assert.match(install,/Chrome on Android/);assert.match(install,/Install app/);
  const manifest=get('lib/app-manifest.js').appManifest(new Date('2026-09-01T12:00:00Z'));assert.equal(manifest.display,'standalone');assert.equal(manifest.id,'/');assert.equal(manifest.scope,'/');assert.equal(manifest.prefer_related_applications,false);
  for(const size of [192,512]){const icon=manifest.icons.find(i=>i.sizes===`${size}x${size}`&&i.purpose==='any');assert.ok(icon);const bytes=fs.readFileSync('public'+new URL(icon.src,'https://scene.test').pathname);assert.equal(bytes.toString('hex',0,8),'89504e470d0a1a0a');assert.equal(bytes.readUInt32BE(16),size);assert.equal(bytes.readUInt32BE(20),size);}

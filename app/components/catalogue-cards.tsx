@@ -78,6 +78,7 @@ export function FeedbackButtons({
   );
 }
 export type CardActions = {
+  formats?: readonly string[];
   search?: boolean;
   releaseFocus?: boolean;
   watchlist?: boolean;

@@ -277,12 +277,22 @@ export function useLibrarySync(account: Account) {
     setRecommendationMode: (value: RecommendationMode) => enqueue([{ type: "recommendation-mode", value }]),
     setSpoilerFree: (value: boolean) => enqueue([{ type: "spoiler-free", value }]),
     setSharePerformance: (value: boolean) => enqueue([{ type: "share-performance", value }]),
-    updateManga: (manga:Manga, fields:Partial<MangaProgress>|null) => enqueue([{type:"manga-progress",manga,fields}]),
+    plan: (key: string, date: string | null) => enqueue([{type: "plan", key, date}],
+      [{type: "plan", key, date: visible(envelope.current).preferences?.plans?.[key] ?? null}]),
+    updateManga: (manga: Manga, fields: Partial<MangaProgress> | null) => {
+      const previous = visible(envelope.current).manga?.[manga.id];
+      return enqueue([{type:"manga-progress", manga, fields}],
+        [{type:"manga-progress", manga: previous?.manga || manga, fields: previous?.progress || null}]);
+    },
     addFavourites: (titles: Title[]) => enqueue(titles.map(title => ({ type: "title" as const, title, fields: { liked: true, hidden: false } }))),
     setAvatar: (value: string | null) => enqueue([{ type: "avatar", value }]),
     setGaming: (value: boolean) => enqueue([{ type: "gaming", value }]),
     setGamePlatform: (key: GamePlatform, value: boolean) => enqueue([{ type: "game-platform", key, value }]),
-    setGameStatus: (id: string, value: GameStatus | null, game?: Game) => enqueue([{ type: "game-status", id, value, ...(isRemoteGameId(id) && game ? { game } : {}) }]),
+    setGameStatus: (id: string, value: GameStatus | null, game?: Game) => {
+      const doc = visible(envelope.current), previous = doc.gameDetails?.[id];
+      return enqueue([{ type: "game-status", id, value, ...(isRemoteGameId(id) && game ? { game } : {}) }],
+        [{type: "game-status", id, value: doc.games?.[id] ?? null, ...(previous ? { game: previous } : {})}]);
+    },
     ready,
     loaded,
     status,
@@ -298,7 +308,10 @@ export function useLibrarySync(account: Account) {
     review: (title: Title, fields: ReviewFields) => enqueue([{ type: "review", title, fields }]),
     completeSetup: (selected: string[], theme: ThemeId, gaming: boolean, region: Region = "GB") =>
       enqueue(setupOperations(selected, theme, gaming, region)),
-    track: (title: Title, value: boolean) => enqueue([{ type: "tracking", title, value }]),
+    track: (title: Title, value: boolean) => {
+      const previous = Object.values(visible(envelope.current).entries).find(e => sameTitle(e.title,title))?.progress?.tracking ?? false;
+      return enqueue([{ type: "tracking", title, value }], [{type:"tracking", title, value: previous}]);
+    },
     episode: (title: Title, season: number, episodes: number[], value: boolean) => {
       const entry = Object.values(visible(envelope.current).entries).find(e => sameTitle(e.title, title));
       const changed = episodes.filter(n => Boolean(entry?.progress?.episodes[String(season)]?.[String(n)]) !== value);

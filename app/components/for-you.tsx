@@ -85,7 +85,7 @@ export default function ForYou({
   }, []);
   const [showAll, setShowAll] = useState(false);
   const data = state.key === key ? state.data : null,
-    candidates = data?.picks.filter((p) => !exclude.some((t) => sameTitle(t, p.title))) || [];
+    candidates = data?.picks.filter((p) => (!actions.formats || actions.formats.includes(p.title.kind)) && !exclude.some((t) => sameTitle(t, p.title))) || [];
   const items=useDiscoverVariety("personal",candidates,p=>p.title,showAll?100:5);
   return (
     <section className="discover-section for-you" aria-labelledby="for-you-heading">

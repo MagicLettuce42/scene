@@ -16,7 +16,7 @@ self.addEventListener('fetch',event=>{
 // Push payloads deliberately contain no title, account or watchlist information.
 self.addEventListener('push',event=>{
  let availability=false;try{availability=event.data?.json()?.type==='scene-now-streaming';}catch{}
- event.waitUntil(self.registration.showNotification(availability?'Scene availability update':'Scene release reminder',{body:availability?'A saved title has new viewing options on your services. Open Scene to check.':'A release you follow is scheduled today. Open Scene to check the latest details.',icon:'/icons/scene-daylight-192.png?v=daylight-1',badge:'/icons/scene-daylight-192.png?v=daylight-1',tag:availability?'scene-now-streaming':'scene-release-day',data:{url:'/?scene=updates'}}));
+ event.waitUntil(self.registration.showNotification(availability?'Scene availability update':'Scene release reminder',{body:availability?'A saved title has new viewing options on your services. Open Scene to check.':'A release you follow is scheduled today. Open Scene to check the latest details.',icon:'/icons/scene-daylight-192.png?v=flask-1',badge:'/icons/scene-daylight-192.png?v=flask-1',tag:availability?'scene-now-streaming':'scene-release-day',data:{url:'/?scene=updates'}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();event.waitUntil((async()=>{const url=new URL('/?scene=updates',self.location.origin).href;const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of windows){if(new URL(client.url).origin===self.location.origin){await client.navigate(url);return client.focus();}}return self.clients.openWindow(url);})());

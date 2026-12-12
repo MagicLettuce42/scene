@@ -22,7 +22,7 @@ const { titles, filterTitles } = get('lib/catalogue.js');
 const searchCalls=[];get('lib/search-client.js').streamSearch = async (url, signal, update) => {searchCalls.push(url);update({titles,page:1,hasMore:false},true);};
 const library = { ...get('lib/library-state.js').projectLibrary(get('lib/library-state.js').emptyLibrary()),
   ready: true, loaded: true, onboarded: true, selected: ['netflix', 'disney'], saved: titles.slice(0, 10),
-  status: 'saved', home: { startView: 'discover', sections: ['personal', 'arrivals', 'leaving', 'tonight', 'popular'], hidden: [], density: 'comfortable' } };
+  status: 'saved', home: { ...get('lib/home-preferences.js').defaultHome(), startView: 'discover', sections: ['personal', 'arrivals', 'leaving', 'tonight', 'popular'], hidden: [], density: 'comfortable' } };
 get('lib/use-library-sync.js').useLibrarySync = () => library;
 get('lib/auth/client.js').sceneFetch = async () => Response.json({ live: true, source: 'tmdb' });
 const calls = [];
@@ -83,6 +83,7 @@ async function choose(value) { scope().props.onChange(value); await render(); }
     const Navigation = get('app/components/scene-navigation.js').default;
     const nav = () => node(n => n.type === Navigation);
     const searchFor = async query => {
+      nav().props.onSurface('search'); await render();
       node(n => n.props?.id === 'search').props.onChange({target:{value:query}}); await render();
       await node(n => n.type === 'form' && n.props.role === 'search').props.onSubmit({preventDefault(){}}); await render();
     };
@@ -110,7 +111,7 @@ async function choose(value) { scope().props.onChange(value); await render(); }
     assert.ok(!nodes(tree).some(n=>n.type===get('app/components/daylight-watchlist.js').default),'film watchlist shelf respects Discover settings');
     library.home=initialHome;await render();
     assert.ok(!nodes(tree).some(n=>n.type===get('app/components/next-up.js').default),'Discover no longer renders episode tracking');
-    assert.equal(nodes(tree).filter(n=>n.type===get('app/components/daylight-watchlist.js').default).length,1,'Discover has one watchlist shelf');
+    assert.equal(nodes(tree).filter(n=>n.type===get('app/components/scene-hub.js').default).length,1,'Home has a single resume shelf');
     assert.deepEqual(homeOrder(), initialHome.sections.filter(id=>id!=='tonight').slice(0, 2), 'collapsed Discover respects saved order');
     library.home = { ...initialHome, sections: ['tonight', 'popular', 'leaving', 'arrivals', 'personal'] };
     await render();

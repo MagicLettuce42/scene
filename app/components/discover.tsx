@@ -97,7 +97,7 @@ function DiscoverSection({
       }),
       actions.feedback,
       hideWatched,
-    ).filter((t) => matchesExtra(t, extra));
+    ).filter((t) => matchesExtra(t, extra) && (!actions.formats || actions.formats.includes(t.kind)));
   const items=useDiscoverVariety(section.id,candidates,t=>t,showAll?100:5);
   if(candidates.length && !items.length)return null;
   return (

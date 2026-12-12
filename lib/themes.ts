@@ -20,9 +20,9 @@ export const themes = [
   {
     id: "daylight",
     name: "Daylight",
-    description: "Warm white & clear cobalt",
+    description: "Warm white & deep teal",
     background: "#faf9f7",
-    accent: "#1851ef",
+    accent: "#007a73",
   },
   {
     id: "yellow",

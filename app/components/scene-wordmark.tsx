@@ -1,3 +1,8 @@
 export default function SceneWordmark({ decorative = false }: { decorative?: boolean }) {
-  return <span className="scene-brand-mark"><img className="scene-wordmark" src="/branding/scene-daylight-wordmark.webp?v=daylight-1" alt={decorative ? "" : "Scene"} width={2146} height={733} draggable={false} /></span>;
+  return (
+    <span className="scene-brand-mark scene-flask" aria-hidden={decorative}>
+      <img src="/branding/flask.png" alt="" width={38} height={38} draggable={false} />
+      scene
+    </span>
+  );
 }
