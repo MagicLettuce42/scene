@@ -24,15 +24,30 @@ export function Poster({ title, priority = false, decorative = false }: { title:
     </div>
   );
 }
+// Square badges scale as a unit from the 34px title row to the 40px service picker.
+const markFontSizes: Record<number, number> = { 1: 26, 2: 22, 3: 15, 4: 14, 5: 12 };
+
 export function ServiceMark({ serviceKey, small = false }: { serviceKey: string; small?: boolean }) {
   const s = services.find((s) => s.key === serviceKey);
+  const label = s?.short || "TV";
   return (
     <span
       aria-hidden="true"
       className={`service-mark ${small ? "small" : ""} service-${serviceKey}`}
       style={{ color: s?.color || "#d9dadf" }}
     >
-      {s?.short || "TV"}
+      {small ? label : (
+        <svg className="service-wordmark" viewBox="0 0 40 40" fill="currentColor" focusable="false">
+          <text
+            x="20" y="20" dy=".35em" textAnchor="middle"
+            fontSize={markFontSizes[label.length] ?? 10.5}
+            textLength={label.length >= 3 ? 32 : undefined}
+            lengthAdjust="spacingAndGlyphs"
+          >
+            {label}
+          </text>
+        </svg>
+      )}
     </span>
   );
 }

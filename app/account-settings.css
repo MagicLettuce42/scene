@@ -464,18 +464,7 @@
 .account-detail .service-options .service-mark {
   width: 36px;
   height: 36px;
-  min-width: 36px;
-  min-height: 36px;
   border-radius: 10px;
-}
-.account-detail .service-options .service-disney {
-  font-size: 9px;
-}
-.account-detail .service-options .service-prime,
-.account-detail .service-options .service-hulu,
-.account-detail .service-options .service-pluto,
-.account-detail .service-options .service-tubi {
-  font-size: 11px;
 }
 .account-detail .service-options label > span > small {
   font-size: 12px;

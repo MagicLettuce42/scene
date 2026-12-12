@@ -404,46 +404,37 @@ a svg {
   display: block;
   margin-top: 3px;
 }
+/* Square wordmarks have a shared inset. The small text badge grows to its label. */
 .service-mark {
-  font-family: "DM Sans", sans-serif;
-  font-weight: 800;
-  font-size: 21px;
-  line-height: 27px;
-  letter-spacing: -1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 38px;
-  height: 28px;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: #182331;
+  border-radius: 7px;
+  font-family: "DM Sans", sans-serif;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
 }
-.service-mark.service-netflix {
-  font-size: 26px;
+.service-wordmark {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .service-mark.service-disney {
-  font-size: 16px;
   font-style: italic;
 }
-.service-mark.service-prime {
-  font-size: 19px;
-  letter-spacing: -1.5px;
-}
-.service-mark.service-apple {
-  font-size: 26px;
-  letter-spacing: -2px;
-}
-.service-mark.service-now,
-.service-mark.service-itv {
-  font-size: 17px;
-}
 .service-mark.small {
-  font-size: 12px !important;
-  line-height: 18px;
-  height: 23px;
+  width: auto;
   min-width: 23px;
-  background: var(--surface-raised);
+  height: 23px;
+  padding: 0 5px;
+  font-size: 12px;
   border-radius: 5px;
-  letter-spacing: -0.5px;
-  padding: 0 4px;
 }
 .catalogue {
   margin-top: 11px;
@@ -1630,9 +1621,6 @@ footer button {
   .offers .offer-action {
     font-size: 0;
     gap: 0;
-  }
-  .offers .service-mark {
-    min-width: 30px;
   }
   .unknown-box {
     padding: 13px;
@@ -2856,15 +2844,6 @@ body {
   gap: 18px;
   grid-auto-columns: calc((100% - 90px) / 6);
 }
-.service-mark.small {
-  background: #182331;
-}
-.offers .service-mark {
-  background: #182331;
-  border-radius: 5px;
-  padding: 3px;
-  min-height: 32px;
-}
 .modal,
 .modal-footer {
   background: var(--surface);
@@ -3274,42 +3253,6 @@ body {
   border-color: var(--border-strong);
 }
 
-/* Keep service-picker wordmarks inside equal-size badges at every viewport. */
-.service-options .service-mark {
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
-  min-height: 40px;
-  overflow: hidden;
-  white-space: nowrap;
-  background: #182331;
-  border-radius: 7px;
-  padding: 3px;
-  font-size: 20px;
-  line-height: 1;
-  letter-spacing: -0.5px;
-  flex-shrink: 0;
-}
-.service-options .service-netflix,
-.service-options .service-apple {
-  font-size: 24px;
-}
-.service-options .service-prime {
-  font-size: 12px;
-}
-.service-options .service-disney {
-  font-size: 10px;
-}
-.service-options .service-now {
-  font-size: 13px;
-}
-.service-options .service-itv,
-.service-options .service-max {
-  font-size: 14px;
-}
-.service-options .service-sky {
-  font-size: 18px;
-}
 .service-options input {
   justify-self: end;
   margin: 0;
