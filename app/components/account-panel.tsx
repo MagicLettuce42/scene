@@ -15,9 +15,10 @@ import {
   ChartPie,
   MessageSquare,
   LogOut,
-  ChevronRight,
+  Globe2,
+  Database,
 } from "lucide-react";
-import AccountSettingsSection, { AccountSettingsShell } from "./account-settings-section";
+import { AccountSettingsShell, type AccountGroup } from "./account-settings-section";
 import ProfileAvatar from "./profile-avatar";
 import ProfilePhotoEditor from "./profile-photo-editor";
 import { sceneFetch, signOutScene } from "../../lib/auth/client";
@@ -62,6 +63,9 @@ export default function AccountPanel({
   onInitialSectionHandled,
   viewingSettings,
   regionSettings,
+  regionStatus,
+  followingCount,
+  favouritesCount,
   ...gaming
 }: GamingSettingsProps & {
   avatar: string | null;
@@ -85,6 +89,9 @@ export default function AccountPanel({
   onInitialSectionHandled?: () => void;
   viewingSettings?: ReactNode;
   regionSettings?: ReactNode;
+  regionStatus?: string;
+  followingCount?: number;
+  favouritesCount?: number;
 }) {
   const account = useAccount(),
     [email, setEmail] = useState(""),
@@ -92,9 +99,12 @@ export default function AccountPanel({
     [link, setLink] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    [signOutError, setSignOutError] = useState(""),
     [copied, setCopied] = useState(false),
     [confirmRevoke, setConfirmRevoke] = useState("");
-  useEffect(() => { if (initialSection) onInitialSectionHandled?.(); }, []);
+  useEffect(() => {
+    if (initialSection) onInitialSectionHandled?.();
+  }, [initialSection, onInitialSectionHandled]);
   async function action(body: Record<string, string>) {
     const r = await sceneFetch("/api/access", {
         method: "POST",
@@ -159,233 +169,340 @@ export default function AccountPanel({
   }
   async function signOut() {
     if (pending) return;
+    setSignOutError("");
     setBusy(true);
     try {
       await signOutScene();
       location.reload();
     } catch {
-      setError("Sign-out could not finish. Please try again.");
+      setSignOutError("Sign-out could not finish. Please try again.");
       setBusy(false);
     }
   }
-  return (
-    <AccountSettingsShell initialSection={initialSection} syncStatus={syncStatus}
-      identity={<><span className="account-settings-avatar"><ProfileAvatar photo={avatar} name={account.name} /></span><strong className="account-profile-name">{account.name}</strong><span className="account-settings-role">{account.role === "owner" ? "Owner" : "Member"}</span></>}
-      profile={<><p className="fine-print">{account.email}</p><ProfilePhotoEditor photo={avatar} name={account.name} userId={account.id} onChange={onAvatarChange} /></>}
-      footer={<>{onOpenFollowing && <button className="account-menu-row" onClick={onOpenFollowing}><Users size={24} aria-hidden="true"/><span className="account-settings-copy"><strong>Following</strong><span>Actors and directors you follow</span></span><ChevronRight size={20} aria-hidden="true"/></button>}<div className="account-signout">{pending > 0 && <p className="fine-print">Let your pending changes finish syncing before signing out.</p>}<button className="account-menu-row" disabled={busy || pending > 0} onClick={signOut}><LogOut size={24} aria-hidden="true"/><span className="account-settings-copy"><strong>Sign out</strong></span><ChevronRight size={20} aria-hidden="true"/></button></div></>}
-    >
-        {regionSettings && <AccountSettingsSection id="settings-region" title="Region & services" description="Your country and streaming services" Icon={Settings2}>{regionSettings}</AccountSettingsSection>}
-        <AccountSettingsSection
-          id="settings-appearance"
-          group="Personalise"
-          title="Appearance & home"
-          description="Theme, layout and spoilers"
-          Icon={Palette}
-          status={themes.find((t) => t.id === effectiveTheme(theme, seasonal))?.name}
-        >
-          <label className="seasonal-setting">
-            <input
-              type="checkbox"
-              checked={seasonal}
-              onChange={(event) => onSeasonalChange(event.target.checked)}
-            />
-            <span>
-              <strong>Seasonal themes</strong>
-              <small>Use seasonal colours when an event is on. Your usual theme returns afterwards.</small>
-            </span>
-          </label>
-          {viewingSettings}
-          <ThemePicker
-            value={theme}
-            onChange={onThemeChange}
-            description="Choose a theme to apply it straight away. Your choice saves to your account and follows you across devices."
-          />
-          <HomeSettings embedded gamingEnabled={gaming.gamingEnabled} value={home} onChange={onHomeChange} />
-          <button className="text-button" onClick={onSetup}>
-            Run welcome setup again
-          </button>
-        </AccountSettingsSection>
-        {tasteProfileSettings && <AccountSettingsSection id="settings-taste" title="Your taste profile" description="Your genres, decades and film-versus-TV mix" Icon={ChartPie}>
-          {tasteProfileSettings}
-        </AccountSettingsSection>}
-        <AccountSettingsSection id="settings-experience" title="Recommendations" description="Favourites and discovery" Icon={Star}>
-          {experienceSettings}
-        </AccountSettingsSection>
-        <AccountSettingsSection
-          id="settings-gaming" menuDescription="Platforms and play list"
-          title="Gaming"
-          description="Show Gaming, choose platforms and manage your play list"
-          Icon={Gamepad2}
-          status={gaming.gamingEnabled ? "On" : "Off"}
-        >
-          <GamingSettings {...gaming} />
-        </AccountSettingsSection>
-        <AccountSettingsSection
-          id="settings-notifications" menuDescription="Reminders and streaming alerts"
-          title="Notifications"
-          description="Release reminders, device notifications and now streaming alerts"
-          Icon={Bell}
-        >
-          <ReminderSettings />
-          <AvailabilityAlerts onOpen={onOpen} />
-        </AccountSettingsSection>
-        <AccountSettingsSection
-          id="settings-security" menuDescription=""
-          group="Account"
-          title="Security & sessions"
-          description="Passkeys, authenticators and your signed-in devices"
-          Icon={ShieldCheck}
-          status={account.security.enrolled ? "Two-factor on" : "Two-factor off"}
-        >
-          <PasskeySettings userId={account.id} owner={account.role === "owner"} />
-          <AccountSecurity
-            owner={account.role === "owner"}
-            pending={pending}
-            onChanged={() => window.dispatchEvent(new Event("scene:session-check"))}
-          />
-        </AccountSettingsSection>
-        <AccountSettingsSection
-          id="settings-data" menuDescription=""
-          title="Your data & account"
-          description="Download your Scene data or permanently delete your account"
-          Icon={Download}
-        >
-          <AccountDataControls accountId={account.id} pending={pending} />
-        </AccountSettingsSection>
-        <AccountSettingsSection id="settings-feedback" menuDescription="" group="Help & management" title="Feedback" description="Suggestions and optional performance sharing" Icon={MessageSquare}>
-          {feedbackSettings}
-        </AccountSettingsSection>
-        <AccountSettingsSection
-          id="settings-install" menuDescription=""
-          title="Install & updates"
-          description="Install Scene and check for the latest version"
-          Icon={Download}
-        >
-          <AppUpdateSettings pending={pending} />
-          <InstallScene />
-        </AccountSettingsSection>
-        {account.role === "owner" && (
-          <AccountSettingsSection
-            id="settings-owner" menuDescription=""
-            title="Owner tools"
-            description="Release management, people and invitations"
-            Icon={Settings2}
-          >
-            {account.role === "owner" && (
-              <section className="account-security">
-                <h3>Release management</h3>
-                <p>Review feed health, update announcements and fix artwork.</p>
-                <button className="button secondary" onClick={onManageReleases}>
-                  Manage releases
-                </button>
-              </section>
-            )}
-            {account.role === "owner" && !account.security.adminReady && (
-              <VerifyTwoFactor
-                heading="Verify to manage people and invitations"
-                onVerified={() => window.dispatchEvent(new Event("scene:session-check"))}
+  const groups: AccountGroup[] = [
+    {
+      title: "Preferences",
+      items: [
+        regionSettings
+          ? {
+              id: "settings-region",
+              title: "Region & services",
+              Icon: Globe2,
+              status: regionStatus,
+              content: regionSettings,
+            }
+          : null,
+        {
+          id: "settings-appearance",
+          title: "Appearance & home",
+          Icon: Palette,
+          status: themes.find((t) => t.id === effectiveTheme(theme, seasonal))?.name,
+          content: (
+            <>
+              <label className="seasonal-setting">
+                <input
+                  type="checkbox"
+                  checked={seasonal}
+                  onChange={(event) => onSeasonalChange(event.target.checked)}
+                />
+                <span>
+                  <strong>Seasonal themes</strong>
+                  <small>Switch themes for special events, then return to your usual colours.</small>
+                </span>
+              </label>
+              {viewingSettings}
+              <ThemePicker
+                value={theme}
+                onChange={onThemeChange}
+                description="Changes apply across your devices."
               />
-            )}
-            {account.role === "owner" && account.security.adminReady && (
-              <section className="access-manager">
-                <h3>People can sign up themselves</h3>
-                <p className="fine-print">Share Scene’s <a href="/signup" target="_blank" rel="noopener noreferrer">sign-up page</a>. New members confirm their email and get their own watchlist automatically.</p>
-                <h3>Optional invitation</h3>
-                <p className="fine-print">
-                  Create a private link for their email, then share it yourself. It expires after 7 days. A
-                  new link can also reset their Scene password.
-                </p>
-                <form onSubmit={invite} className="invite-form">
-                  <label className="sr-only" htmlFor="invite-email">
-                    Email to invite
-                  </label>
-                  <input
-                    id="invite-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    maxLength={254}
-                    placeholder="Their email address"
-                    required
-                  />
-                  <button className="button primary" disabled={busy}>
-                    {busy ? <LoaderCircle size={16} className="spin" /> : "Create invite"}
-                  </button>
-                </form>
-                {link && (
-                  <div className="invite-result">
-                    <label>
-                      Private invitation link
-                      <input value={link} readOnly onFocus={(e) => e.target.select()} />
-                    </label>
-                    <button
-                      className="button secondary"
-                      onClick={async () => {
-                        try {
-                          await navigator.clipboard.writeText(link);
-                          setCopied(true);
-                        } catch {
-                          setError("Select the invitation link and copy it manually.");
-                        }
-                      }}
-                    >
-                      {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? "Copied" : "Copy link"}
-                    </button>
-                    <p className="fine-print">
-                      Only share this with the person you invited. Creating another invite for this email
-                      replaces this link.
+              <HomeSettings
+                embedded
+                gamingEnabled={gaming.gamingEnabled}
+                value={home}
+                onChange={onHomeChange}
+              />
+              <button className="text-button" onClick={onSetup}>
+                Run welcome setup again
+              </button>
+            </>
+          ),
+        },
+        {
+          id: "settings-notifications",
+          title: "Notifications",
+          Icon: Bell,
+          description: "Manage reminders and streaming alerts.",
+          content: (
+            <>
+              <ReminderSettings />
+              <AvailabilityAlerts onOpen={onOpen} />
+            </>
+          ),
+        },
+        {
+          id: "settings-gaming",
+          title: "Gaming",
+          Icon: Gamepad2,
+          status: gaming.gamingEnabled ? "On" : "Off",
+          content: <GamingSettings {...gaming} />,
+        },
+      ],
+    },
+    {
+      title: "Discovery",
+      items: [
+        {
+          id: "settings-experience",
+          title: "Recommendations",
+          Icon: Star,
+          status: favouritesCount
+            ? favouritesCount + (favouritesCount === 1 ? " like" : " likes")
+            : undefined,
+          content: experienceSettings,
+        },
+        tasteProfileSettings
+          ? {
+              id: "settings-taste",
+              title: "Your taste profile",
+              Icon: ChartPie,
+              content: tasteProfileSettings,
+            }
+          : null,
+        onOpenFollowing
+          ? {
+              id: "settings-following",
+              title: "Following",
+              Icon: Users,
+              status: followingCount ? String(followingCount) : undefined,
+              onOpen: onOpenFollowing,
+            }
+          : null,
+      ],
+    },
+    {
+      title: "Privacy & security",
+      items: [
+        {
+          id: "settings-security",
+          title: "Security & sessions",
+          Icon: ShieldCheck,
+          description: "Manage passkeys, two-factor authentication and signed-in devices.",
+          status: account.security.enrolled ? "2FA on" : "2FA off",
+          content: (
+            <>
+              <PasskeySettings userId={account.id} owner={account.role === "owner"} />
+              <AccountSecurity
+                owner={account.role === "owner"}
+                pending={pending}
+                onChanged={() => window.dispatchEvent(new Event("scene:session-check"))}
+              />
+            </>
+          ),
+        },
+        {
+          id: "settings-data",
+          title: "Your data & account",
+          Icon: Database,
+          content: <AccountDataControls accountId={account.id} pending={pending} />,
+        },
+      ],
+    },
+    {
+      title: "Help & support",
+      items: [
+        { id: "settings-feedback", title: "Feedback", Icon: MessageSquare, content: feedbackSettings },
+        {
+          id: "settings-install",
+          title: "Install & updates",
+          Icon: Download,
+          content: (
+            <>
+              <AppUpdateSettings pending={pending} />
+              <InstallScene />
+            </>
+          ),
+        },
+        account.role === "owner"
+          ? {
+              id: "settings-owner",
+              title: "Owner tools",
+              Icon: Settings2,
+              content: (
+                <>
+                  {error && (
+                    <p role="alert" className="error-notice">
+                      {error}
                     </p>
-                  </div>
-                )}
-                <h3>People with access</h3>
-                <p className="fine-print">Email addresses are hidden in people and invitation lists.</p>
-                {list?.members.map((m) => (
-                  <div className="access-row" key={m.user_id}>
-                    <div>
-                      <strong>{m.display_name}</strong>
-                      <small>
-                        {m.role === "owner" ? "Owner" : m.active ? "Active" : "Access removed"}
-                      </small>
-                    </div>
-                    {m.role !== "owner" &&
-                      m.active &&
-                      (confirmRevoke === m.user_id ? (
-                        <div>
-                          <button disabled={busy} onClick={() => revoke(m.user_id)}>
-                            Remove access
+                  )}
+                  <section className="account-security">
+                    <h3>Release management</h3>
+                    <p>Review feed health, update announcements and fix artwork.</p>
+                    <button className="button secondary" onClick={onManageReleases}>
+                      Manage releases
+                    </button>
+                  </section>
+                  {!account.security.adminReady && (
+                    <VerifyTwoFactor
+                      heading="Verify to manage people and invitations"
+                      onVerified={() => window.dispatchEvent(new Event("scene:session-check"))}
+                    />
+                  )}
+                  {account.security.adminReady && (
+                    <section className="access-manager">
+                      <h3>People can sign up themselves</h3>
+                      <p className="fine-print">
+                        Share Scene’s{" "}
+                        <a href="/signup" target="_blank" rel="noopener noreferrer">
+                          sign-up page
+                        </a>
+                        . New members confirm their email and get their own watchlist automatically.
+                      </p>
+                      <h3>Optional invitation</h3>
+                      <p className="fine-print">
+                        Create a private link for their email, then share it yourself. It expires after 7
+                        days. A new link can also reset their Scene password.
+                      </p>
+                      <form onSubmit={invite} className="invite-form">
+                        <label className="sr-only" htmlFor="invite-email">
+                          Email to invite
+                        </label>
+                        <input
+                          id="invite-email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          maxLength={254}
+                          placeholder="Their email address"
+                          required
+                        />
+                        <button className="button primary" disabled={busy}>
+                          {busy ? <LoaderCircle size={16} className="spin" /> : "Create invite"}
+                        </button>
+                      </form>
+                      {link && (
+                        <div className="invite-result">
+                          <label>
+                            Private invitation link
+                            <input value={link} readOnly onFocus={(e) => e.target.select()} />
+                          </label>
+                          <button
+                            className="button secondary"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(link);
+                                setCopied(true);
+                              } catch {
+                                setError("Select the invitation link and copy it manually.");
+                              }
+                            }}
+                          >
+                            {copied ? <Check size={16} /> : <Copy size={16} />}{" "}
+                            {copied ? "Copied" : "Copy link"}
                           </button>
-                          <button onClick={() => setConfirmRevoke("")}>Keep access</button>
+                          <p className="fine-print">
+                            Only share this with the person you invited. Creating another invite for this
+                            email replaces this link.
+                          </p>
                         </div>
-                      ) : (
-                        <button disabled={busy} onClick={() => setConfirmRevoke(m.user_id)}>
-                          Remove
-                        </button>
+                      )}
+                      <h3>People with access</h3>
+                      <p className="fine-print">Email addresses are hidden in people and invitation lists.</p>
+                      {list?.members.map((m) => (
+                        <div className="access-row" key={m.user_id}>
+                          <div>
+                            <strong>{m.display_name}</strong>
+                            <small>
+                              {m.role === "owner" ? "Owner" : m.active ? "Active" : "Access removed"}
+                            </small>
+                          </div>
+                          {m.role !== "owner" &&
+                            m.active &&
+                            (confirmRevoke === m.user_id ? (
+                              <div>
+                                <button disabled={busy} onClick={() => revoke(m.user_id)}>
+                                  Remove access
+                                </button>
+                                <button onClick={() => setConfirmRevoke("")}>Keep access</button>
+                              </div>
+                            ) : (
+                              <button disabled={busy} onClick={() => setConfirmRevoke(m.user_id)}>
+                                Remove
+                              </button>
+                            ))}
+                        </div>
                       ))}
-                  </div>
-                ))}
-                {Boolean(list?.invites.length) && (
-                  <>
-                    <h3>Pending invitations</h3>
-                    {list!.invites.map((i) => (
-                      <div className="access-row" key={i.token_hash}>
-                        <span>{i.label || "Pending invitation"}<small>Expires {new Date(i.expires_at).toLocaleDateString("en-GB")}</small></span>
-                        <button disabled={busy} onClick={() => cancel(i.token_hash)}>
-                          Cancel
+                      {Boolean(list?.invites.length) && (
+                        <>
+                          <h3>Pending invitations</h3>
+                          {list!.invites.map((i) => (
+                            <div className="access-row" key={i.token_hash}>
+                              <span>
+                                {i.label || "Pending invitation"}
+                                <small>Expires {new Date(i.expires_at).toLocaleDateString("en-GB")}</small>
+                              </span>
+                              <button disabled={busy} onClick={() => cancel(i.token_hash)}>
+                                Cancel
+                              </button>
+                            </div>
+                          ))}
+                        </>
+                      )}
+                      {!list && (
+                        <button className="text-button" onClick={refresh}>
+                          Load people
                         </button>
-                      </div>
-                    ))}
-                  </>
-                )}
-                {!list && (
-                  <button className="text-button" onClick={refresh}>
-                    Load people
-                  </button>
-                )}
-              </section>
-            )}
-          </AccountSettingsSection>
-        )}
-      {error && <p className="error-notice" role="alert">{error}</p>}
-    </AccountSettingsShell>
+                      )}
+                    </section>
+                  )}
+                </>
+              ),
+            }
+          : null,
+      ],
+    },
+  ];
+  return (
+    <AccountSettingsShell
+      initialSection={initialSection}
+      groups={groups}
+      syncStatus={syncStatus}
+      identity={
+        <>
+          <span className="account-settings-avatar">
+            <ProfileAvatar photo={avatar} name={account.name} />
+          </span>
+          <span className="account-name">
+            <strong>{account.name}</strong>
+            <span>{account.role === "owner" ? "Owner" : "Member"}</span>
+          </span>
+        </>
+      }
+      profile={
+        <>
+          <p className="account-email">{account.email}</p>
+          <ProfilePhotoEditor
+            photo={avatar}
+            name={account.name}
+            userId={account.id}
+            onChange={onAvatarChange}
+          />
+        </>
+      }
+      footer={
+        <div className="account-signout">
+          {signOutError && (
+            <p role="alert" className="error-notice">
+              {signOutError}
+            </p>
+          )}
+          {pending > 0 && <p className="fine-print">Your changes need to sync before you can sign out.</p>}
+          <button className="account-menu-row" disabled={busy || pending > 0} onClick={signOut}>
+            <LogOut size={19} aria-hidden="true" />
+            Sign out
+          </button>
+        </div>
+      }
+    />
   );
 }

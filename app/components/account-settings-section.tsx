@@ -1,33 +1,163 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import SceneWordmark from "./scene-wordmark";
 
-const Navigation = createContext<{active: string | null; open: (id: string | null) => void} | null>(null);
-export function AccountSettingsShell({identity, profile, syncStatus, children, footer, initialSection}: {
-  identity: ReactNode; profile: ReactNode; syncStatus?: ReactNode; children: ReactNode; footer: ReactNode; initialSection?: string | null;
-}) {
-  const [active, setActive] = useState<string | null>(() => initialSection ?? null);
-  const root = useRef<HTMLDivElement>(null), previous = useRef<string | null>(null);
-  function open(id: string | null) { previous.current = active; setActive(id); }
-  useEffect(() => {
-    const target = active ? root.current?.querySelector<HTMLElement>("[data-account-heading]") : previous.current ? document.getElementById(`${previous.current}-link`) : null;
-    if (target) { target.focus({preventScroll: true}); target.scrollIntoView({block: active ? "start" : "nearest", behavior: "instant"}); }
-  }, [active]);
-  return <Navigation.Provider value={{active, open}}><div ref={root} className="account-settings account-menu" data-detail={Boolean(active)}>
-    <div className="account-menu-brand"><SceneWordmark /></div>
-    {active && <button className="account-back" onClick={() => open(null)}><ArrowLeft size={18}/>Account</button>}
-    {!active && <><h2 id="dialog-title">Account</h2>{syncStatus}<button id="settings-profile-link" className="account-profile-link" onClick={() => open("settings-profile")}>{identity}<span className="account-edit-label">Edit profile</span><ChevronRight size={20}/></button></>}
-    {active === "settings-profile" && <section className="account-detail"><h2 id="dialog-title" data-account-heading tabIndex={-1}>Your profile</h2>{profile}</section>}
-    <div className="account-settings-sections">{children}</div>
-    {!active && footer}
-  </div></Navigation.Provider>;
+type Item = {
+  id: string;
+  title: string;
+  Icon: LucideIcon;
+  status?: string;
+  description?: string;
+} & ({ content: ReactNode; onOpen?: never } | { onOpen: () => void; content?: never });
+
+export type AccountGroup = { title: string; items: (Item | null)[] };
+
+const wideQuery = "(min-width: 900px)";
+function subscribe(notify: () => void) {
+  const query = window.matchMedia(wideQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
 }
-export default function AccountSettingsSection({id, title, description, Icon, status, group, menuDescription = description, children}: {
-  id: string; title: string; description: string; Icon: LucideIcon; status?: string; group?: string; menuDescription?: string; children: ReactNode;
+const isWide = () => window.matchMedia(wideQuery).matches;
+
+export function AccountSettingsShell({
+  identity,
+  profile,
+  syncStatus,
+  groups,
+  footer,
+  initialSection,
+}: {
+  identity: ReactNode;
+  profile: ReactNode;
+  syncStatus?: ReactNode;
+  groups: AccountGroup[];
+  footer: ReactNode;
+  initialSection?: string | null;
 }) {
-  const navigation = useContext(Navigation);
-  if (!navigation) return <section id={id}>{children}</section>;
-  if (navigation.active) return navigation.active === id ? <section className="account-detail" id={id}><h2 id="dialog-title" data-account-heading tabIndex={-1}>{title}</h2><p className="account-detail-intro">{description}</p><div className="account-settings-body">{children}</div></section> : null;
-  return <>{group && <h3 className="account-menu-group">{group}</h3>}<button className="account-menu-row" id={`${id}-link`} onClick={() => navigation.open(id)}><Icon size={24} aria-hidden="true"/><span className="account-settings-copy"><strong>{title}</strong>{menuDescription && <small>{menuDescription}</small>}</span>{status && <span className="sr-only">{status}</span>}<ChevronRight size={20} aria-hidden="true"/></button></>;
+  const wide = useSyncExternalStore(subscribe, isWide, () => false);
+  const [selection, setSelection] = useState(initialSection ?? null);
+  const menu = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const detail = useRef<HTMLElement>(null);
+  const returnTo = useRef<string | null>(null);
+  const items = groups.flatMap((group) => group.items).filter((item): item is Item => !!item && !item.onOpen);
+  const active =
+    selection === "settings-profile"
+      ? { id: selection, title: "Your profile", description: "", content: profile }
+      : (items.find((item) => item.id === selection) ?? (wide ? items[0] : undefined));
+  const activeId = active?.id;
+  const showMenu = wide || !active;
+
+  function select(id: string, keyboard: boolean) {
+    setSelection(id);
+    if (keyboard && wide) {
+      // Move past the remaining menu links so Tab reaches the selected controls.
+      requestAnimationFrame(() => detail.current?.focus({ preventScroll: true }));
+    }
+  }
+
+  useEffect(() => {
+    if (!activeId && returnTo.current) {
+      const link = document.getElementById(returnTo.current + "-link");
+      link?.focus({ preventScroll: true });
+      link?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      returnTo.current = null;
+      return;
+    }
+    detail.current?.scrollTo({ top: 0, behavior: "instant" });
+    if (activeId && wide) {
+      const link = document.getElementById(activeId + "-link");
+      link?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      if (!menu.current?.contains(document.activeElement)) heading.current?.focus({ preventScroll: true });
+    } else {
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [activeId, wide]);
+
+  return (
+    <div className="account-settings account-menu" data-wide={wide}>
+      <div className="account-top">
+        {!showMenu && (
+          <button
+            className="account-back"
+            onClick={() => {
+              returnTo.current = active.id;
+              setSelection(null);
+            }}
+            aria-label="Account"
+          >
+            <ArrowLeft size={21} />
+          </button>
+        )}
+        <h2 id="dialog-title" tabIndex={-1} ref={heading}>
+          {showMenu ? "Account" : active.title}
+        </h2>
+        {wide && active && (
+          <h3 id="account-section-title" aria-live="polite">
+            {active.title}
+          </h3>
+        )}
+      </div>
+      <div className="account-layout">
+        <nav className="account-index" ref={menu} aria-label="Account settings" hidden={!showMenu}>
+          <div className="account-pass">
+            <button
+              id="settings-profile-link"
+              className="account-profile-link"
+              aria-current={active?.id === "settings-profile" ? "page" : undefined}
+              onClick={(event) => select("settings-profile", event.detail === 0)}
+            >
+              {identity}
+              <span className="account-edit-label">
+                Edit profile <ChevronRight size={15} />
+              </span>
+              <SceneWordmark decorative />
+            </button>
+            {syncStatus}
+          </div>
+          {groups.map((group) => (
+            <section key={group.title} className="account-group">
+              <h3 className="account-menu-group">{group.title}</h3>
+              <div className="account-rows">
+                {group.items.map(
+                  (item) =>
+                    item && (
+                      <button
+                        className="account-menu-row"
+                        id={item.id + "-link"}
+                        key={item.id}
+                        aria-current={active?.id === item.id ? "page" : undefined}
+                        onClick={item.onOpen ?? ((event) => select(item.id, event.detail === 0))}
+                      >
+                        <item.Icon size={20} aria-hidden="true" />
+                        <span className="account-row-label">{item.title}</span>
+                        {item.status && <span className="account-value">{item.status}</span>}
+                        <ChevronRight className="account-arrow" size={17} aria-hidden="true" />
+                      </button>
+                    ),
+                )}
+              </div>
+            </section>
+          ))}
+          {footer}
+        </nav>
+        {active && (
+          <section
+            className="account-detail"
+            ref={detail}
+            tabIndex={-1}
+            key={active.id}
+            id={active.id}
+            aria-labelledby={wide ? "account-section-title" : "dialog-title"}
+          >
+            {active.description && <p className="account-detail-intro">{active.description}</p>}
+            <div className="account-settings-body">{active.content}</div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
 }

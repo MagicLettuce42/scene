@@ -6,28 +6,33 @@ export default function SyncStatus({
   pending,
   storageWarning,
   syncNow,
+  compact = false,
 }: {
   status: string;
   message: string;
   pending: number;
   storageWarning: boolean;
   syncNow: () => void;
+  compact?: boolean;
 }) {
   const waiting = status === "saving" || status === "connecting",
     problem = status === "error" || status === "offline";
+  const saved = status === "saved" && pending === 0;
   return (
     <div className={`sync-status ${problem ? "sync-warning" : ""}`}>
       <p role="status" aria-live="polite">
         {waiting ? (
           <RefreshCw size={15} className="spin" />
-        ) : status === "saved" ? (
+        ) : saved ? (
           <CloudCheck size={16} />
         ) : (
           <CloudOff size={16} />
         )}
         <span>
-          {status === "saved"
-            ? "Saved to your Scene account"
+          {saved
+            ? compact
+              ? "Synced"
+              : "Saved to your Scene account"
             : status === "saving"
               ? "Saving your changes…"
               : status === "connecting"
@@ -38,6 +43,7 @@ export default function SyncStatus({
         </span>
       </p>
       <button onClick={syncNow} disabled={waiting}>
+        {compact && !waiting && <RefreshCw size={14} aria-hidden="true" />}
         {waiting ? "Syncing…" : "Sync now"}
       </button>
       {problem && (

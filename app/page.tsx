@@ -1,6 +1,6 @@
 "use client";
 import { setClientRegion } from "../lib/region-client";
-import { regionInfo } from "../lib/region";
+import { regionInfo, type Region } from "../lib/region";
 import RegionSelect from "./components/region-select";
 import MotionDrawer from "./components/motion-drawer";
 import SceneMotion from "./components/scene-motion";
@@ -170,7 +170,7 @@ export default function Home() {
 function RegionalCatalogue() {
   const account = useAccount();
   const library = useLibrarySync(account);
-  const [regionChanged, setRegionChanged] = useState(false);
+  const [regionDestination, setRegionDestination] = useState<"services" | "account" | null>(null);
   setClientRegion(library.region);
   useEffect(() => {
     if (!library.loaded || !library.autoAvailability) return;
@@ -189,9 +189,24 @@ function RegionalCatalogue() {
     })();
     return () => controller.abort();
   }, [account.id, library.loaded, library.region, library.autoAvailability]);
-  return <RemindersProvider key={account.id + ":" + library.region}><Catalogue library={library} regionChanged={regionChanged} onRegionChange={value => { if (value !== library.region) { setRegionChanged(true); library.setRegion(value); } }} /></RemindersProvider>;
+  return (
+    <RemindersProvider key={account.id + ":" + library.region}>
+      <Catalogue library={library} regionDestination={regionDestination}
+        onRegionChange={(value, destination = "services") => {
+          if (value !== library.region) {
+            setRegionDestination(destination);
+            library.setRegion(value);
+          }
+        }}
+      />
+    </RemindersProvider>
+  );
 }
-function Catalogue({ library, regionChanged = false, onRegionChange = library.setRegion }: { library: ReturnType<typeof useLibrarySync>; regionChanged?: boolean; onRegionChange?: (value: import("../lib/region").Region) => void }) {
+function Catalogue({ library, regionDestination, onRegionChange }: {
+  library: ReturnType<typeof useLibrarySync>;
+  regionDestination: "account" | "services" | null;
+  onRegionChange: (value: Region, destination?: "account" | "services") => void;
+}) {
   useMobileViewport();
   const privacyConsent = usePrivacyConsent();
   const account = useAccount(),
@@ -283,7 +298,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     [detailError, setDetailError] = useState("");
   const [dialog, setDialog] = useState<
       "services" | "about" | "title" | "account" | "releases" | "people" | "feedback" | "updates" | null
-    >(regionChanged ? "services" : null),
+    >(regionDestination),
     [toast, setToastText] = useState(""),
     [toastWarning, setToastWarning] = useState(false),
     [live, setLive] = useState(false),
@@ -293,7 +308,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     setToastText(message);
     setToastWarning(warning);
   }
-  const [accountSection, setAccountSection] = useState<string | null>(null);
+  const [accountSection, setAccountSection] = useState<string | null>(regionDestination === "account" ? "settings-region" : null);
   const [person, setPerson] = useState<Person | null>(null),
     [peopleQuery, setPeopleQuery] = useState("");
   const [peopleView,setPeopleView]=useState<"search"|"following">("search");
@@ -1271,6 +1286,25 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
         }}
       />
     );
+  const serviceOptions = (dialog === "account" || dialog === "services") && (
+    <div className="service-options">
+      {regionalServices.map((s) => (
+        <label key={s.key} className={selected.includes(s.key) ? "chosen" : ""}>
+          <ServiceMark serviceKey={s.key} />
+          <span>
+            {s.name}
+            {s.key === "bbc" && <small>BBC One &amp; BBC Two</small>}
+          </span>
+          <input
+            type="checkbox"
+            checked={selected.includes(s.key)}
+            onChange={() => library.service(s.key, !selected.includes(s.key))}
+          />
+        </label>
+      ))}
+    </div>
+  );
+  const likedTitles = dialog === "account" ? feedback.filter(f => f.liked).map(f => f.title) : [];
   return (
     <div data-title-style={library.home.titleStyle} className={`daylight-shell scene-app ${homePage?"scene-home-page":""}`}>
       <SceneMotion />
@@ -1693,7 +1727,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
             el.toggleAttribute("data-scrolled", el.scrollTop > (hero?.offsetHeight || 0) - 54);
           }
         }}
-        className={`modal ${dialog === "title" ? "title-modal" : ""}`}
+        className={`modal ${dialog === "title" ? "title-modal" : dialog === "account" ? "account-modal" : ""}`}
         onCancel={() => setDialog(null)}
         onClose={() => setDialog(null)}
         onClick={(e) => {
@@ -1726,20 +1760,33 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
           {dialog === "account" && (
             <>
               <AccountPanel
-                regionSettings={<><RegionSelect value={library.region} onChange={onRegionChange} /><button className="button secondary" onClick={() => setDialog("services")}>Choose my services</button></>}
+                regionStatus={`${country.short} · ${selected.length} ${selected.length === 1 ? "service" : "services"}`}
+                favouritesCount={likedTitles.length}
+                followingCount={library.followedPeople.length}
+                regionSettings={
+                  <>
+                    <RegionSelect value={library.region} onChange={value => onRegionChange(value, "account")} />
+                    <div className="account-services-title">
+                      <h3>Streaming services</h3>
+                      <span role="status">{selected.length} selected</span>
+                    </div>
+                    {serviceOptions}
+                    <p className="fine-print">Your choices filter film and TV listings. Add-on channels are separate subscriptions.</p>
+                  </>
+                }
                 initialSection={accountSection}
                 onInitialSectionHandled={() => setAccountSection(null)}
                 viewingSettings={<SpoilerSettings enabled={library.spoilerFree} onChange={library.setSpoilerFree} />}
                 avatar={library.avatar}
                 onAvatarChange={library.setAvatar}
-                experienceSettings={<TasteSetup onSave={library.addFavourites} likedTitles={feedback.filter(f => f.liked).map(f => f.title)} syncStatus={library.status} syncMessage={library.message} storageWarning={library.storageWarning} />}
+                experienceSettings={<TasteSetup onSave={library.addFavourites} likedTitles={likedTitles} syncStatus={library.status} syncMessage={library.message} storageWarning={library.storageWarning} />}
                 tasteProfileSettings={<TasteProfile feedback={feedback} ratings={library.reviews} ready={library.ready} loaded={library.loaded} syncStatus={library.status} onOpen={openTitle} />}
                 feedbackSettings={<>
                   <FeedbackForm />
                   <PerformanceSharing enabled={library.sharePerformance} onChange={library.setSharePerformance} />
                   {account.role === "owner" && <FeedbackInbox />}
                 </>}
-                syncStatus={<SyncStatus {...library} />}
+                syncStatus={<SyncStatus {...library} compact />}
                 gamingEnabled={library.gamingEnabled}
                 gamingPlatforms={library.gamingPlatforms}
                 onGamingChange={library.setGaming}
@@ -1778,22 +1825,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
               </p>
               <SyncStatus {...library} />
               <RegionSelect value={library.region} onChange={onRegionChange} />
-              <div className="service-options">
-                {regionalServices.map((s) => (
-                  <label key={s.key} className={selected.includes(s.key) ? "chosen" : ""}>
-                    <ServiceMark serviceKey={s.key} />
-                    <span>
-                      {s.name}
-                      {s.key === "bbc" && <small>BBC One &amp; BBC Two</small>}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(s.key)}
-                      onChange={() => library.service(s.key, !selected.includes(s.key))}
-                    />
-                  </label>
-                ))}
-              </div>
+              {serviceOptions}
               <p className="fine-print">
                 Your preferences are private to your sign-in. This doesn’t sign in to streaming accounts or
                 confirm your subscription tier. Add-on channels are separate subscriptions.
