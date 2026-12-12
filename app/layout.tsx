@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./daylight.css";
 import "./scene.css";
+import "./collection.css";
 import AppInstallProvider from "./components/app-install-provider";
 import BrowserTheme from "./components/browser-theme";
 import AppUpdateProvider from "./components/app-updates";

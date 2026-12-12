@@ -19,6 +19,7 @@ export type HomeSection = (typeof homeSections)[number]["id"];
 export const shelfFormats = ["series", "movie", "manga", "game"] as const;
 export type ShelfFormat = (typeof shelfFormats)[number];
 export type HomePreferences = {
+  titleStyle: "cinema" | "gallery" | "quick";
   shelf: "covers" | "list";
   formats: ShelfFormat[];
   startView: View;
@@ -27,6 +28,7 @@ export type HomePreferences = {
   hidden: HomeSection[];
 };
 export const defaultHome = (): HomePreferences => ({
+  titleStyle: "cinema",
   shelf: "covers",
   formats: [...shelfFormats],
   startView: "discover",
@@ -61,7 +63,7 @@ export function validHomePatch(value: unknown): value is Partial<HomePreferences
   return (
     keys.length > 0 &&
     keys.every((k) =>
-      k === "shelf"
+      k === "titleStyle" ? ["cinema","gallery","quick"].includes(v[k] as string) : k === "shelf"
         ? v[k] === "covers" || v[k] === "list"
         : k === "formats"
           ? Array.isArray(v[k]) &&

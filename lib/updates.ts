@@ -2,7 +2,7 @@ import type { Title } from './catalogue';
 import { services } from './catalogue';
 import type { FollowingFeed } from './people-following';
 import { londonDate, addDays } from './episode-calendar';
-export type SceneUpdate={id:string;kind:'availability'|'release'|'people';date:string;name:string;description:string;title?:Title;fresh:boolean};
+export type SceneUpdate={id:string;kind:'leaving'|'availability'|'release'|'people';date:string;name:string;description:string;title?:Title;fresh:boolean};
 export type UpdateSources={availability?:{events:{id:string;title:Title;serviceKey:string;detectedAt:string}[]};reminders?:{reminders:{release_id:string;scene_releases:{title:string;release_date:string;service_key:string;active:boolean}|null}[]};people?:FollowingFeed};
 export function mergeUpdates(sources:UpdateSources,read:string[],today=londonDate()):SceneUpdate[]{
  const provider=(key:string)=>services.find(s=>s.key===key)?.name||key,rows:SceneUpdate[]=[];

@@ -1,3 +1,4 @@
+import {activityChanges,readHistory,validStamp,type Moment} from "./activity-history";
 import { isRegion, resolveRegion, type Region } from "./region";
 import {cleanManga,cleanMangaCollection,validMangaFields,type Manga,type MangaProgress,type MangaCollection} from "./manga-state";
 import { collectionId, collectionName, readCollections, type PersonalCollection } from "./collections";
@@ -39,6 +40,7 @@ export type LibraryDocument = {
   entries: Record<string, LibraryEntry>;
   services: Record<string, boolean>;
   receipts: string[];
+  history?: Moment[];
   manga?: MangaCollection;
   games?: GameCollection;
   gameDetails?: Record<string, Game>;
@@ -58,11 +60,13 @@ export type LibraryDocument = {
     theme?: ThemeId;
     onboarded?: boolean;
     home?: Partial<HomePreferences>;
+    historyOff?: boolean;
     plans?: Record<string, string>;
   };
 };
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
+  | { type:"history"; action:"pause"|"resume"|"clear" }
   | { type: "plan"; key: string; date: string | null }
   | { type: "region"; value: Region }
   | {type:"manga-progress";manga:Manga;fields:Partial<MangaProgress>|null}
@@ -94,7 +98,7 @@ export type LibraryOperation =
       fields: Partial<Record<"saved" | "watched" | "liked" | "hidden", boolean>>;
       import?: boolean;
     };
-export type Mutation = { id: string; operations: LibraryOperation[]; undoOf?: string; undoBase?: string | null };
+export type Mutation = { at?:number; day?:string; id: string; operations: LibraryOperation[]; undoOf?: string; undoBase?: string | null };
 export function canUndoMutation(source: LibraryDocument, id: string, before: string | null) {
   return source.receipts.at(-1) === id && (source.receipts.at(-2) ?? null) === before;
 }
@@ -104,6 +108,10 @@ export function applyMutation(source: LibraryDocument, batch: Mutation): Library
   if (source.receipts.includes(batch.id)) return source;
   const allowed = !batch.undoOf || canUndoMutation(source, batch.undoOf, batch.undoBase ?? null);
   const document = allowed ? applyOperations(source, batch.operations) : { ...source };
+  if(allowed&&!batch.operations.some(op=>op.type==="history"&&op.action==="clear")) {
+    const moments=activityChanges(source,document,batch,titleKey);
+    if(moments.length||source.history)document.history=moments;
+  }
   return { ...document, receipts: [...document.receipts, batch.id].slice(-200) };
 }
 export const emptyLibrary = (): LibraryDocument => ({ entries: {}, services: {}, receipts: [] });
@@ -118,6 +126,7 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
     entries: Object.assign(Object.create(null), source.entries) as Record<string, LibraryEntry>,
     services: { ...source.services },
     receipts: [...source.receipts],
+    ...(source.history?{history:source.history}:{}),
     preferences: { ...source.preferences },
   };
   for (const op of operations) {
@@ -200,6 +209,11 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
     }
     if (op.type === "seasonal") {
       doc.preferences.seasonal = op.value;
+      continue;
+    }
+    if(op.type==="history"){
+      if(op.action==="clear")doc.history=[];
+      else doc.preferences.historyOff=op.action==="pause";
       continue;
     }
     if (op.type === "plan") {
@@ -295,6 +309,7 @@ export function projectLibrary(doc: LibraryDocument) {
     autoAvailability: doc.preferences?.autoAvailability !== false,
     seasonal: doc.preferences?.seasonal !== false,
     home: resolveHome(doc.preferences?.home),
+    history:readHistory(doc.history), historyOff:doc.preferences?.historyOff===true,
     plans: doc.preferences?.plans || {},
     reviews: entries
       .filter((e) => e.rating || e.note)
@@ -369,6 +384,7 @@ export function cleanTitle(value: any): Title | null {
       : [],
     summary: text(value.summary, 2500) || "",
     poster: url(value.poster) || null,
+    backdrop: url(value.backdrop) || null,
     runtime: Number.isFinite(value.runtime) && value.runtime > 0 ? Math.min(value.runtime, 10000) : null,
     originalLanguage:
       typeof value.originalLanguage === "string" && /^[a-z]{2}$/.test(value.originalLanguage)
@@ -499,6 +515,10 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
       operations.push({ type: "refresh", title });
       continue;
     }
+    if(op?.type==="history"){
+      if(!["pause","resume","clear"].includes(op.action))return null;
+      operations.push({type:"history",action:op.action});continue;
+    }
     if (op?.type === "plan") {
       if (typeof op.key !== "string" || !/^(screen|game|manga):[a-zA-Z0-9._:-]{1,160}$/.test(op.key)) return null;
       if (op.date !== null && (typeof op.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(op.date) ||
@@ -589,7 +609,7 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
     if (!Object.keys(fields).length) return null;
     operations.push({ type: "title", title, fields, import: op.import === true });
   }
-  return { revision: body.revision, mutation: { id: body.id, operations, ...(body.undoOf ? { undoOf: body.undoOf, undoBase: body.undoBase } : {}) } };
+  return { revision: body.revision, mutation: { id: body.id, operations, ...(validStamp(body)?{at:body.at,day:body.day}:{}), ...(body.undoOf ? { undoOf: body.undoOf, undoBase: body.undoBase } : {}) } };
 }
 
 export function setupOperations(selected: string[], theme: ThemeId, gaming: boolean, region: Region = "GB"): LibraryOperation[] {

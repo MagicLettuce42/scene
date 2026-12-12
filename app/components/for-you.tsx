@@ -1,4 +1,6 @@
 "use client";
+import {dailyRotation} from "../../lib/daily";
+import {localDay} from "../../lib/scene-shelf";
 import SelectControl from "./select-control";
 import {useDiscoverVariety} from "./discover-variety";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +14,7 @@ import type { PersonalPick } from "../../lib/personal-recommendations";
 import { TitleCard, Skeletons, type CardActions } from "./catalogue-cards";
 type Data = { picks: PersonalPick[]; seedCount: number; message: string | null };
 export default function ForYou({
-  mode = "balanced", onMode, onFavourites,
+  today=localDay(new Date()),mode = "balanced", onMode, onFavourites,
   likedTitles, syncMessage, storageWarning,
   signature,
   syncStatus,
@@ -21,7 +23,7 @@ export default function ForYou({
   extra,
   ...actions
 }: CardActions & {
-  mode?: RecommendationMode; onMode?: (mode: RecommendationMode) => void; onFavourites?: (titles: Title[]) => boolean;
+  today?:string; mode?: RecommendationMode; onMode?: (mode: RecommendationMode) => void; onFavourites?: (titles: Title[]) => boolean;
   likedTitles: Title[];
   syncMessage: string;
   storageWarning: boolean;
@@ -40,8 +42,8 @@ export default function ForYou({
       ...extraParams(extra),
     });
   const successful = useRef(""), lastAttempt = useRef(0), inFlight = useRef(false), synced = useRef(false);
-  synced.current = syncStatus === "saved";
-  const key = url + "|" + signature + "|" + mode,
+  useEffect(() => { synced.current = syncStatus === "saved"; }, [syncStatus]);
+  const key = url + "|" + signature + "|" + mode+"|"+today,
     [state, setState] = useState<{ key: string; data: Data | null; error: string; busy: boolean; checkedAt: number }>({
       key: "",
       data: null,
@@ -86,7 +88,7 @@ export default function ForYou({
   const [showAll, setShowAll] = useState(false);
   const data = state.key === key ? state.data : null,
     candidates = data?.picks.filter((p) => (!actions.formats || actions.formats.includes(p.title.kind)) && !exclude.some((t) => sameTitle(t, p.title))) || [];
-  const items=useDiscoverVariety("personal",candidates,p=>p.title,showAll?100:5);
+  const items=useDiscoverVariety("personal",dailyRotation(candidates,today),p=>p.title,showAll?100:5);
   return (
     <section className="discover-section for-you" aria-labelledby="for-you-heading">
       <div className="discover-heading">
@@ -94,7 +96,7 @@ export default function ForYou({
           <h3 id="for-you-heading">
             <Sparkles size={18} /> For you
           </h3>
-          <p>Suggestions from your likes and ratings, on your services.</p>
+          <p>Daily picks from your likes and ratings, on your services.</p>
         </div>
         {candidates.length > 5 && <button className="text-button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? "Show less" : "See all"}</button>}
       </div>

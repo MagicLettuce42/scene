@@ -1,6 +1,15 @@
 "use client";
+import { useReleaseDates } from "./use-release-dates";
+import { type SceneUpdate } from "../../lib/updates";
+import Wrapped from "./wrapped";
+import { recentFirst } from "../../lib/daily";
+import Friends from "./friends";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
+  ChartNoAxesColumn,
+  UsersRound,
+  Moon,
+  Sun,
   ChevronLeft,
   ChevronRight,
   X,
@@ -71,6 +80,18 @@ export function ShelfSettings({
           </button>
         ))}
       </div>
+      <h3 className="hero-setting-label">Title layout</h3>
+      <div className="scene-segments" role="group" aria-label="Title layout">
+        {(["cinema", "gallery", "quick"] as const).map((titleStyle, i) => (
+          <button
+            key={titleStyle}
+            aria-pressed={home.titleStyle === titleStyle}
+            onClick={() => change({ titleStyle })}
+          >
+            {["Cinema", "Gallery", "Quick view"][i]}
+          </button>
+        ))}
+      </div>
       {choices.map((id) => {
         const Icon = { movie: Film, series: Tv, manga: BookOpen, game: Gamepad2 }[id];
         const enabled = formats.includes(id);
@@ -99,6 +120,7 @@ const dateLabel = (day: string) =>
     year: "numeric",
   });
 function Planner({
+  services,
   items,
   plans,
   choose,
@@ -107,6 +129,7 @@ function Planner({
   upcoming,
   today,
 }: {
+  services: string[];
   items: ShelfItem[];
   plans: Record<string, string>;
   choose: (item: ShelfItem) => void;
@@ -122,6 +145,7 @@ function Planner({
     return d;
   };
   const stamp = localDay(day(offset));
+  const release = useReleaseDates(items, localDay(day(Math.floor(offset / 7) * 7)), services);
   const scheduled = items
     .filter((item) => plans[item.key])
     .sort((a, b) => plans[a.key].localeCompare(plans[b.key]));
@@ -144,12 +168,14 @@ function Planner({
           const n = Math.floor(offset / 7) * 7 + i,
             d = day(n),
             iso = localDay(d),
-            hasPlans = scheduled.some((item) => plans[item.key] === iso);
+            hasRelease = release.dates.some((d) => d.date === iso),
+            hasPlan = scheduled.some((item) => plans[item.key] === iso),
+            hasPlans = hasRelease || hasPlan;
           return (
             <button
               key={iso}
               aria-pressed={n === offset}
-              aria-label={dateLabel(iso) + (hasPlans ? ", planned" : "")}
+              aria-label={dateLabel(iso) + (hasPlan ? ", planned" : "") + (hasRelease ? ", new release" : "")}
               onClick={() => setOffset(n)}
             >
               <small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>
@@ -169,7 +195,36 @@ function Planner({
       {now.map((item) => (
         <ItemRow key={item.key} item={item} click={() => choose(item)} />
       ))}
-      {!now.length && <p>No plans yet. Add a title to this day.</p>}
+      {!now.length && !release.dates.some((d) => d.date === stamp) && (
+        <p>No plans yet. Add a title to this day.</p>
+      )}
+      <div className="release-diary">
+        <h2>This week’s releases</h2>
+        {release.dates.map((d) => {
+          const item = items.find((i) => i.key === d.key);
+          return (
+            item && (
+              <div key={d.key + d.date + d.label} data-today={d.date === stamp}>
+                <ItemRow item={item} sub={dateLabel(d.date) + " · " + d.label} click={() => choose(item)} />
+              </div>
+            )
+          );
+        })}
+        {release.busy ? (
+          <p role="status">Checking this week’s releases…</p>
+        ) : (
+          !release.dates.length && <p>No dated releases for your library this week.</p>
+        )}
+        {release.partial && <p>Some dates couldn’t be checked.</p>}
+        {release.more && (
+          <button className="text-button" onClick={release.more}>
+            Check more tracked titles
+          </button>
+        )}
+        <small>
+          Premieres, episodes, game and manga releases appear when dates are listed. Release dates can change.
+        </small>
+      </div>
       <h2 className="scene-later">Coming up</h2>
       {later.map((item) => (
         <ItemRow key={item.key} item={item} sub={dateLabel(plans[item.key])} click={() => choose(item)} />
@@ -191,6 +246,8 @@ function Planner({
 }
 
 type Props = HubProps & {
+  leaving: SceneUpdate[];
+  readUpdate: (id: string) => void;
   surface: Surface;
   watchlist: () => void;
   episodes: () => void;
@@ -199,9 +256,9 @@ type Props = HubProps & {
 };
 export default function SceneHub(props: Props) {
   const { library, surface, watchlist, episodes, upcoming, notice, actions, search, settings } = props;
-  const items = libraryItems(library);
+  const items = recentFirst(libraryItems(library), library.history);
   const [group, setGroup] = useState<ShelfGroup>("In progress"),
-    [sheet, setSheet] = useState<"tune" | "item" | "picker" | "plan" | null>(null),
+    [sheet, setSheet] = useState<"friends" | "wrapped" | "tune" | "item" | "picker" | "plan" | null>(null),
     [focus, setFocus] = useState(""),
     [date, setDate] = useState(""),
     [query, setQuery] = useState("");
@@ -239,9 +296,36 @@ export default function SceneHub(props: Props) {
       : [];
   return (
     <div className="scene-hub">
+      {!surface && props.leaving.length > 0 && (
+        <button
+          className="deadline-note"
+          onClick={() => {
+            const r = props.leaving[0];
+            props.readUpdate(r.id);
+            if (r.title) actions.onOpen(r.title);
+          }}
+        >
+          <CalendarDays size={20} />
+          <span>
+            <strong>{props.leaving[0].name}</strong>
+            {props.leaving[0].description}
+          </span>
+          <ChevronRight size={18} />
+        </button>
+      )}
       {surface === "library" ? (
         <section className="scene-panel">
-          <h1>Library</h1>
+          <div className="scene-heading library-title">
+            <h1>Library</h1>
+            <button className="wrapped-chip" onClick={() => setSheet("friends")}>
+              <UsersRound size={18} />
+              Friends
+            </button>
+            <button className="wrapped-chip" onClick={() => setSheet("wrapped")}>
+              <ChartNoAxesColumn size={18} />
+              Wrapped
+            </button>
+          </div>
           <div className="scene-segments" role="group" aria-label="Library view">
             {(["In progress", "Saved", "Finished"] as const).map((g) => (
               <button key={g} aria-pressed={group === g} onClick={() => setGroup(g)}>
@@ -276,6 +360,7 @@ export default function SceneHub(props: Props) {
         </section>
       ) : surface === "calendar" ? (
         <Planner
+          services={library.selected}
           {...{ items, plans: library.plans, today, episodes, upcoming }}
           choose={show}
           add={(d) => {
@@ -287,9 +372,32 @@ export default function SceneHub(props: Props) {
       ) : (
         <SceneHome {...props} today={today} items={items} onItem={view} customise={() => setSheet("tune")} />
       )}
+      {sheet === "friends" && (
+        <Sheet title="Friends" close={close}>
+          <Friends
+            saved={library.saved}
+            open={(title) => {
+              close();
+              actions.onOpen(title);
+            }}
+          />
+        </Sheet>
+      )}
+      {sheet === "wrapped" && (
+        <Sheet title="Scene Wrapped" close={close}>
+          <Wrapped items={items} library={library} today={today} />
+        </Sheet>
+      )}
       {sheet === "tune" && (
         <Sheet title="Customise home" close={close}>
-          <p>Choose your shelf layout and the formats you want to see on Home.</p>
+          <button
+            className="scene-row-link"
+            onClick={() => library.setTheme(library.theme === "midnight" ? "daylight" : "midnight")}
+          >
+            {library.theme === "midnight" ? <Sun size={19} /> : <Moon size={19} />}Switch to{" "}
+            {library.theme === "midnight" ? "Daylight" : "Midnight"}
+          </button>
+          <p>Choose how your shelf and title pages look, and which formats appear on Home.</p>
           <ShelfSettings home={library.home} change={library.setHome} gaming={library.gamingEnabled} />
           <button
             className="scene-row-link"

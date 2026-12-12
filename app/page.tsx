@@ -83,8 +83,9 @@ import { sessionBoundary } from "../lib/auth/session-boundary";
 import WatchOptions from "./components/watch-options";
 import ServiceScope from "./components/service-scope";
 import { mergeViewingOffers } from "../lib/viewing-options";
+import TitleHero from "./components/title-hero";
 import TitleExtrasPanel from "./components/title-extras";
-import { Poster, ServiceMark, myOffers, TitleCard, FeedbackButtons } from "./components/catalogue-cards";
+import { ServiceMark, myOffers, TitleCard, FeedbackButtons } from "./components/catalogue-cards";
 import { availabilityCorrection, correctedOffers } from "../lib/availability-corrections";
 import { cachedJSON, readCache, writeCache } from "../lib/client-cache";
 import { streamSearch } from "../lib/search-client";
@@ -193,7 +194,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     tabsStorageKey = tabMemoryKey(account.id);
   const [activeCollection,setActiveCollection]=useState("");
   const [searchFocused,setSearchFocused]=useState(false);
-  const updates = useSceneUpdates(account.id);
+  const updates = useSceneUpdates(account.id,library.saved,library.selected,library.region);
   const [searchInfo,setSearchInfo]=useState<{suggestion?:string|null;interpretation?:string;emptyReason?:string}>({});
   const [movieNightEntry,setMovieNightEntry]=useState(false);
   const [mangaInitialTab,setMangaInitialTab]=useState<"explore"|"mine">("explore");
@@ -1265,7 +1266,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
       />
     );
   return (
-    <div className={`daylight-shell scene-app ${homePage?"scene-home-page":""}`}>
+    <div data-title-style={library.home.titleStyle} className={`daylight-shell scene-app ${homePage?"scene-home-page":""}`}>
       <SceneMotion />
       <QualityMonitor userId={account.id} enabled={library.sharePerformance && library.loaded && privacyConsent.performance} />
       <SceneNavigation surface={surface} onSurface={openSurface} unreadCount={updates.unread} onUpdates={()=>setDialog("updates")} view={view} submitted={Boolean(submitted)} gamingEnabled={library.gamingEnabled} ready={ready} savedCount={saved.length} photo={library.avatar} name={account.name} onNavigate={browseView} onAccount={()=>setDialog("account")}/>
@@ -1276,6 +1277,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
         <AppUpdateNotice pending={library.pending} />
         {view==="manga"&&!submitted&&<Suspense fallback={<p role="status">Loading manga…</p>}><MangaView initialTab={mangaInitialTab} collection={library.manga} onUpdate={library.updateManga} syncStatus={library.status} syncMessage={library.message}/></Suspense>}
         {(homePage||hubPage)&&ready&&<SectionBoundary section={surface||"home"}><SceneHub
+          leaving={updates.rows.filter(r=>r.kind==="leaving"&&r.fresh)} readUpdate={id=>updates.mark([id])}
           library={library} surface={surface} onPick={setSpotlightKey} actions={cardActions} onEpisodes={onEpisodes}
           notice={message=>{setUndoFeedback(null);setToast(message);}} search={()=>openSurface("search")}
           watchlist={()=>{browseView("watchlist");setWatchlistTab("saved");}} episodes={openCalendar} upcoming={()=>browseView("upcoming")}
@@ -1284,7 +1286,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
         {!(view==="manga"&&!submitted)&&!hubPage&&<div>
         {!homePage&&<section className="intro">
           <h1 className={`daylight-page-heading${discovering ? " daylight-discover-title" : ""}`}>{discovering ? "Search" : heading}</h1>
-          {library.theme!=="daylight"&&<button className="daylight-theme-invite text-button" onClick={()=>library.setTheme("daylight")}>Try the new Daylight theme</button>}
+          {library.theme!=="daylight"&&library.theme!=="midnight"&&<button className="daylight-theme-invite text-button" onClick={()=>library.setTheme("daylight")}>Try the new Daylight theme</button>}
           <div className="daylight-search-area">
             <div className="search-region" ref={searchRegion} onFocusCapture={()=>setSearchFocused(true)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();document.getElementById("search")?.focus();setSearchFocused(false);}}}>
           <form className="search-form" onSubmit={search} role="search">
@@ -1967,30 +1969,9 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
           {dialog === "updates" && <UpdatesInbox updates={updates} onOpen={openTitle} onUpcoming={()=>{setDialog(null);navigate("upcoming");}} onSettings={()=>{setAccountSection("settings-notifications");setDialog("account");}}/>}
           {dialog === "title" && detail && (
             <>
-              <div className="detail-top">
-                <div className="detail-poster">
-                  <Poster title={detail} priority />
-                </div>
-                <div className="detail-heading">
-                  <p className="eyebrow">
-                    {detail.kind === "movie" ? "MOVIE NIGHT MATERIAL" : "YOUR NEXT SERIES"}
-                  </p>
-                  <h2 id="dialog-title">{detail.name}</h2>
-                  <p className="detail-meta">
-                    {detail.year || "Year unknown"} · {detail.kind === "movie" ? "Film" : "TV series"}
-                    {detail.runtime
-                      ? ` · ${detail.runtime} min${detail.kind === "series" ? " / episode" : ""}`
-                      : ""}
-                  </p>
-                  <ReleaseBadge release={detail.upcomingRelease} detail />
-                  <ReminderButton title={detail} />
-                  <div className="genre-tags">
-                    {detail.genres.slice(0, 3).map((g) => (
-                      <span key={g}>{g}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <TitleHero title={detail}/>
+              <ReleaseBadge release={detail.upcomingRelease} detail />
+              <ReminderButton title={detail} />
               <div className="detail-actions" aria-label="Title actions">
                 <button className={`button secondary ${isSaved(detail) ? "saved" : ""}`} aria-pressed={isSaved(detail)} onClick={() => toggleSave(detail)}>
                   {isSaved(detail) ? <Check size={17}/> : <Plus size={17}/>} {isSaved(detail) ? "On watchlist" : "Add to watchlist"}
@@ -2000,7 +1981,18 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
                   <Check size={17}/>{findFeedback(feedback, detail)?.watched ? "Watched" : "Mark watched"}
                 </button>
               </div>
-              <div className="detail-summary detail-short-summary"><SpoilerContent hidden={library.spoilerFree && !feedback.some(f=>sameTitle(f.title,detail)&&f.watched)} identity={detail.id} label="synopsis"><p>{detail.summary ? detail.summary.length>260 ? detail.summary.slice(0,257)+"…" : detail.summary : "No synopsis is available yet."}</p>{detail.summary.length>260&&<details><summary>Read full synopsis</summary><p>{detail.summary}</p></details>}</SpoilerContent></div>
+              {detail.kind==="series"&&<details className="detail-disclosure tracking-quick"><summary>Seasons & episode tracking</summary><SeriesGuide key={"guide-" + detail.id} title={detail} progress={library.progressEntries.find(e => sameTitle(e.title, detail))?.progress} />
+                <EpisodeTracker
+                  spoilerFree={library.spoilerFree}
+                  onSpoilerFreeChange={library.setSpoilerFree}
+                  key={"episodes-" + (detail.tmdbId || detail.id)}
+                  title={detail}
+                  progress={library.progressEntries.find((e) => sameTitle(e.title, detail))?.progress}
+                  onTrack={library.track}
+                  onEpisodes={onEpisodes}
+                />
+                </details>}
+                <div className="detail-summary detail-short-summary"><SpoilerContent hidden={library.spoilerFree && !feedback.some(f=>sameTitle(f.title,detail)&&f.watched)} identity={detail.id} label="synopsis"><p>{detail.summary ? detail.summary.length>260 ? detail.summary.slice(0,257)+"…" : detail.summary : "No synopsis is available yet."}</p>{detail.summary.length>260&&<details><summary>Read full synopsis</summary><p>{detail.summary}</p></details>}</SpoilerContent></div>
               <TitleExtrasPanel
                 key={"extras-" + detail.id}
                 onPerson={openPerson}
@@ -2066,17 +2058,6 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
                 </a>
                 </details>
                 <FeedbackForm key={"report-" + detail.id} title={detail} defaultKind="availability" />
-                {detail.kind==="series"&&<details className="detail-disclosure"><summary>Seasons & episode tracking</summary><SeriesGuide key={"guide-" + detail.id} title={detail} progress={library.progressEntries.find(e => sameTitle(e.title, detail))?.progress} />
-                <EpisodeTracker
-                  spoilerFree={library.spoilerFree}
-                  onSpoilerFreeChange={library.setSpoilerFree}
-                  key={"episodes-" + (detail.tmdbId || detail.id)}
-                  title={detail}
-                  progress={library.progressEntries.find((e) => sameTitle(e.title, detail))?.progress}
-                  onTrack={library.track}
-                  onEpisodes={onEpisodes}
-                />
-                </details>}
                 <ShareTitle
                   key={"share-" + (detail.tmdbId || detail.id)}
                   title={detail}

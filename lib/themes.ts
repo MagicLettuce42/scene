@@ -7,8 +7,8 @@ export const themes = [
     id: "midnight",
     name: "Midnight",
     description: "Deep blue & mint",
-    background: "#101a28",
-    accent: "#a5ebc7",
+    background: "#091522",
+    accent: "#72ebcd",
   },
   {
     id: "cinema",

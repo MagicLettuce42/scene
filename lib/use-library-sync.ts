@@ -1,6 +1,7 @@
 import type { Region } from "./region";
 import type {Manga,MangaProgress} from "./manga-state";
 "use client";
+import {activityStamp} from "./activity-history";
 import {newCollectionId} from "./collections";
 import type { FilterPreset, RecommendationMode } from "./filter-presets";
 import type { Person } from "./people";
@@ -238,7 +239,7 @@ export function useLibrarySync(account: Account) {
       return false;
     }
     const before = visible(envelope.current).receipts.at(-1) ?? null;
-    const batch = { ...mutation(operations), ...(undoOf ? { undoOf, undoBase } : {}) };
+    const batch = { ...mutation(operations), ...activityStamp(), ...(undoOf ? { undoOf, undoBase } : {}) };
     undo.current = inverse?.length ? { id: batch.id, before, userId: account.id, epoch: sessionBoundary().epoch, operations: inverse } : null;
     setUndoNotice("");
     envelope.current = { ...envelope.current, pending: [...envelope.current.pending, batch] };
@@ -277,6 +278,7 @@ export function useLibrarySync(account: Account) {
     setRecommendationMode: (value: RecommendationMode) => enqueue([{ type: "recommendation-mode", value }]),
     setSpoilerFree: (value: boolean) => enqueue([{ type: "spoiler-free", value }]),
     setSharePerformance: (value: boolean) => enqueue([{ type: "share-performance", value }]),
+    controlHistory:(action:"clear"|"pause"|"resume")=>enqueue([{type:"history",action}]),
     plan: (key: string, date: string | null) => enqueue([{type: "plan", key, date}],
       [{type: "plan", key, date: visible(envelope.current).preferences?.plans?.[key] ?? null}]),
     updateManga: (manga: Manga, fields: Partial<MangaProgress> | null) => {

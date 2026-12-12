@@ -12,6 +12,8 @@ import {
   Sparkle,
 } from "lucide-react";
 import { type Title, titleForRegion } from "../../lib/catalogue";
+import { useCaughtUp } from "./resume-series";
+import { dailyMovies, recentFirst } from "../../lib/daily";
 import { titleKey } from "../../lib/library-state";
 import { cachedJSON } from "../../lib/client-cache";
 import {
@@ -22,16 +24,19 @@ import {
   type EpisodeCatalogue,
 } from "../../lib/episodes";
 import { tonightCandidates } from "../../lib/tonight";
-import { mixShelf, type ShelfItem } from "../../lib/scene-shelf";
+import { localDay, mixShelf, type ShelfItem } from "../../lib/scene-shelf";
 import { myOffers } from "./catalogue-cards";
 import { Cover, ItemRow, type HubProps } from "./scene-items";
 
 function Spotlight({
+  library,
   actions,
   region,
   today,
   onPick,
-}: Pick<HubProps, "actions" | "onPick"> & { today: string } & { region: HubProps["library"]["region"] }) {
+}: Pick<HubProps, "actions" | "onPick" | "library"> & { today: string } & {
+  region: HubProps["library"]["region"];
+}) {
   const [response, setResponse] = useState<{ key: string; titles: Title[] }>(),
     [offset, setOffset] = useState(0);
   const url =
@@ -59,7 +64,9 @@ function Spotlight({
   const pool = tonightCandidates(response?.key === key ? response.titles : [], actions.feedback, 0)
     .map((t) => titleForRegion(t, region))
     .filter((t) => myOffers(t.offers, actions.selected, actions.offer).length);
-  const title = pool[(Math.floor(Date.parse(today) / 86400000) + offset) % pool.length];
+  const ranked = dailyMovies(pool, actions.feedback, library.reviews, today, actions.selected);
+  const pick = ranked[offset % ranked.length],
+    title = pick?.title;
   const pickKey = title ? titleKey(title) : "";
   useEffect(() => {
     onPick(pickKey);
@@ -91,6 +98,7 @@ function Spotlight({
         >
           {title.name}
         </button>
+        <p className="daily-reason">{pick.reason}</p>
         <div className="scene-pick-actions">
           <button onClick={() => actions.onOpen(title)}>
             Where to watch <ArrowUpRight size={16} />
@@ -245,7 +253,7 @@ function EpisodeProgress({
   }, [url, season]);
   const next =
     season && data?.season === season ? nextEpisode(data.episodes || [], season, item.progress) : null;
-  const released = next && episodeReleased(next);
+  const released = next && episodeReleased(next, localDay(new Date()));
   const runtime = next?.runtime || catalogue?.typicalRuntime;
   const text = next
     ? [
@@ -337,7 +345,12 @@ export default function SceneHome({
   const [chosen, setChosen] = useState("");
   const { formats, shelf, hidden } = library.home;
   const entries = items.filter((item) => formats.includes(item.format));
-  const progress = mixShelf(entries.filter((item) => item.group === "In progress"));
+  const ongoing = recentFirst(
+    mixShelf(entries.filter((item) => item.group === "In progress")),
+    library.history,
+  );
+  const waiting = useCaughtUp(ongoing, today);
+  const progress = ongoing.filter((item) => !waiting.has(item.key));
   const list = progress.length
     ? progress
     : hidden.includes("watchlist")
@@ -426,14 +439,26 @@ export default function SceneHome({
           </>
         ) : (
           <div className="scene-empty">
-            <p>Start a series, manga or game to keep your place here.</p>
+            <p>
+              {waiting.size
+                ? "You’re caught up. Your series will return here when new episodes arrive."
+                : "Start a series, manga or game to keep your place here."}
+            </p>
             <button className="scene-primary" onClick={search}>
               Browse titles
             </button>
           </div>
         )}
       </section>
-      {spotlight && <Spotlight today={today} onPick={onPick} actions={actions} region={library.region} />}
+      {spotlight && (
+        <Spotlight
+          library={library}
+          today={today}
+          onPick={onPick}
+          actions={actions}
+          region={library.region}
+        />
+      )}
     </div>
   );
 }
