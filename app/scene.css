@@ -86,33 +86,24 @@ body {
 .scene-app .search-form input {
   font-size: 16px;
 }
-.scene-brand-mark.scene-flask,
-.daylight-header .brand .scene-flask {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  font:
-    950 35px/1 "DM Sans",
-    Arial,
-    sans-serif;
-  letter-spacing: -0.065em;
-  color: var(--text);
-  white-space: nowrap;
-  width: auto;
-  max-width: none;
-}
-.scene-brand-mark.scene-flask > img {
-  height: 38px;
-  width: 38px;
-  border-radius: 27%;
+.scene-brand-mark.scene-acid {
+  width: 152px;
+  max-width: 100%;
   display: block;
 }
-.footer-brand .scene-brand-mark.scene-flask {
-  font-size: 24px;
+.scene-brand-mark.scene-acid > img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-.footer-brand .scene-flask > img {
-  width: 26px;
-  height: 26px;
+.daylight-header .brand .scene-acid {
+  width: 156px;
+}
+.account-brand .scene-brand-mark.scene-acid {
+  width: clamp(196px, 56vw, 240px);
+}
+.footer-brand .scene-brand-mark.scene-acid {
+  width: 115px;
 }
 .scene-app .desktop-nav .scene-browse {
   margin-top: 10px;
@@ -730,6 +721,7 @@ body:has(.scene-sheet[open]) {
     overflow: visible;
   }
   .scene-app .daylight-header .brand {
+    min-height: 44px;
     width: auto;
     align-items: center;
     align-self: center;

@@ -1,9 +1,9 @@
 // Change this revision when replacing the icon artwork, not on every release.
-const revision = "flask-1";
+const revision = "acid-1";
 export const appIcons = {
-  favicon: `/icons/scene-daylight-32.png?v=${revision}`,
-  apple: `/icons/scene-daylight-180.png?v=${revision}`,
-  small: `/icons/scene-daylight-192.png?v=${revision}`,
-  large: `/icons/scene-daylight-512.png?v=${revision}`,
-  maskable: `/icons/scene-daylight-maskable-512.png?v=${revision}`,
+  favicon: `/icons/scene-acid-32.png?v=${revision}`,
+  apple: `/icons/scene-acid-180.png?v=${revision}`,
+  small: `/icons/scene-acid-192.png?v=${revision}`,
+  large: `/icons/scene-acid-512.png?v=${revision}`,
+  maskable: `/icons/scene-acid-maskable-512.png?v=${revision}`,
 };

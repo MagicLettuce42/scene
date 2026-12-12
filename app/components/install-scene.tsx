@@ -6,7 +6,7 @@ export default function InstallScene() {
   const { available, installed, standalone, platform, busy, message, install } = useAppInstall();
   return (
     <section className="install-scene">
-      <div className="install-brand"><img src={appIcons.apple} width={72} height={72} alt="Scene Daylight app icon"/><div><strong>Your next favourite, one tap away.</strong><p>Scene on your Home Screen</p></div></div>
+      <div className="install-brand"><img src={appIcons.apple} width={72} height={72} alt="Scene app icon"/><div><strong>Your next favourite, one tap away.</strong><p>Scene on your Home Screen</p></div></div>
       <h3>
         {installed ? (
           <>
