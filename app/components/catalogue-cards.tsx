@@ -45,10 +45,12 @@ export function myOffers(offers: Offer[], selected: string[], watchOption = "all
   );
 }
 export function FeedbackButtons({
+  omitWatched = false,
   title,
   feedback,
   onFeedback,
 }: {
+  omitWatched?: boolean;
   title: Title;
   feedback: Feedback[];
   onFeedback: (t: Title, action: FeedbackAction) => void;
@@ -62,7 +64,7 @@ export function FeedbackButtons({
           { key: "liked", label: "Liked", Icon: Heart },
           { key: "hidden", label: "Not interested", Icon: EyeOff },
         ] as const
-      ).map(({ key, label, Icon }) => (
+      ).filter(({key}) => !omitWatched || key !== "watched").map(({ key, label, Icon }) => (
         <button
           key={key}
           className={f?.[key] ? "selected" : ""}

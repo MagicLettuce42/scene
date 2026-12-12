@@ -1,8 +1,18 @@
 "use client";
+import { findFeedback } from "../../lib/preferences";
 import PersonPortrait from "./person-portrait";
 import type { Person } from "../../lib/people";
 import { useEffect, useState, type ReactNode } from "react";
-import { Play, Star, RotateCcw } from "lucide-react";
+import {
+  Bookmark,
+  BookmarkCheck,
+  CircleCheck,
+  CirclePlay,
+  Star,
+  RotateCcw,
+  UsersRound,
+  ChevronDown,
+} from "lucide-react";
 import { cachedJSON } from "../../lib/client-cache";
 import { type Title, type TitleExtras } from "../../lib/catalogue";
 import { visibleSuggestions } from "../../lib/preferences";
@@ -51,25 +61,48 @@ export default function TitleExtrasPanel({
   }, [url, retry]);
   const data = state.url === url ? state.data : null,
     related = visibleSuggestions(data?.recommendations || [], actions.feedback, hideWatched);
+  const saved = actions.isSaved(title);
+  const watched = !!findFeedback(actions.feedback, title)?.watched;
   return (
     <>
-      {data?.trailer && (
-        <a
-          className="button secondary trailer-button"
-          href={data.trailer.url}
-          target="_blank"
-          rel="noopener noreferrer"
+      <div className="film-actions" role="group" aria-label="Title actions">
+        <button
+          aria-label={saved ? "Saved · Remove from watchlist" : "Save to watchlist"}
+          aria-pressed={saved}
+          onClick={() => actions.onSave(title)}
         >
-          <Play size={17} /> Watch trailer{" "}
-          <span className="trailer-host">
-            {data.trailer.url.includes("youtube.com") ? "YouTube" : "Vimeo"}
-          </span>
-        </a>
-      )}
+          {saved ? <BookmarkCheck /> : <Bookmark />}
+          {saved ? "Saved" : "Save"}
+        </button>
+        <button
+          aria-label={watched ? "Watched · Mark as unwatched" : "Mark as watched"}
+          aria-pressed={watched}
+          onClick={() => actions.onFeedback(title, "watched")}
+        >
+          <CircleCheck fill={watched ? "currentColor" : "none"} />
+          Watched
+        </button>
+        {data?.trailer && (
+          <a
+            className="trailer-button"
+            href={data.trailer.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Trailer on ${data.trailer.url.includes("youtube.com") ? "YouTube" : "Vimeo"}`}
+          >
+            <CirclePlay />
+            Trailer
+          </a>
+        )}
+      </div>
       {children}
       {url && (
-        <details className="title-extras-disclosure" onToggle={(e) => setExpanded(e.currentTarget.open)}>
-          <summary>Cast, ratings & similar titles</summary>
+        <details className="film-section film-cast" onToggle={(e) => setExpanded(e.currentTarget.open)}>
+          <summary className="film-line">
+            <UsersRound />
+            Cast &amp; similar titles
+            <ChevronDown className="film-caret" />
+          </summary>
           {expanded && (
             <div className="title-extras">
               {title.dataSource === "tmdb" && Boolean(title.rating) && (
@@ -96,11 +129,10 @@ export default function TitleExtrasPanel({
                 </div>
               ) : !data ? (
                 <p className="fine-print" role="status">
-                  Loading trailer, cast and similar titles…
+                  Loading cast and similar titles…
                 </p>
               ) : (
                 <>
-                  {!data.trailer && <p className="fine-print">No trailer is available for this title.</p>}
                   <h3>Cast</h3>
                   {data.cast.length ? (
                     <div className="cast-list">

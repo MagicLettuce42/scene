@@ -1,24 +1,108 @@
-import { correctedOffers } from "../../lib/availability-corrections";
-import { ArrowUpRight, Info } from "lucide-react";
+import { ArrowUpRight, Info, ChevronDown } from "lucide-react";
 import { availabilityUrl, safeUrl, type Title, type Offer } from "../../lib/catalogue";
-import { groupViewingOffers, offerDescription } from "../../lib/viewing-options";
+import { groupViewingOffers } from "../../lib/viewing-options";
 import { ServiceMark } from "./catalogue-cards";
 import ProviderSearch from "./provider-search";
 
-export default function WatchOptions({ title, offers, selected }: { title: Title; offers: Offer[]; selected: string[] }) {
-  const { included } = groupViewingOffers(correctedOffers(title, offers), selected);
-  const rows = (items: Offer[]) => <div className="offers">{items.map((o, i) => <a key={`${o.key}-${o.name}-${o.type}-${i}`}
-    href={safeUrl(o.url) || availabilityUrl(title)} target="_blank" rel="noopener noreferrer">
-    <ServiceMark serviceKey={o.key}/><span className="offer-copy"><strong>{o.name}</strong><small>{offerDescription(o)}</small></span>
-    <span className="offer-action">{o.linkKind === "guide" || o.url.includes("justwatch.com") ? "View options" : "Open provider"}<ArrowUpRight size={18}/></span>
-  </a>)}</div>;
-  const first=included[0], direct=first && safeUrl(first.url) && first.linkKind!=="guide"&&!first.url.includes("justwatch.com");
-  return <div className="watch-options">
-    {first&&<a className="button primary watch-primary" href={safeUrl(first.url)||availabilityUrl(title)} target="_blank" rel="noopener noreferrer"><ServiceMark serviceKey={first.key}/>{direct?`Watch on ${first.name}`:`View ${first.name} watch options`}<ArrowUpRight size={18}/></a>}
-    <h4>Listed on your selected services</h4>
-    {included.length ? <><p className="fine-print">Reported subscription and free options. Listings can lag behind provider changes; confirm access with the provider.</p>{included.length>1&&<details><summary>More options on your services</summary>{rows(included.slice(1))}</details>}</> :
-      <div className="unknown-box"><Info size={20}/><p>No subscription or free options are confirmed for your current service filter.</p></div>}
-    {!included.length && selected.includes("bbc") && <ProviderSearch query={title.name} />}
+function planName(o: Offer) {
+  if (o.type === "sub") return "Subscription";
+  return o.key === "bbc" ? "TV Licence required" : "Free · may have ads";
+}
 
-  </div>;
+type Destination = { href: string; guide: boolean; offers: Offer[] };
+
+// TMDB often supplies the same regional guide for every provider on a title.
+function destinations(title: Title, offers: Offer[]) {
+  const links = new Map<string, Destination>();
+  for (const offer of offers) {
+    const url = safeUrl(offer.url);
+    const href = url || availabilityUrl(title);
+    const guide =
+      !url ||
+      offer.linkKind === "guide" ||
+      /(^|\.)(justwatch\.com|themoviedb\.org)$/.test(new URL(href).hostname);
+    const link = links.get(href);
+    if (link) {
+      link.offers.push(offer);
+      link.guide ||= guide;
+    } else {
+      links.set(href, { href, guide, offers: [offer] });
+    }
+  }
+  return Array.from(links.values());
+}
+
+function serviceRow({ href, guide, offers }: Destination) {
+  const marks = [...new Set(offers.map((o) => o.key))].slice(0, 2);
+  const plans = [...new Set(offers.map(planName))];
+  return (
+    <a
+      key={href}
+      className={offers.length > 1 ? "film-service combined" : "film-service"}
+      target="_blank"
+      rel="noopener noreferrer"
+      href={href}
+    >
+      <span className="film-service-marks">
+        {marks.map((key) => (
+          <ServiceMark key={key} serviceKey={key} />
+        ))}
+      </span>
+      <span className="film-service-name">
+        {plans.map((plan) => (
+          <span key={plan}>
+            <strong>
+              {offers
+                .filter((o) => planName(o) === plan)
+                .map((o) => o.name)
+                .join(" · ")}
+            </strong>
+            {plans.length > 1 && <small>{plan}</small>}
+          </span>
+        ))}
+      </span>
+      {plans.length === 1 && <small>{plans[0]}</small>}
+      <span className="film-destination">
+        {guide ? "View options" : "Open"}
+        <ArrowUpRight size={17} />
+      </span>
+    </a>
+  );
+}
+
+export default function WatchOptions({
+  title,
+  offers,
+  selected,
+}: {
+  title: Title;
+  offers: Offer[];
+  selected: string[];
+}) {
+  const { included } = groupViewingOffers(offers, selected);
+  if (!included.length)
+    return (
+      <div className="film-empty">
+        <p>
+          <Info size={18} />
+          No confirmed options on your services.
+        </p>
+        {selected.includes("bbc") && <ProviderSearch query={title.name} />}
+      </div>
+    );
+  const links = destinations(title, included);
+  return (
+    <div className="film-services">
+      {links.slice(0, 2).map(serviceRow)}
+      {links.length > 2 && (
+        <details>
+          <summary className="film-line">
+            {links.length - 2} more {links.length === 3 ? "option" : "options"}
+            <ChevronDown className="film-caret" />
+          </summary>
+          {links.slice(2).map(serviceRow)}
+        </details>
+      )}
+    </div>
+  );
 }

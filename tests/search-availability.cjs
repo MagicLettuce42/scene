@@ -59,7 +59,7 @@ assert.match(render([], 'Blue & Ocean?'), /iplayer\/search\?q=Blue%20%26%20Ocean
 assert.match(render([]), /No matching film or series title found/);
 assert.match(render([elsewhere]), /Matching titles have no confirmed subscription or free listing/);
 const details = renderToStaticMarkup(React.createElement(WatchOptions, { title, offers: [], selected: ['bbc'] }));
-assert.match(details, /No subscription or free options are confirmed/);
+assert.match(details, /No confirmed options on your services/);
 assert.match(details, /Search BBC iPlayer/);
 const netflixDetails = renderToStaticMarkup(React.createElement(WatchOptions, { title, offers: [], selected: ['netflix'] }));
 assert.doesNotMatch(netflixDetails, /Search BBC iPlayer/);

@@ -1,4 +1,5 @@
 "use client";
+import { Flag, ChevronDown } from "lucide-react";
 import SelectControl from "./select-control";
 import { useState } from "react";
 import { sceneFetch } from "../../lib/auth/client";
@@ -11,7 +12,10 @@ export function FeedbackForm({ title, defaultKind = "suggestion" }: { title?: Ti
   const [kind, setKind] = useState<ReportKind>(defaultKind), [message, setMessage] = useState(""),
     [service, setService] = useState(""), [busy, setBusy] = useState(false), [notice, setNotice] = useState(""),
     [error, setError] = useState(""), [id, setId] = useState("");
-  return <details className="product-feedback"><summary>{title ? "Report a problem with this title" : "Feedback & suggestions"}</summary>
+  return <details className="product-feedback">
+    <summary className={title ? "film-line" : undefined}>
+      {title ? <><Flag />Report a problem<ChevronDown className="film-caret" /></> : "Feedback & suggestions"}
+    </summary>
     <form className="stack-form" onSubmit={async e => {
       e.preventDefault(); if (busy || !message.trim()) return; setBusy(true); setError(""); setNotice("");
       const reportId = id || newId(); setId(reportId);

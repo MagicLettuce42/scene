@@ -65,7 +65,8 @@ import Welcome from "./components/welcome";
 import ProfileAvatar from "./components/profile-avatar";
 const SharedWatchlists = lazy(() => import("./components/shared-watchlists"));
 import ShareTitle from "./components/share-title";
-import SpoilerContent, { SpoilerSettings } from "./components/spoiler-content";
+import TitleSynopsis from "./components/title-synopsis";
+import { SpoilerSettings } from "./components/spoiler-content";
 import SeriesGuide from "./components/series-guide";
 import SceneWordmark from "./components/scene-wordmark";
 import SceneHub from "./components/scene-hub";
@@ -93,6 +94,9 @@ import { findFeedback, visibleSuggestions, type Feedback, type FeedbackAction } 
 import { availableView, readTabs, tabMemoryKey, type View, type TabSnapshot } from "../lib/tab-memory";
 import {
   Gamepad2,
+  ChevronDown,
+  Ellipsis,
+  Star,
   Search,
   Bookmark,
   Plus,
@@ -422,6 +426,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
   }, [dialog]);
   useEffect(() => {
     if (!dialog) return;
+    modal.current?.removeAttribute("data-scrolled");
     modal.current?.scrollTo({ top: 0, behavior: "instant" });
     const heading = modal.current?.querySelector<HTMLElement>("#dialog-title");
     if (heading) {
@@ -907,6 +912,7 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
     }
   }
   const correction = detail ? availabilityCorrection(detail) : undefined;
+  const maskStory = !!detail && library.spoilerFree && !findFeedback(feedback, detail)?.watched;
   const detailOffers = detail ? correctedOffers(detail, mergeViewingOffers(detail.offers, directOffers || [])) : [];
   const checkedDate = detail?.checked
       ? new Date(detail.checked).toLocaleDateString("en-GB", {
@@ -1680,6 +1686,13 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
       </main>
       <dialog
         ref={modal}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (dialog === "title") {
+            const hero = el.querySelector<HTMLElement>(".title-hero");
+            el.toggleAttribute("data-scrolled", el.scrollTop > (hero?.offsetHeight || 0) - 54);
+          }
+        }}
         className={`modal ${dialog === "title" ? "title-modal" : ""}`}
         onCancel={() => setDialog(null)}
         onClose={() => setDialog(null)}
@@ -1689,6 +1702,9 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
         aria-labelledby="dialog-title"
       >
         <div className="modal-toolbar">
+          {dialog === "title" && detail && (
+            <span className="film-bar-name" aria-hidden="true">{detail.name}</span>
+          )}
           <button className="close-dialog" aria-label="Close dialog" onClick={() => setDialog(null)}>
             <X size={21} />
           </button>
@@ -1969,133 +1985,184 @@ function Catalogue({ library, regionChanged = false, onRegionChange = library.se
           {dialog === "updates" && <UpdatesInbox updates={updates} onOpen={openTitle} onUpcoming={()=>{setDialog(null);navigate("upcoming");}} onSettings={()=>{setAccountSection("settings-notifications");setDialog("account");}}/>}
           {dialog === "title" && detail && (
             <>
-              <TitleHero title={detail}/>
-              <ReleaseBadge release={detail.upcomingRelease} detail />
-              <ReminderButton title={detail} />
-              <div className="detail-actions" aria-label="Title actions">
-                <button className={`button secondary ${isSaved(detail) ? "saved" : ""}`} aria-pressed={isSaved(detail)} onClick={() => toggleSave(detail)}>
-                  {isSaved(detail) ? <Check size={17}/> : <Plus size={17}/>} {isSaved(detail) ? "On watchlist" : "Add to watchlist"}
-                </button>
-                <button className={`button secondary ${findFeedback(feedback, detail)?.watched ? "saved" : ""}`}
-                  aria-pressed={Boolean(findFeedback(feedback, detail)?.watched)} onClick={() => onFeedback(detail, "watched")}>
-                  <Check size={17}/>{findFeedback(feedback, detail)?.watched ? "Watched" : "Mark watched"}
-                </button>
-              </div>
-              {detail.kind==="series"&&<details className="detail-disclosure tracking-quick"><summary>Seasons & episode tracking</summary><SeriesGuide key={"guide-" + detail.id} title={detail} progress={library.progressEntries.find(e => sameTitle(e.title, detail))?.progress} />
-                <EpisodeTracker
-                  spoilerFree={library.spoilerFree}
-                  onSpoilerFreeChange={library.setSpoilerFree}
-                  key={"episodes-" + (detail.tmdbId || detail.id)}
-                  title={detail}
-                  progress={library.progressEntries.find((e) => sameTitle(e.title, detail))?.progress}
-                  onTrack={library.track}
-                  onEpisodes={onEpisodes}
-                />
-                </details>}
-                <div className="detail-summary detail-short-summary"><SpoilerContent hidden={library.spoilerFree && !feedback.some(f=>sameTitle(f.title,detail)&&f.watched)} identity={detail.id} label="synopsis"><p>{detail.summary ? detail.summary.length>260 ? detail.summary.slice(0,257)+"…" : detail.summary : "No synopsis is available yet."}</p>{detail.summary.length>260&&<details><summary>Read full synopsis</summary><p>{detail.summary}</p></details>}</SpoilerContent></div>
-              <TitleExtrasPanel
-                key={"extras-" + detail.id}
-                onPerson={openPerson}
-                title={detail}
-                {...cardActions}
-                hideWatched={hideWatched}
-              >
-                <div className="where-heading">
-                  <h3 id="where-to-watch" tabIndex={-1}>Where to watch</h3>
-                  <span>
-                    <Globe2 size={14} /> {country.name}
-                  </span>
-                </div>
-                {detailBusy && (
-                  <p className="refresh-status" role="status">
-                    <LoaderCircle size={15} className="spin" /> Checking latest availability…
-                  </p>
-                )}
-                {detailError && (
-                  <p className="error-notice" role="alert">
-                    {detailError}
-                  </p>
-                )}
-                {correction && <p className="error-notice" role="status">{correction.message}{" "}<a href={correction.source} target="_blank" rel="noopener noreferrer">View UK source</a></p>}
-                {detailError && !detailBusy && <button className="button secondary" disabled={directBusy} onClick={() => openTitle(detail, true)}>
-                  <RefreshCw size={16} /> Retry availability
-                </button>}
-                <WatchOptions title={detail} offers={detailOffers} selected={activeServices}/>
-                <details className="detail-disclosure"><summary>Availability details & other links</summary>
-                <p className="fine-print availability-credit">
-                  {detail.dataSource === "tmdb" ? <>Availability by <a href={`https://www.justwatch.com/${country.guide}`} target="_blank" rel="noopener noreferrer">JustWatch</a> via TMDB. </> : `${country.short} availability listings. `}
-                  {checkedDate ? `Retrieved ${checkedDate}. ` : "Last check date unavailable. "}
-                  {directOffers ? "Direct provider links refreshed. " : ""}Retrieval time is not a provider verification. Listings can be outdated; confirm the title, season and plan with the provider.
-                </p>
-                {canLoadDirect && detail.dataSource === "tmdb" && !directOffers && (
-                  <div className="direct-links-option">
-                    <button
-                      className="button secondary"
-                      disabled={detailBusy || directBusy}
-                      onClick={loadDirectLinks}
-                    >
-                      {directBusy ? <LoaderCircle className="spin" size={16} /> : <ArrowUpRight size={16} />}{" "}
-                      {directBusy ? "Loading direct links…" : "Get direct provider links"}
-                    </button>
-                    <p className="fine-print">
-                      Optional: uses Watchmode credits. Standard watch options don’t use them.
-                    </p>
+              <TitleHero title={detail} />
+              <div className="film-body" key={detail.id}>
+                <TitleExtrasPanel onPerson={openPerson} title={detail} {...cardActions} hideWatched={hideWatched}>
+                  <ReleaseBadge release={detail.upcomingRelease} detail />
+                  <ReminderButton title={detail} />
+                  {detail.kind === "series" && (
+                    <details className="film-section film-episodes">
+                      <summary className="film-line">
+                        <Tv />
+                        Episodes
+                        <ChevronDown className="film-caret" />
+                      </summary>
+                      <SeriesGuide
+                        key={"guide-" + detail.id}
+                        title={detail}
+                        progress={library.progressEntries.find((e) => sameTitle(e.title, detail))?.progress}
+                      />
+                      <EpisodeTracker
+                        spoilerFree={library.spoilerFree}
+                        onSpoilerFreeChange={library.setSpoilerFree}
+                        key={"episodes-" + (detail.tmdbId || detail.id)}
+                        title={detail}
+                        progress={library.progressEntries.find((e) => sameTitle(e.title, detail))?.progress}
+                        onTrack={library.track}
+                        onEpisodes={onEpisodes}
+                      />
+                    </details>
+                  )}
+                  <section className="film-watch" aria-labelledby="where-to-watch">
+                    <div className="film-watch-heading">
+                      <h3 id="where-to-watch" tabIndex={-1}>
+                        Where to watch
+                      </h3>
+                      <span aria-label={country.name}>
+                        <Globe2 size={15} />
+                        {country.short}
+                      </span>
+                    </div>
+                    {detailBusy && (
+                      <p className="refresh-status" role="status">
+                        <LoaderCircle size={15} className="spin" /> Checking services…
+                      </p>
+                    )}
+                    {detailError && (
+                      <p className="error-notice" role="alert">
+                        {detailError}
+                      </p>
+                    )}
+                    {correction && (
+                      <p className="error-notice" role="status">
+                        {correction.message}{" "}
+                        <a href={correction.source} target="_blank" rel="noopener noreferrer">
+                          View UK source
+                        </a>
+                      </p>
+                    )}
+                    {detailError && !detailBusy && (
+                      <button
+                        className="button secondary"
+                        disabled={directBusy}
+                        onClick={() => openTitle(detail, true)}
+                      >
+                        <RefreshCw size={16} /> Try again
+                      </button>
+                    )}
+                    <WatchOptions title={detail} offers={detailOffers} selected={activeServices} />
+                  </section>
+                  <TitleSynopsis key={String(maskStory)} hidden={maskStory} text={detail.summary || ""} />
+                </TitleExtrasPanel>
+                <details className="film-section film-more">
+                  <summary className="film-line">
+                    <Ellipsis />
+                    More
+                    <ChevronDown className="film-caret" />
+                  </summary>
+                  <div className="film-tools">
+                    <details className="film-subsection">
+                      <summary className="film-line">
+                        <Star />
+                        Rating &amp; notes
+                        <ChevronDown className="film-caret" />
+                      </summary>
+                      <FeedbackButtons omitWatched title={detail} feedback={feedback} onFeedback={onFeedback} />
+                      <PersonalReview
+                        key={"review-" + detail.id}
+                        title={detail}
+                        rating={library.reviews.find((r) => sameTitle(r.title, detail))?.rating || null}
+                        note={library.reviews.find((r) => sameTitle(r.title, detail))?.note || ""}
+                        onChange={library.review}
+                      />
+                      {(undoFeedback || library.canUndo) && toast && (
+                        <button className="text-button" onClick={undoLastFeedback}>
+                          Undo last change
+                        </button>
+                      )}
+                    </details>
+                    <ShareTitle
+                      key={"share-" + (detail.tmdbId || detail.id)}
+                      title={detail}
+                      onManage={() => {
+                        setDialog(null);
+                        navigate("watchlist");
+                        setWatchlistTab("shared");
+                      }}
+                    />
+                    <details className="film-subsection">
+                      <summary className="film-line">
+                        <Info />
+                        Availability details
+                        <ChevronDown className="film-caret" />
+                      </summary>
+                      <p className="fine-print availability-credit">
+                        {detail.dataSource === "tmdb" && (
+                          <>
+                            Listings by{" "}
+                            <a
+                              href={`https://www.justwatch.com/${country.guide}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              JustWatch
+                            </a>{" "}
+                            via TMDB.{" "}
+                          </>
+                        )}
+                        {checkedDate && <>Checked {checkedDate}. </>}
+                        {directOffers && "Direct links refreshed. "}
+                        Availability can change. Check the title and your plan with the service.
+                      </p>
+                      {canLoadDirect && detail.dataSource === "tmdb" && !directOffers && (
+                        <div className="direct-links-option">
+                          <button
+                            className="button secondary"
+                            disabled={detailBusy || directBusy}
+                            onClick={loadDirectLinks}
+                          >
+                            {directBusy ? (
+                              <LoaderCircle className="spin" size={16} />
+                            ) : (
+                              <ArrowUpRight size={16} />
+                            )}{" "}
+                            {directBusy ? "Looking for links…" : "Get direct links"}
+                          </button>
+                          <p className="fine-print">Direct links use Watchmode credits.</p>
+                        </div>
+                      )}
+                      {directMessage && (
+                        <p className="fine-print" role="status">
+                          {directMessage}
+                        </p>
+                      )}
+                      <a
+                        className="button secondary full-width"
+                        href={availabilityUrl(detail)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {detail.dataSource === "tmdb" ? "Full streaming guide" : "Check JustWatch"}{" "}
+                        <ArrowUpRight size={17} />
+                      </a>
+                    </details>
+                    <FeedbackForm title={detail} defaultKind="availability" />
+                    {safeUrl(detail.sourceUrl) && (
+                      <p className="source-credit">
+                        Title data from{" "}
+                        <a href={safeUrl(detail.sourceUrl)} target="_blank" rel="noopener noreferrer">
+                          {detail.sourceUrl?.includes("tvmaze")
+                            ? "TVmaze"
+                            : detail.sourceUrl?.includes("themoviedb")
+                              ? "TMDB"
+                              : "Source"}{" "}
+                          <ArrowUpRight size={11} />
+                        </a>
+                      </p>
+                    )}
                   </div>
-                )}
-                {directMessage && (
-                  <p className="fine-print" role="status">
-                    {directMessage}
-                  </p>
-                )}
-                <a
-                  className="button secondary full-width"
-                  href={availabilityUrl(detail)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {detail.dataSource === "tmdb" ? `View ${country.short} watch options` : `Check on JustWatch ${country.short}`}{" "}
-                  <ArrowUpRight size={17} />
-                </a>
                 </details>
-                <FeedbackForm key={"report-" + detail.id} title={detail} defaultKind="availability" />
-                <ShareTitle
-                  key={"share-" + (detail.tmdbId || detail.id)}
-                  title={detail}
-                  onManage={() => {
-                    setDialog(null);
-                    navigate("watchlist");
-                    setWatchlistTab("shared");
-                  }}
-                />
-                <details className="detail-disclosure"><summary>Your rating, notes & preferences</summary>
-                <FeedbackButtons title={detail} feedback={feedback} onFeedback={onFeedback} />
-                <PersonalReview
-                  key={"review-" + detail.id}
-                  title={detail}
-                  rating={library.reviews.find((r) => sameTitle(r.title, detail))?.rating || null}
-                  note={library.reviews.find((r) => sameTitle(r.title, detail))?.note || ""}
-                  onChange={library.review}
-                />
-                {(undoFeedback || library.canUndo) && toast && (
-                  <button className="text-button" onClick={undoLastFeedback}>
-                    Undo last change
-                  </button>
-                )}
-                </details>
-              </TitleExtrasPanel>
-              {safeUrl(detail.sourceUrl) && (
-                <p className="source-credit">
-                  Title information:{" "}
-                  <a href={safeUrl(detail.sourceUrl)} target="_blank" rel="noopener noreferrer">
-                    {detail.sourceUrl?.includes("tvmaze")
-                      ? "TVmaze"
-                      : detail.sourceUrl?.includes("themoviedb")
-                        ? "TMDB"
-                        : "Source"}{" "}
-                    <ArrowUpRight size={11} />
-                  </a>
-                </p>
-              )}
+              </div>
             </>
           )}
           </Suspense></SectionBoundary>

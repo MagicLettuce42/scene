@@ -1,7 +1,7 @@
 "use client";
 import SelectControl from "./select-control";
 import { useEffect, useRef, useState } from "react";
-import { Users, Plus, Check } from "lucide-react";
+import { Users, Plus, Check, ChevronDown } from "lucide-react";
 import { type Title } from "../../lib/catalogue";
 import { type SharedList, newId } from "../../lib/shared-lists";
 import { sharedRequest } from "../../lib/use-shared-lists";
@@ -44,7 +44,7 @@ export default function ShareTitle({ title, onManage }: { title: Title; onManage
         setLists((v) => [...(v || []), { id, name, ownerId: "", archived: false, count: 0, members: 1 }]);
       }
       await sharedRequest({ action: "add", listId: id, title });
-      setMessage("Added to your shared list. Your personal watchlist is unchanged.");
+      setMessage("Added to your shared list.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -54,12 +54,12 @@ export default function ShareTitle({ title, onManage }: { title: Title; onManage
   if (!title.tmdbId) return null;
   return (
     <section className="share-title">
-      <button className="button secondary" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <Users size={16} /> Add to a shared list
+      <button className="film-line" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <Users /> Add to shared list <ChevronDown className="film-caret" />
       </button>
       {open && (
         <div className="share-title-body">
-          <p className="fine-print">Only people who join that list can see this title and its votes.</p>
+          <p className="fine-print">List members can see this title and its votes.</p>
           {lists && (
             <form onSubmit={add} className="stack-form">
               <label>

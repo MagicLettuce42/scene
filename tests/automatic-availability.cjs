@@ -64,7 +64,7 @@ vm.runInContext(compiled, context);
   await slow;
   assert.equal(state.detail.id, other.id, 'an older request cannot replace the latest title');
   assert.equal(saved.length, 2, 'superseded requests do not update the library or cache');
-  assert.match(source, /detailError && !detailBusy && <button/);
+  assert.match(source, /detailError && !detailBusy &&\s*\(?\s*<button[^]*?onClick=\{\(\) => openTitle\(detail, true\)\}/);
   assert.doesNotMatch(source, /"Refresh availability"/);
   console.log('PASS: opening auto-refreshes, updates saved/card/browser data, retains details on error, offers retry, and ignores superseded requests.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

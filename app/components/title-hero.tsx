@@ -4,6 +4,13 @@ import { Poster } from "./catalogue-cards";
 
 export default function TitleHero({ title }: { title: Title }) {
   const film = title.kind === "movie";
+  const mins = title.runtime || 0;
+  const runtime =
+    film && mins >= 60
+      ? [Math.floor(mins / 60) + "h", mins % 60 ? (mins % 60) + "m" : ""].join(" ").trim()
+      : mins
+        ? mins + (film ? " min" : " min / ep")
+        : null;
   return (
     <header className={"title-hero" + (title.backdrop ? "" : " no-landscape")}>
       {title.backdrop && (
@@ -41,13 +48,7 @@ export default function TitleHero({ title }: { title: Title }) {
         </div>
         <h2 id="dialog-title">{title.name}</h2>
         <div className="hero-facts">
-          {[
-            title.year,
-            title.runtime ? title.runtime + " min" + (film ? "" : " per episode") : null,
-            ...title.genres.slice(0, 2),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          {[title.year, runtime, ...title.genres.slice(0, 2)].filter(Boolean).join(" · ")}
         </div>
       </div>
     </header>
