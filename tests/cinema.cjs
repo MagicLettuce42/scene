@@ -70,6 +70,24 @@ const ops = [
     await p.locator(".cinema-still").waitFor();
     await b("Mark episode watched").waitFor();
     await sizes("home");
+    // Installed iOS apps may report a separate status bar or a non-zero inset.
+    // Give the system a solid top edge and reserve the inset exactly once.
+    const header = p.locator(".daylight-header");
+    const baseHeight = (await header.boundingBox()).height;
+    const cdp = await f.context.newCDPSession(p);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59 } });
+    assert.equal((await header.boundingBox()).height, baseHeight + 59);
+    await p.evaluate(() => window.scrollTo({ top: 160, behavior: "instant" }));
+    assert(await p.evaluate(() => window.scrollY > 0));
+    assert.equal((await header.boundingBox()).y, 0);
+    assert(await header.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return el.offsetWidth === innerWidth && style.backgroundColor === getComputedStyle(document.body).backgroundColor
+        && style.backdropFilter === "none" && el.querySelector(".brand").getBoundingClientRect().top >= 59;
+    }), "Artwork must stay behind an opaque full-width header");
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: {} });
+    await cdp.detach();
+    await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await b("Go to " + other.name).click();
     await p.locator(".cinema-poster .poster-fallback").waitFor();
     await sizes("fallback");

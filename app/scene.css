@@ -632,12 +632,20 @@ body:has(.scene-sheet[open]) {
   [data-theme="daylight"] .scene-home-page {
     background: url("/branding/mint.webp") no-repeat center 0 / 100% min(135vw, 560px);
   }
+  /* Give iOS a solid top edge, and keep focused content clear of the bar.
+     The outer .site-header already accounts for the status bar inset. */
+  html:has(.scene-app > .daylight-header) {
+    --scene-header-height: 58px;
+    scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--scene-header-height) + 8px);
+  }
   .scene-app .daylight-header.site-header {
-    background: transparent;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
   }
   .scene-app .daylight-header .header-inner {
-    padding: calc(10px + env(safe-area-inset-top)) 16px 4px 18px;
-    min-height: 58px;
+    padding: 10px 16px 4px 18px;
+    min-height: var(--scene-header-height);
     overflow: visible;
   }
   .scene-app .daylight-header .brand {
