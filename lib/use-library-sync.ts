@@ -1,6 +1,7 @@
 import type { Region } from "./region";
 import type {Manga,MangaProgress} from "./manga-state";
 "use client";
+import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
 import {newCollectionId} from "./collections";
 import type { FilterPreset, RecommendationMode } from "./filter-presets";
@@ -16,6 +17,7 @@ import { type HomePreferences } from "./home-preferences";
 import { type ReviewFields } from "./library-state";
 import { type ThemeId } from "./themes";
 import {
+  titleKey,
   applyOperations,
   applyMutation,
   canUndoMutation,
@@ -279,6 +281,12 @@ export function useLibrarySync(account: Account) {
     setSpoilerFree: (value: boolean) => enqueue([{ type: "spoiler-free", value }]),
     setSharePerformance: (value: boolean) => enqueue([{ type: "share-performance", value }]),
     controlHistory:(action:"clear"|"pause"|"resume")=>enqueue([{type:"history",action}]),
+    planEpisodes: (dates: { key: string; date: string }[]) => {
+      const existing = visible(envelope.current).preferences?.plans;
+      if (!dates.length || dates.length > 100 || dates.some(d => existing?.[d.key])) return false;
+      return enqueue(dates.map(d => ({ type: "plan", ...d })),
+        dates.map(d => ({ type: "plan", key: d.key, date: null })));
+    },
     plan: (key: string, date: string | null) => enqueue([{type: "plan", key, date}],
       [{type: "plan", key, date: visible(envelope.current).preferences?.plans?.[key] ?? null}]),
     updateManga: (manga: Manga, fields: Partial<MangaProgress> | null) => {
@@ -319,7 +327,15 @@ export function useLibrarySync(account: Account) {
       const changed = episodes.filter(n => Boolean(entry?.progress?.episodes[String(season)]?.[String(n)]) !== value);
       if (!changed.length) return;
       const chunks = Array.from({ length: Math.ceil(changed.length / 250) }, (_, i) => changed.slice(i * 250, (i + 1) * 250));
-      enqueue(chunks.map(episodes => ({ type: "episode", title, season, episodes, value })), [
+      // Free calendar slots on completion. An Undo restores the original dates.
+      const plans = visible(envelope.current).preferences?.plans;
+      const completed = value && plans ? changed.map(n => episodeKey("screen:" + titleKey(title), season, n))
+        .filter(key => plans[key]).slice(0, Math.max(0, 99 - chunks.length)) : [];
+      enqueue([
+        ...chunks.map(episodes => ({ type: "episode" as const, title, season, episodes, value })),
+        ...completed.map(key => ({ type: "plan" as const, key, date: null })),
+      ], [
+        ...completed.map(key => ({ type: "plan" as const, key, date: plans![key] })),
         ...chunks.map(episodes => ({ type: "episode" as const, title, season, episodes, value: !value })),
         { type: "tracking", title, value: entry?.progress?.tracking ?? false },
       ]);

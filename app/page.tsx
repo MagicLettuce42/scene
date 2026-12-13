@@ -9,6 +9,8 @@ import SelectControl from "./components/select-control";
 import { AppUpdateNotice } from "./components/app-updates";
 import {DiscoverVariety} from "./components/discover-variety";
 import SearchSuggestions from "./components/search-suggestions";
+import FranchiseGuide, { FranchiseLinks } from "./components/franchise-guide";
+import { franchiseFor } from "../lib/franchises";
 import { MoodGrid, ServicePicks } from "./components/search-explore";
 import PersonalCollections from "./components/personal-collections";
 import {titleKey} from "../lib/library-state";
@@ -245,6 +247,9 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   const [requestedView, setView] = useState<View>("discover"),
     [query, setQuery] = useState(""),
     [submitted, setSubmitted] = useState("");
+  const [guideOpen, setGuideOpen] = useState(false);
+  const franchise = searchScope === "all" ? franchiseFor(submitted) : undefined;
+  const guide = guideOpen && franchise;
   useEffect(()=>{if(!library.gamingEnabled && searchScope==="games")setSearchScope("all");},[library.gamingEnabled,searchScope]);
   const [searchPage, setSearchPage] = useState(1), [searchHasMore, setSearchHasMore] = useState(false),
     [searchMoreBusy, setSearchMoreBusy] = useState(false), [searchMoreError, setSearchMoreError] = useState("");
@@ -581,6 +586,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     setExtra(t.extra || noExtraFilters());
     setSort(t.sort);
     setQuery(t.query);
+    setGuideOpen(false);
     setSubmitted(t.submitted);
     setResults(t.results);
     setSearchError(t.searchError || "");
@@ -785,7 +791,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
       void search(undefined, submitted);
   }, [submitted, naturalServiceScope]);
 
-  async function search(e?: React.FormEvent, searchText = query) {
+  async function search(e?: React.FormEvent, searchText = query, showGuide = false) {
     e?.preventDefault();
     userNavigated.current = true;
     startApplied.current = true;
@@ -812,6 +818,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     setSearchPeopleHasMore(false);
     setSearchPeopleMessage("");
     setGenre("all");
+    setGuideOpen(showGuide);
     setSubmitted(q);
     restoreScroll.current = null;
     try {
@@ -977,7 +984,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           )
         : filterTitles(base, { kind, genre, offer, provider: "all", mine: true, selected: activeServices });
     const a = (
-      view === "watchlist" && !submitted ? scoped : visibleSuggestions(scoped, feedback, hideWatched)
+      view === "watchlist" && !submitted ? scoped : visibleSuggestions(scoped, feedback, !guide && hideWatched)
     ).filter((t) => matchesExtra(t, extra));
     return browsing
       ? a
@@ -1000,6 +1007,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     view,
     submitted,
     feedback,
+    guide,
     hideWatched,
     extra,
     availability,
@@ -1327,7 +1335,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           settings={()=>{setAccountSection("settings-appearance");setDialog("account");}}
         /></SectionBoundary>}
         {!(view==="manga"&&!submitted)&&!hubPage&&<div>
-        {!homePage&&<section className={searchPageOpen ? "intro search-intro" : "intro"}>
+        {!homePage&&!guide&&<section className={searchPageOpen ? "intro search-intro" : "intro"}>
           {searchPageOpen ? (
             <div className="scene-heading">
               <h1 className="daylight-page-heading">Search</h1>
@@ -1378,8 +1386,8 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             {!searchPageOpen && <div className="daylight-toolbar-actions">{serviceFilterEnabled&&<button className="daylight-services-button" disabled={!ready} onClick={()=>setDialog("services")}><Layers size={18}/><span>My services</span></button>}{catalogueActions}</div>}
           </div>}
         </section>}
-        <section className="catalogue" aria-labelledby="results-heading">
-          {!watchlistScreen && <div className={halloweenHome ? "halloween-catalogue-heading" : "catalogue-heading"}>
+        <section className="catalogue" aria-labelledby={guide ? undefined : "results-heading"}>
+          {!guide && !watchlistScreen && <div className={halloweenHome ? "halloween-catalogue-heading" : "catalogue-heading"}>
             <div>
               <h2 ref={resultHeading} id="results-heading" tabIndex={-1}>
                 {heading}
@@ -1402,11 +1410,11 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             canShuffle={!specialLibrary && filtered.length>0} onShuffle={()=>openTitle(filtered[Math.floor(Math.random()*filtered.length)])}
           />}
           {homePage&&hasFilters&&<div className="scene-home-filter"><button className="text-button" onClick={clearFilters}>Clear filters</button>{catalogueActions}</div>}
-          {!watchlistScreen && !catalogueScreen && (!discovering || halloween) && serviceFilterEnabled && !upcoming && <div className={discovering && !halloween ? "discover-services-outside" : undefined}>{serviceControls}</div>}
-          {!watchlistScreen && serviceFilterEnabled && !upcoming && (
+          {!guide && !watchlistScreen && !catalogueScreen && (!discovering || halloween) && serviceFilterEnabled && !upcoming && <div className={discovering && !halloween ? "discover-services-outside" : undefined}>{serviceControls}</div>}
+          {!guide && !watchlistScreen && serviceFilterEnabled && !upcoming && (
             <MotionDrawer open={showFilters}>{catalogueScreen && serviceControls}{discovering && !halloween && <div className="discover-services-inside">{serviceControls}</div>}{filterControls}</MotionDrawer>
           )}
-          {!specialLibrary && !upcoming && !gaming && !homePage && searchScope!=="manga" && searchScope!=="games" && (!discovering || hasFilters) && (
+          {!guide && !specialLibrary && !upcoming && !gaming && !homePage && searchScope!=="manga" && searchScope!=="games" && (!discovering || hasFilters) && (
             <div className="results-bar">
               <p role="status" aria-live="polite">
                 {discovering
@@ -1462,6 +1470,13 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                   />
                 </>}
               </>}
+              {exploreSearch && ready && <FranchiseLinks open={q=>{
+                setQuery(q);
+                setSearchScope("all");
+                setShowFilters(false);
+                void search(undefined, q, true);
+                window.scrollTo(0,0);
+              }} />}
               <BrowseLinks group="shortcuts" view={view} gamingEnabled={library.gamingEnabled} onNavigate={browseView} />
             </div>
           ) : gaming && ready ? (
@@ -1492,7 +1507,18 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               onServices={() => setDialog("services")}
               {...cardActions}
             />
+          ) : guide ? (
+            <FranchiseGuide key={guide.name} franchise={guide} library={library}
+              titles={filtered} games={gameResults} selected={activeServices} open={openTitle}
+              back={()=>{setGuideOpen(false);window.scrollTo(0,0);}}
+              notice={message=>{setUndoFeedback(null);setToast(message);}}
+              busy={catalogueLoading || searchChecking || searchMoreBusy || gameBusy}
+              gameMessage={library.gamingEnabled ? gameMessage : ""}
+              moreGames={library.gamingEnabled && gameHasMore ? ()=>moreGames() : undefined}
+              moreTitles={searchHasMore ? loadMoreSearch : undefined} moreError={searchMoreError}
+            />
           ) : submitted ? (<>
+            {franchise && <FranchiseLinks only={franchise} open={()=>{setGuideOpen(true);window.scrollTo(0,0);}}/>}
             {searchScope!=="manga"&&<SearchResults
               query={submitted}
               matchedCount={results.filter(t=>searchScope==="all"||t.kind===searchScope).length} interpretation={searchInfo.interpretation} emptyReason={searchInfo.emptyReason} suggestion={searchInfo.suggestion} onSuggestion={q=>{setQuery(q);void search(undefined,q);}}
@@ -1716,7 +1742,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             </p>
           )}
           </Suspense></SectionBoundary>
-          {submitted && searchScope!=="manga" && searchScope!=="games" && (
+          {!guide && submitted && searchScope!=="manga" && searchScope!=="games" && (
             <a
               className="full-search"
               href={`https://www.justwatch.com/${country.guide}/search?q=${encodeURIComponent(submitted)}`}

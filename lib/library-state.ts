@@ -146,7 +146,16 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
         } else if(op.action === "rename" && old) collections[op.id]={...old,name:op.name!};
         else if(op.action === "delete") collections[op.id]=null;
       } else if(old) {
-        if(op.value&&!Object.values(doc.entries).some(e=>e.saved&&titleKey(e.title)===op.key))continue;
+        if (op.value) {
+          // Film and TV collections predate the mixed shelf and use bare title keys.
+          const available = op.key.startsWith("game:")
+            ? Object.hasOwn(doc.games, op.key.slice(5))
+            : op.key.startsWith("manga:")
+              ? Object.hasOwn(doc.manga, op.key.slice(6)) && doc.manga[op.key.slice(6)].progress.status !== "dropped"
+              : Object.values(doc.entries).some(e =>
+                  (e.saved || e.watched || e.progress?.tracking) && titleKey(e.title) === op.key);
+          if (!available) continue;
+        }
         if(op.value && !old.members[op.key] && Object.values(old.members).filter(Boolean).length>=500)throw Error("A collection can contain up to 500 titles.");
         collections[op.id]={...old,members:{...old.members,[op.key]:op.value}};
       }

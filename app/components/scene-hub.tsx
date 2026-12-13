@@ -31,6 +31,9 @@ import { shelfFormats, type HomePreferences } from "../../lib/home-preferences";
 import { type Surface } from "./scene-navigation";
 import SceneHome from "./scene-home";
 import { Cover, ItemRow, serviceLabel, type HubProps } from "./scene-items";
+import { calendarFile, calendarPlans, episodeLabel, type CalendarPlan } from "../../lib/episode-plans";
+import EpisodePlanner from "./episode-planner";
+import LibraryCollections from "./library-collections";
 import LibraryProgress from "./library-progress";
 import { useSeriesSummaries } from "./resume-series";
 import { findFeedback } from "../../lib/preferences";
@@ -134,8 +137,10 @@ function CalendarIdeas({
   save: (item: ShelfItem, day: string) => void;
 }) {
   // A plan is keyed by title. Never move an existing plan with a quick add.
+  const episodePlans = new Set(calendarPlans(items, library.plans).filter(p => p.episode).map(p => p.item.key));
   const available = items.filter(item => {
     if (library.plans[item.key] || item.group === "Finished") return false;
+    if (episodePlans.has(item.key)) return false;
     if (item.format === "game") return item.game.date ? item.game.date <= stamp : item.game.released;
     if (item.format === "manga") return item.progress.status !== "paused" && (!item.manga.startDate || item.manga.startDate <= stamp);
     return !findFeedback(library.feedback, item.title)?.hidden && serviceLabel(item.title, library.selected);
@@ -187,12 +192,22 @@ function CalendarIdeas({
   );
 }
 
+function exportPlans(plans: CalendarPlan[]) {
+  const url = URL.createObjectURL(new Blob([calendarFile(plans)], { type: "text/calendar;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Scene-calendar.ics";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
 function Planner({
   library,
   items,
   search,
   save,
   choose,
+  edit,
   add,
   episodes,
   upcoming,
@@ -201,6 +216,7 @@ function Planner({
   items: ShelfItem[];
   save: (item: ShelfItem, day: string) => void;
   choose: (item: ShelfItem) => void;
+  edit: (plan: CalendarPlan) => void;
   add: (day: string) => void;
   episodes: () => void;
   upcoming: () => void;
@@ -215,11 +231,40 @@ function Planner({
   };
   const stamp = localDay(day(offset));
   const release = useReleaseDates(items, localDay(day(Math.floor(offset / 7) * 7)), services);
-  const scheduled = items
-    .filter((item) => plans[item.key])
-    .sort((a, b) => plans[a.key].localeCompare(plans[b.key]));
-  const now = scheduled.filter((item) => plans[item.key] === stamp),
-    later = scheduled.filter((item) => plans[item.key] > stamp);
+  const scheduled = calendarPlans(items, plans);
+  const now = scheduled.filter(plan => plan.date === stamp);
+  const later = scheduled.filter(plan => plan.date > stamp && plan.date >= today);
+  const missed = scheduled.filter(plan => plan.date < today && plan.date !== stamp && plan.item.group !== "Finished");
+  const future = scheduled.filter(plan => plan.date >= today);
+  function rows(list: CalendarPlan[], withDate = true) {
+    const nights = new Map<string, CalendarPlan[]>();
+    for (const plan of list) {
+      const key = plan.episode ? plan.item.key + ":" + plan.date : plan.key;
+      if (!nights.has(key)) nights.set(key, []);
+      nights.get(key)!.push(plan);
+    }
+    return [...nights.values()].map(group => {
+      const [plan] = group;
+      if (group.length === 1) return (
+        <ItemRow key={plan.key} item={plan.item}
+          sub={[plan.episode && episodeLabel(plan.episode), withDate && dateLabel(plan.date)].filter(Boolean).join(" · ")}
+          click={() => edit(plan)} />
+      );
+      return (
+        <div className="episode-evening" key={plan.key}>
+          <span className="scene-thumbnail" aria-hidden="true"><Cover item={plan.item} /></span>
+          <div>
+            <strong>{plan.item.name}</strong>
+            {withDate && <small>{dateLabel(plan.date)}</small>}
+            <div>
+              {group.map(p => <button key={p.key} aria-label={p.item.name + " · " + episodeLabel(p.episode!)}
+                onClick={() => edit(p)}>{episodeLabel(p.episode!)}</button>)}
+            </div>
+          </div>
+        </div>
+      );
+    });
+  }
   const openDay = offset >= 0 && !now.length && !release.dates.some(d => d.date === stamp);
   return (
     <section className="scene-panel calendar-panel">
@@ -239,7 +284,7 @@ function Planner({
             d = day(n),
             iso = localDay(d),
             hasRelease = release.dates.some((d) => d.date === iso),
-            hasPlan = scheduled.some((item) => plans[item.key] === iso),
+            hasPlan = scheduled.some(plan => plan.date === iso),
             hasPlans = hasRelease || hasPlan;
           return (
             <button
@@ -261,9 +306,7 @@ function Planner({
           <button onClick={() => add(stamp)}><Plus size={18} />Add title</button>
         </div>
       )}
-      {now.map((item) => (
-        <ItemRow key={item.key} item={item} click={() => choose(item)} />
-      ))}
+      {rows(now, false)}
       {(release.dates.length > 0 || release.busy || release.partial || release.more) && (
         <div className="release-diary">
           <h2>This week’s releases</h2>
@@ -288,10 +331,15 @@ function Planner({
         </div>
       )}
       {openDay && <CalendarIdeas {...{ items, library, stamp, today, choose, add, save, search }} />}
+      {missed.length > 0 && (
+        <details className="missed-plans">
+          <summary>Missed plans · {missed.length}</summary>
+          <p>Choose a plan to move it to another day.</p>
+          {rows(missed)}
+        </details>
+      )}
       {later.length > 0 && <h2 className="scene-later">Coming up</h2>}
-      {later.map((item) => (
-        <ItemRow key={item.key} item={item} sub={dateLabel(plans[item.key])} click={() => choose(item)} />
-      ))}
+      {rows(later)}
       <div className="scene-tools">
         <button onClick={episodes}>
           <CalendarDays size={19} />
@@ -301,6 +349,9 @@ function Planner({
           Upcoming releases
           <ChevronRight size={19} />
         </button>
+        {future.length > 0 && <button onClick={() => exportPlans(future)}>
+          Export plans (.ics)
+        </button>}
         {offset !== 0 && <button onClick={() => setOffset(0)}>Back to today</button>}
       </div>
     </section>
@@ -319,8 +370,9 @@ type Props = HubProps & {
 export default function SceneHub(props: Props) {
   const { library, surface, watchlist, episodes, upcoming, notice, actions, search, settings } = props;
   const items = recentFirst(libraryItems(library), library.history);
-  const [group, setGroup] = useState<ShelfGroup>("In progress"),
-    [sheet, setSheet] = useState<"friends" | "wrapped" | "tune" | "item" | "picker" | "plan" | null>(null),
+  const [group, setGroup] = useState<ShelfGroup | "Collections">("In progress"),
+    [sheet, setSheet] = useState<"friends" | "wrapped" | "tune" | "item" | "picker" | "plan" | "episodes" | "edit-episode" | null>(null),
+    [planKey, setPlanKey] = useState(""),
     [focus, setFocus] = useState(""),
     [date, setDate] = useState(""),
     [query, setQuery] = useState("");
@@ -330,12 +382,27 @@ export default function SceneHub(props: Props) {
     return () => clearInterval(timer);
   }, []);
   const entry = items.find((item) => item.key === focus);
+  const currentPlan = sheet === "edit-episode"
+    ? calendarPlans(items, library.plans).find(plan => plan.key === planKey) : undefined;
   const selected = items.filter((item) => item.group === group);
   const close = () => setSheet(null);
   function show(item: ShelfItem) {
     setFocus(item.key);
     setDate(library.plans[item.key] || today);
     setSheet("item");
+  }
+  function edit(plan: CalendarPlan) {
+    if (plan.episode) {
+      setPlanKey(plan.key);
+      setDate(plan.date < today ? today : plan.date);
+      setSheet("edit-episode");
+    } else if (plan.date < today) {
+      setFocus(plan.item.key);
+      setDate(today);
+      setSheet("plan");
+    } else {
+      show(plan.item);
+    }
   }
   function view(item: ShelfItem) {
     if ("title" in item) {
@@ -389,13 +456,15 @@ export default function SceneHub(props: Props) {
             </button>
           </div>
           <div className="scene-segments" role="group" aria-label="Library view">
-            {(["In progress", "Saved", "Finished"] as const).map((g) => (
+            {(["In progress", "Saved", "Finished", "Collections"] as const).map((g) => (
               <button key={g} aria-pressed={group === g} onClick={() => setGroup(g)}>
                 {g}
               </button>
             ))}
           </div>
-          {group === "In progress" && selected.length > 0 ? (
+          {group === "Collections" ? (
+            <LibraryCollections {...{ items, library, show, search }} />
+          ) : group === "In progress" && selected.length > 0 ? (
             <LibraryProgress {...{ library, items, today, show }} onEpisodes={props.onEpisodes}
               viewSaved={() => setGroup("Saved")} />
           ) : selected.length > 0 && (
@@ -405,7 +474,7 @@ export default function SceneHub(props: Props) {
               ))}
             </div>
           )}
-          {!selected.length && (
+          {group !== "Collections" && !selected.length && (
             <div className="scene-empty">
               <h2>
                 {group === "Saved"
@@ -422,14 +491,14 @@ export default function SceneHub(props: Props) {
           <div className="scene-tools">
             <button onClick={watchlist}>
               <ListVideo size={20} />
-              Watchlist & collections
+              Film &amp; TV watchlist
               <ChevronRight size={18} />
             </button>
           </div>
         </section>
       ) : surface === "calendar" ? (
         <Planner
-          {...{ items, library, search, save, today, episodes, upcoming }}
+          {...{ items, library, search, save, today, episodes, upcoming, edit }}
           choose={show}
           add={(d) => {
             setDate(d);
@@ -492,12 +561,17 @@ export default function SceneHub(props: Props) {
             onChange={(e) => setQuery(e.target.value)}
           />
           {matches.map((item) => (
-            <ItemRow
-              key={item.key}
-              item={item}
-              click={() => save(item, date)}
-              sub={library.plans[item.key] ? "Move from " + dateLabel(library.plans[item.key]) : undefined}
-            />
+            <div key={item.key} className="plan-choice">
+              <ItemRow
+                item={item}
+                click={() => save(item, date)}
+                sub={library.plans[item.key] ? "Move from " + dateLabel(library.plans[item.key]) : undefined}
+              />
+              {item.format === "series" && !!item.title.tmdbId && item.group !== "Finished" && (
+                <button className="text-button" aria-label={"Plan episodes of " + item.name}
+                  onClick={() => {setFocus(item.key); setSheet("episodes");}}>Episodes</button>
+              )}
+            </div>
           ))}
           {!matches.length && <p>No matching titles to add. Save a title to your library first.</p>}
           <button
@@ -608,6 +682,11 @@ export default function SceneHub(props: Props) {
               )}
             </>
           )}
+          {entry.format === "series" && !!entry.title.tmdbId && entry.group !== "Finished" && (
+            <button className="scene-row-link" onClick={() => {setDate(today);setSheet("episodes");}}>
+              <CalendarDays size={19} />Plan episodes
+            </button>
+          )}
           <button className="scene-row-link" onClick={() => setSheet("plan")}>
             <CalendarPlus size={19} />
             {library.plans[entry.key]
@@ -616,8 +695,43 @@ export default function SceneHub(props: Props) {
           </button>
         </Sheet>
       )}
+      {sheet === "episodes" && entry?.format === "series" && (
+        <Sheet title="Plan episodes" close={close}>
+          <EpisodePlanner item={entry} today={today} date={date} plans={library.plans}
+            save={dates => {
+              if (!library.planEpisodes(dates)) return false;
+              close();
+              notice(dates.length + (dates.length === 1 ? " episode" : " episodes") + " added to calendar");
+              return true;
+            }} />
+        </Sheet>
+      )}
+      {sheet === "edit-episode" && currentPlan?.episode && "title" in currentPlan.item && (
+        <Sheet title={currentPlan.item.name} close={close}>
+          <h3>{episodeLabel(currentPlan.episode)} · {dateLabel(currentPlan.date)}</h3>
+          <label>Move to<input type="date" min={today} max="2100-12-31" value={date}
+            onChange={e => setDate(e.target.value)} /></label>
+          <button className="scene-primary" disabled={!date || date < today || date === currentPlan.date}
+            onClick={() => {
+              if (library.plan(planKey, date)) {close();notice("Episode moved to " + dateLabel(date));}
+            }}>Update calendar</button>
+          <button className="scene-row-link" onClick={() => {
+            const {item, episode} = currentPlan;
+            if ("title" in item && episode) {
+              props.onEpisodes(item.title, episode.season, [episode.number], true);
+              close();
+            }
+          }}>Mark watched</button>
+          <button className="scene-row-link" onClick={() => {
+            if (library.plan(planKey, null)) {close();notice("Removed from calendar");}
+          }}>Remove from calendar</button>
+        </Sheet>
+      )}
       {sheet === "plan" && entry && (
         <Sheet title={entry.name} close={close}>
+          <button className="scene-row-link" onClick={() => show(entry)}>
+            Title &amp; progress <ChevronRight size={19}/>
+          </button>
           <label>
             Plan for
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
