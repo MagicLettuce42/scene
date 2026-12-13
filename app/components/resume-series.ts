@@ -15,15 +15,20 @@ import type { ShelfItem } from "../../lib/scene-shelf";
 export type SeriesSummary = {
   waiting: boolean;
   complete: boolean;
-  episode?: { season: number; number: number; watched: number; total: number; airDate: string | null };
+  episode?: { season: number; number: number; watched: number; total: number; runtime: number | null; airDate: string | null };
 };
 
 export function useSeriesSummaries(items: ShelfItem[], today: string, delay = 0, limit = 20) {
+  return useSeriesLookup(items, today, delay, limit).summaries;
+}
+
+export function useSeriesLookup(items: ShelfItem[], today: string, delay = 0, limit = 20) {
   const active = items.filter(
     (item): item is Extract<ShelfItem, { title: unknown }> =>
       item.format === "series" && !!item.title.tmdbId && !!item.progress,
   ).slice(0, limit);
   const [found, setFound] = useState<Record<string, SeriesSummary & { signature: string }>>({});
+  const [settled, setSettled] = useState("");
   const checked = useRef(new Map<string, string>());
   const [refresh, bump] = useState(0);
   useEffect(() => {
@@ -74,6 +79,7 @@ export function useSeriesSummaries(items: ShelfItem[], today: string, delay = 0,
                   season: season.number,
                   number: next.number,
                   airDate: next.airDate,
+                  runtime: next.runtime,
                   total: season.episodeCount,
                   watched: entries.filter(e => episodeWatched(progress, season.number, e.number)).length,
                 };
@@ -90,8 +96,9 @@ export function useSeriesSummaries(items: ShelfItem[], today: string, delay = 0,
       }
     }
     const timer = setTimeout(() => {
-      void worker();
-      void worker();
+      void Promise.all([worker(), worker()]).then(() => {
+        if (!ac.signal.aborted) setSettled(inputs);
+      });
     }, delay);
     return () => {
       clearTimeout(timer);
@@ -103,7 +110,7 @@ export function useSeriesSummaries(items: ShelfItem[], today: string, delay = 0,
     const result = found[item.key];
     if (result?.signature === signature(item)) summaries.set(item.key, result);
   }
-  return summaries;
+  return {summaries, loading: active.length > summaries.size && settled !== inputs};
 }
 
 export function useCaughtUp(items: ShelfItem[], today: string) {

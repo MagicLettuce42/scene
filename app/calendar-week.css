@@ -1,0 +1,301 @@
+.calendar-header,
+.agenda-notes,
+.agenda-notes button,
+.agenda-summary small,
+.agenda-entry,
+.agenda-charge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.calendar-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+.calendar-panel .calendar-header h1,
+.calendar-header .scene-segments {
+  margin: 0;
+}
+.calendar-header .scene-segments button {
+  min-height: 44px;
+  min-width: 60px;
+}
+.calendar-panel .scene-month h2 {
+  font-size: clamp(16px, 4.4vw, 21px);
+  line-height: 1.15;
+  text-align: center;
+}
+.week-agenda {
+  margin-top: 10px;
+  container-type: inline-size;
+}
+.agenda-summary {
+  background:
+    linear-gradient(95deg, #051d34 2%, #07344af2 35%, #042f4270 68%, #06233c22),
+    url("/posters/film-interstellar.jpg") right 43% / cover no-repeat;
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  border-radius: 20px;
+  padding: clamp(17px, 4vw, 28px);
+  color: white;
+  min-height: 144px;
+  overflow: hidden;
+}
+.agenda-summary small {
+  color: #a5f9df;
+  font-weight: 770;
+  font-size: 13px;
+}
+.agenda-summary strong {
+  font-weight: 800;
+  font-size: clamp(32px, 6vw, 46px);
+  line-height: 1.24;
+  letter-spacing: -0.045em;
+}
+.agenda-summary > span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e8eff7;
+}
+.agenda-notes {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-block: 10px 14px;
+}
+.week-agenda .agenda-notes p {
+  margin: 2px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  flex: 1 1 210px;
+}
+.agenda-notes button {
+  font-size: 14px;
+  min-height: 44px;
+  font-weight: 740;
+  color: var(--accent);
+  gap: 7px;
+}
+.agenda-notes button span {
+  padding: 3px;
+  display: flex;
+  width: 35px;
+  border-radius: 20px;
+  background: var(--border-strong);
+}
+.agenda-notes button span:after {
+  display: block;
+  content: "";
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.agenda-notes button[aria-pressed="true"] span {
+  justify-content: flex-end;
+  background: var(--accent);
+}
+.week-agenda .agenda-notes p.agenda-cost {
+  padding: 11px 14px;
+  background: var(--accent-soft);
+  border-radius: 12px;
+  flex-basis: 100%;
+  color: var(--text);
+}
+.agenda-day {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: start;
+  padding: 13px 0;
+  border-top: 1px solid var(--border);
+}
+.agenda-day time {
+  margin-top: 2px;
+  padding: 8px 2px;
+  display: grid;
+  text-align: center;
+  line-height: 1.15;
+  gap: 3px;
+  border-radius: 13px;
+  color: var(--muted);
+}
+.agenda-day time small {
+  font-size: 13px;
+  font-weight: 700;
+}
+.agenda-day time b {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--text);
+}
+.agenda-day[data-today="true"] time {
+  background: var(--scene-ink, var(--accent));
+  color: var(--scene-paper, var(--on-accent));
+}
+.agenda-day[data-today="true"] time b {
+  color: inherit;
+}
+.agenda-day > div {
+  display: grid;
+  min-height: 62px;
+}
+.agenda-entry,
+.agenda-charge {
+  width: 100%;
+  text-align: left;
+  line-height: 1.28;
+  gap: 14px;
+  min-width: 0;
+  padding: 9px 0;
+}
+.agenda-entry + .agenda-entry,
+.agenda-charge:not(:first-child) {
+  border-top: 1px solid var(--border);
+}
+.agenda-entry > span:nth-child(2),
+.agenda-charge > span:nth-child(2) {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.agenda-entry strong,
+.agenda-charge strong {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+}
+.agenda-entry:hover strong {
+  text-decoration: underline;
+}
+.agenda-entry span span,
+.agenda-empty {
+  color: var(--muted);
+  font-size: 14px;
+}
+.agenda-entry small,
+.agenda-charge small {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 780;
+}
+.agenda-entry small[data-release="true"] {
+  color: var(--text);
+  font-weight: 700;
+}
+.agenda-art {
+  display: block;
+  align-self: center;
+  width: 54px;
+  flex-shrink: 0;
+  aspect-ratio: 2/3;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-raised);
+}
+.agenda-art:has([data-landscape]) {
+  aspect-ratio: 640/333;
+  width: 82px;
+}
+.agenda-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.agenda-art .poster-fallback {
+  height: 100%;
+  min-height: 0;
+  padding: 3px;
+}
+.agenda-art .poster-fallback :is(span, small) {
+  display: none;
+}
+.agenda-day .agenda-add {
+  margin-top: 8px;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--border);
+  color: var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.agenda-add:hover {
+  background: var(--surface-hover);
+}
+.agenda-empty {
+  display: flex;
+  align-items: center;
+}
+.agenda-charge {
+  flex-wrap: wrap;
+}
+.agenda-charge b {
+  font-size: 15px;
+}
+@container (min-width:620px) {
+  .agenda-day {
+    gap: 20px;
+  }
+  .agenda-day > div:has(.agenda-entry:nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 26px;
+  }
+  .agenda-entry + .agenda-entry:nth-child(2) {
+    border-top: 0;
+  }
+  .agenda-charge {
+    grid-column: 1/-1;
+  }
+  .agenda-summary {
+    background-position: right 38%;
+    min-height: 168px;
+  }
+}
+@container (max-width:435px) {
+  .agenda-day {
+    grid-template-columns: 48px minmax(0, 1fr) 44px;
+    gap: 8px;
+  }
+  .agenda-art {
+    width: 42px;
+  }
+  .agenda-art:has([data-landscape]) {
+    width: 55px;
+  }
+  .agenda-entry,
+  .agenda-charge {
+    gap: 9px;
+  }
+  .agenda-entry strong,
+  .agenda-charge strong {
+    font-size: 16px;
+  }
+  .agenda-entry span span {
+    font-size: 13px;
+  }
+  .agenda-entry > svg {
+    display: none;
+  }
+  .agenda-charge .service-mark {
+    height: 32px;
+    width: 32px;
+  }
+  .agenda-day time small {
+    font-size: 12px;
+  }
+}
+@container (max-width:340px) {
+  .agenda-charge b {
+    flex-basis: 100%;
+    padding-left: 41px;
+  }
+  .agenda-summary {
+    background-position: center;
+  }
+}

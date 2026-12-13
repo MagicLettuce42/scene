@@ -24,9 +24,6 @@
 [data-theme="midnight"] .daylight-header.site-header {
   background: #091522;
 }
-[data-theme="midnight"] .scene-fan img {
-  box-shadow: 0 16px 32px #010c1899;
-}
 [data-theme="midnight"] .scene-primary {
   background: var(--accent);
   color: #082336;

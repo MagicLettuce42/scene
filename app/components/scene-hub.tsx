@@ -1,4 +1,6 @@
 "use client";
+import EveningPlanner from "./evening-planner";
+import CalendarWeek, { weekLabel } from "./calendar-week";
 import { useReleaseDates } from "./use-release-dates";
 import { type SceneUpdate } from "../../lib/updates";
 import Wrapped from "./wrapped";
@@ -7,6 +9,7 @@ import Friends from "./friends";
 import DoubleBill from "./double-bill";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
+  Sparkles,
   ChartNoAxesColumn,
   UsersRound,
   Moon,
@@ -19,6 +22,8 @@ import {
   CalendarPlus,
   CalendarDays,
   ListVideo,
+  LayoutGrid,
+  List,
   ArrowUpRight,
   BookOpen,
   Film,
@@ -204,6 +209,8 @@ function exportPlans(plans: CalendarPlan[]) {
 
 function Planner({
   library,
+  actions,
+  notice,
   items,
   search,
   save,
@@ -213,7 +220,7 @@ function Planner({
   episodes,
   upcoming,
   today,
-}: Pick<HubProps, "library" | "search"> & {
+}: Pick<HubProps, "library" | "search" | "notice" | "actions"> & {
   items: ShelfItem[];
   save: (item: ShelfItem, day: string) => void;
   choose: (item: ShelfItem) => void;
@@ -225,18 +232,24 @@ function Planner({
 }) {
   const { selected: services, plans } = library;
   const [offset, setOffset] = useState(0);
+  const [planning, setPlanning] = useState(false);
+  const [weekly, setWeekly] = useState(false);
   const day = (n: number) => {
     const d = new Date(today + "T12:00:00");
     d.setDate(d.getDate() + n);
     return d;
   };
   const stamp = localDay(day(offset));
-  const release = useReleaseDates(items, localDay(day(Math.floor(offset / 7) * 7)), services);
+  const start = localDay(day(Math.floor(offset / 7) * 7));
+  const release = useReleaseDates(items, start, services);
   const scheduled = calendarPlans(items, plans);
   const now = scheduled.filter(plan => plan.date === stamp);
   const later = scheduled.filter(plan => plan.date > stamp && plan.date >= today);
   const missed = scheduled.filter(plan => plan.date < today && plan.date !== stamp && plan.item.group !== "Finished");
   const future = scheduled.filter(plan => plan.date >= today);
+  const exportable = weekly
+    ? scheduled.filter(plan => plan.date >= start && plan.date <= localDay(day(Math.floor(offset / 7) * 7 + 6)))
+    : future;
   function rows(list: CalendarPlan[], withDate = true) {
     const nights = new Map<string, CalendarPlan[]>();
     for (const plan of list) {
@@ -267,18 +280,46 @@ function Planner({
     });
   }
   const openDay = offset >= 0 && !now.length && !release.dates.some(d => d.date === stamp);
+  if (planning) return (
+    <EveningPlanner
+      key={today}
+      {...{library, items, scheduled, today}}
+      start={start < today ? today : start}
+      open={actions.onOpen}
+      close={() => setPlanning(false)}
+      saved={message => {
+        setWeekly(true);
+        setPlanning(false);
+        if (start < today) setOffset(0);
+        window.scrollTo(0, 0);
+        notice(message);
+      }}
+    />
+  );
   return (
     <section className="scene-panel calendar-panel">
-      <h1>Calendar</h1>
+      <div className="calendar-header">
+        <h1>Calendar</h1>
+        <div className="scene-segments" role="group" aria-label="Calendar view">
+          <button aria-pressed={!weekly} onClick={()=>setWeekly(false)}>Day</button>
+          <button aria-pressed={weekly} onClick={()=>setWeekly(true)}>Week</button>
+        </div>
+      </div>
+      <button className="evening-trigger" onClick={() => setPlanning(true)}>
+        <Sparkles size={21} />
+        <span><strong>Plan my week</strong><small>Choose a finish time or catch up</small></span>
+        <ChevronRight size={19}/>
+      </button>
       <div className="scene-heading scene-month">
         <button aria-label="Previous week" onClick={() => setOffset(offset - 7)}>
           <ChevronLeft />
         </button>
-        <h2>{day(offset).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h2>
+        <h2 aria-live="polite">{weekly ? weekLabel(start) : day(offset).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h2>
         <button aria-label="Next week" onClick={() => setOffset(offset + 7)}>
           <ChevronRight />
         </button>
       </div>
+      {weekly ? <CalendarWeek {...{library,items,scheduled,start,today,release,choose,edit,add}}/> : <>
       <div className="scene-week">
         {Array.from({ length: 7 }, (_, i) => {
           const n = Math.floor(offset / 7) * 7 + i,
@@ -341,6 +382,7 @@ function Planner({
       )}
       {later.length > 0 && <h2 className="scene-later">Coming up</h2>}
       {rows(later)}
+      </>}
       <div className="scene-tools">
         <button onClick={episodes}>
           <CalendarDays size={19} />
@@ -350,8 +392,8 @@ function Planner({
           Upcoming releases
           <ChevronRight size={19} />
         </button>
-        {future.length > 0 && <button onClick={() => exportPlans(future)}>
-          Export plans (.ics)
+        {exportable.length > 0 && <button onClick={() => exportPlans(exportable)}>
+          {weekly ? "Export week (.ics)" : "Export plans (.ics)"}
         </button>}
         {offset !== 0 && <button onClick={() => setOffset(0)}>Back to today</button>}
       </div>
@@ -371,6 +413,7 @@ type Props = HubProps & {
 export default function SceneHub(props: Props) {
   const { library, surface, watchlist, episodes, upcoming, notice, actions, search, settings } = props;
   const items = recentFirst(libraryItems(library), library.history);
+  const [grid, setGrid] = useState(true);
   const [group, setGroup] = useState<ShelfGroup | "Collections">("In progress"),
     [sheet, setSheet] = useState<"friends" | "wrapped" | "tune" | "item" | "picker" | "plan" | "episodes" | "edit-episode" | null>(null),
     [planKey, setPlanKey] = useState(""),
@@ -466,15 +509,19 @@ export default function SceneHub(props: Props) {
           {group === "Saved" && <DoubleBill library={library} today={today} open={actions.onOpen} notice={notice} />}
           {group === "Collections" ? (
             <LibraryCollections {...{ items, library, show, search }} />
-          ) : group === "In progress" && selected.length > 0 ? (
-            <LibraryProgress {...{ library, items, today, show }} onEpisodes={props.onEpisodes}
-              viewSaved={() => setGroup("Saved")} />
           ) : selected.length > 0 && (
-            <div className="library-group">
-              {selected.map((item) => (
-                <ItemRow key={item.key} item={item} click={() => show(item)} />
-              ))}
-            </div>
+            <>
+              <div className="library-arrange">
+                <span>{selected.length} {selected.length === 1 ? "title" : "titles"}</span>
+                <button title={grid ? "List view" : "Grid view"}
+                  aria-label={grid ? "Show library as list" : "Show library as grid"}
+                  onClick={() => setGrid(value => !value)}>
+                  {grid ? <List size={21} /> : <LayoutGrid size={20} />}
+                </button>
+              </div>
+              <LibraryProgress {...{ library, items, today, show, group, grid }} onEpisodes={props.onEpisodes}
+                viewSaved={() => setGroup("Saved")} />
+            </>
           )}
           {group !== "Collections" && !selected.length && (
             <div className="scene-empty">
@@ -500,7 +547,7 @@ export default function SceneHub(props: Props) {
         </section>
       ) : surface === "calendar" ? (
         <Planner
-          {...{ items, library, search, save, today, episodes, upcoming, edit }}
+          {...{ items, library, search, save, today, episodes, upcoming, edit, actions, notice }}
           choose={show}
           add={(d) => {
             setDate(d);

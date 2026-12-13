@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Bookmark,
@@ -26,7 +26,8 @@ import {
 import { tonightCandidates } from "../../lib/tonight";
 import { localDay, mixShelf, type ShelfItem } from "../../lib/scene-shelf";
 import { myOffers } from "./catalogue-cards";
-import { Cover, ItemRow, type HubProps } from "./scene-items";
+import CinemaShelf from "./cinema-shelf";
+import { ItemRow, type HubProps } from "./scene-items";
 
 function Spotlight({
   library,
@@ -118,96 +119,6 @@ function Spotlight({
         </div>
       </div>
     </article>
-  );
-}
-
-function Fan({
-  items,
-  active,
-  choose,
-  open,
-}: {
-  items: ShelfItem[];
-  active: number;
-  choose: (id: string) => void;
-  open: () => void;
-}) {
-  const start = useRef<{ x: number; y: number } | null>(null),
-    blockClick = useRef(false);
-  const wrap = (i: number) => (i + items.length) % items.length;
-  const step = (n: number) => choose(items[wrap(active + n)].key);
-  const sides = items.length === 1 ? [0] : items.length === 2 ? [0, 1] : [-1, 0, 1];
-  return (
-    <section
-      className="scene-fan"
-      aria-label="In progress covers"
-      aria-roledescription="carousel"
-      onKeyDown={(e) => {
-        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-          e.preventDefault();
-          step(e.key === "ArrowLeft" ? -1 : 1);
-        }
-      }}
-    >
-      <div
-        className="scene-books"
-        onPointerDown={(e) => {
-          if (e.isPrimary) {
-            blockClick.current = false;
-            start.current = { x: e.clientX, y: e.clientY };
-          }
-        }}
-        onPointerCancel={() => (start.current = null)}
-        onPointerUp={(e) => {
-          if (!start.current || !e.isPrimary) return;
-          const dx = e.clientX - start.current.x,
-            dy = e.clientY - start.current.y;
-          start.current = null;
-          if (Math.abs(dx) > 32 && Math.abs(dx) > Math.abs(dy)) {
-            blockClick.current = true;
-            step(dx < 0 ? 1 : -1);
-          }
-        }}
-        onClickCapture={(e) => {
-          if (e.detail && blockClick.current) {
-            blockClick.current = false;
-            e.stopPropagation();
-          }
-        }}
-      >
-        {sides.map((side) => {
-          const item = items[wrap(active + side)];
-          return (
-            <button
-              className="scene-book"
-              key={item.key}
-              data-side={side}
-              aria-label={(side ? "Select " : "Open ") + item.name}
-              onClick={() => (side ? choose(item.key) : open())}
-            >
-              <Cover item={item} priority />
-            </button>
-          );
-        })}
-      </div>
-      {items.length > 1 && (
-        <div className="scene-dots">
-          {(items.length <= 7
-            ? Array.from({ length: items.length }, (_, i) => wrap(i - 1))
-            : [-1, 0, 1].map((n) => wrap(active + n))
-          ).map((i) => (
-            <button
-              key={items[i].key}
-              aria-label={"Go to " + items[i].name}
-              aria-pressed={i === active}
-              onClick={() => choose(items[i].key)}
-            >
-              <span />
-            </button>
-          ))}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -386,20 +297,64 @@ export default function SceneHome({
       if (library.track(current.title, true)) notice("Series tracking started");
     } else open();
   }
+  function subtitle(item: ShelfItem) {
+    if (shelf !== "covers") return item.subtitle;
+    if (item.format === "game")
+      return item.game.genre || (item.status === "playing" ? "Playing" : "Play later");
+    if (item.format === "manga")
+      return item.progress.chapters
+        ? item.progress.chapters + (item.progress.chapters === 1 ? " chapter read" : " chapters read")
+        : "On your reading list";
+    return (
+      [item.title.genres[0], item.title.runtime && item.title.runtime + " min"].filter(Boolean).join("  ·  ") ||
+      "Saved for later"
+    );
+  }
+  const heading = progress.length ? "Jump back in" : list.length ? "From your library" : "Find a favourite";
+  const controls =
+    current &&
+    (current.format === "series" && current.title.tmdbId && current.progress ? (
+      <EpisodeProgress key={current.key} item={current} onEpisodes={onEpisodes} open={open} />
+    ) : (
+      <Progress
+        item={current}
+        open={open}
+        text={subtitle(current)}
+        label={
+          current.format === "movie"
+            ? "Mark watched"
+            : current.format === "series"
+              ? current.title.tmdbId
+                ? "Start watching"
+                : "View series"
+              : current.format === "game"
+                ? current.status === "later"
+                  ? "Start playing"
+                  : "Update game status"
+                : current.format === "manga" && current.progress.status === "reading"
+                  ? "Mark chapter read"
+                  : "Start reading"
+        }
+        run={primary}
+      />
+    ));
+  const cinema = current && shelf === "covers";
   return (
-    <div className={"scene-feature" + (spotlight ? " has-spotlight" : "")}>
-      <section className="scene-resume">
-        <div className="scene-heading">
-          <h1>{progress.length ? "Jump back in" : list.length ? "From your library" : "Find a favourite"}</h1>
-          <button aria-label="Customise home" onClick={customise}>
-            <SlidersHorizontal size={26} />
-          </button>
-        </div>
-        {current ? (
-          <>
-            {shelf === "covers" ? (
-              <Fan items={list} active={index} choose={setChosen} open={open} />
-            ) : (
+    <div className={"scene-feature" + (spotlight ? " has-spotlight" : "") + (cinema ? " cinema-home" : "")}>
+      {cinema ? (
+        <CinemaShelf items={list} index={index} choose={setChosen} {...{ open, customise, heading }}>
+          {controls}
+        </CinemaShelf>
+      ) : (
+        <section className="scene-resume">
+          <div className="scene-heading">
+            <h1>{heading}</h1>
+            <button aria-label="Customise home" onClick={customise}>
+              <SlidersHorizontal size={26} />
+            </button>
+          </div>
+          {current ? (
+            <>
               <div className="scene-shelf-list">
                 {list.map((item) => (
                   <ItemRow
@@ -410,54 +365,24 @@ export default function SceneHome({
                   />
                 ))}
               </div>
-            )}
-            {current.format === "series" && current.title.tmdbId && current.progress ? (
-              <EpisodeProgress key={current.key} item={current} onEpisodes={onEpisodes} open={open} />
-            ) : (
-              <Progress
-                item={current}
-                open={open}
-                text={current.subtitle}
-                label={
-                  current.format === "movie"
-                    ? "Mark watched"
-                    : current.format === "series"
-                      ? current.title.tmdbId
-                        ? "Start watching"
-                        : "View series"
-                      : current.format === "game"
-                        ? current.status === "later"
-                          ? "Start playing"
-                          : "Update game status"
-                        : current.format === "manga" && current.progress.status === "reading"
-                          ? "Mark chapter read"
-                          : "Start reading"
-                }
-                run={primary}
-              />
-            )}
-          </>
-        ) : (
-          <div className="scene-empty">
-            <p>
-              {waiting.size
-                ? "You’re caught up. Your series will return here when new episodes arrive."
-                : "Start a series, manga or game to keep your place here."}
-            </p>
-            <button className="scene-primary" onClick={search}>
-              Browse titles
-            </button>
-          </div>
-        )}
-      </section>
+              {controls}
+            </>
+          ) : (
+            <div className="scene-empty">
+              <p>
+                {waiting.size
+                  ? "You’re caught up. Your series will return here when new episodes arrive."
+                  : "Start a series, manga or game to keep your place here."}
+              </p>
+              <button className="scene-primary" onClick={search}>
+                Browse titles
+              </button>
+            </div>
+          )}
+        </section>
+      )}
       {spotlight && (
-        <Spotlight
-          library={library}
-          today={today}
-          onPick={onPick}
-          actions={actions}
-          region={library.region}
-        />
+        <Spotlight library={library} today={today} onPick={onPick} actions={actions} region={library.region} />
       )}
     </div>
   );

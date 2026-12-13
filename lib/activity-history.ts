@@ -136,6 +136,7 @@ export function wrapped(history: Moment[], period: string) {
   return {
     counts,
     days: days.size,
+    activeDates: days,
     unique: titles.size,
     top: [...titles].sort((a, b) => b[1].size - a[1].size).slice(0, 3),
   };

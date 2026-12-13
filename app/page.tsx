@@ -1844,6 +1844,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           {dialog === "account" && (
             <>
               <AccountPanel
+                profileLibrary={library}
                 regionStatus={`${country.short} · ${selected.length} ${selected.length === 1 ? "service" : "services"}`}
                 favouritesCount={likedTitles.length}
                 followingCount={library.followedPeople.length}

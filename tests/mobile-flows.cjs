@@ -25,6 +25,7 @@ async function fixture(browser, signedIn) {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     const send = (body, status=200) => route.fulfill({ status, contentType:'application/json', body: JSON.stringify(body) });
+    if (url.pathname === '/api/auth/captcha') return send({siteKey:null});
     if (url.pathname === '/api/auth/config') return send({ url: origin+'/fixture-auth', key:'fixture-public-key' });
     if (url.pathname.startsWith('/fixture-auth/')) {
       if (url.pathname.endsWith('/signup')) { signupCalls++; return failSignup ? send({ msg:'Fixture request interrupted' },400) : send({ user:session.user, session:null }); }
@@ -33,6 +34,9 @@ async function fixture(browser, signedIn) {
       if (url.pathname.endsWith('/user')) return send(session.user);
       return send({});
     }
+    if (url.pathname === '/api/reminders') return send({reminders:[],endpoints:[],publicKey:null});
+    if (url.pathname === '/api/people/following') return send({people:[],updates:[],failedPeople:[],hasMore:false});
+    if (url.pathname === '/api/availability-alerts') return send({enabled:false,automatic:false,events:[]});
     if (url.pathname === '/api/account') return send(account);
     if (url.pathname === '/api/library') {
       if (route.request().method() === 'POST') {
@@ -49,7 +53,7 @@ async function fixture(browser, signedIn) {
     }
     if (url.pathname.includes('/episodes')) return send({seasons:[{number:1,name:'Season 1',episodeCount:2,airDate:'2020-01-01'}],status:'Returning Series',season:1,episodes:[1,2].map(number=>({number,name:'Fixture episode '+number,airDate:'2020-01-01',runtime:30}))});
     if (url.pathname.startsWith('/api/title/')) return send({title:{...series,overview:'A fixture series.',cast:[],crew:[],similar:[],recommendations:[]}});
-    if (url.pathname.startsWith('/api/')) return send({titles:[],items:[],entries:[],people:[],results:[],seasons:[],lists:[],hasMore:false,genres:[],status:'ready'});
+    if (url.pathname.startsWith('/api/')) return send({titles:[],picks:[],items:[],entries:[],people:[],results:[],seasons:[],lists:[],hasMore:false,genres:[],status:'ready'});
     return route.continue();
   });
   lastPage = await context.newPage(); lastPage.setDefaultTimeout(8000);
@@ -62,6 +66,7 @@ if (require.main === module) (async()=>{
  const browser = await chromium.launch({executablePath:process.env.SCENE_CHROMIUM || '/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  try {
   const f=await fixture(browser,false),p=f.page;
+  await p.clock.install();
   await p.goto(origin+'/signup');
   await p.getByLabel(/Display name/).fill('QA Fixture');
   await p.getByLabel('Email',{exact:true}).fill(account.email);
@@ -77,14 +82,14 @@ if (require.main === module) (async()=>{
   await p.getByText('Check your email',{exact:false}).first().waitFor();
   assert.equal(await p.getByRole('button',{name:/Resend available/}).isDisabled(),true);
   await noOverflow(p);
+  await p.clock.fastForward(61000);
+  await p.getByRole('button',{name:'Resend confirmation email',exact:true}).click();
+  await p.getByRole('status').filter({hasText:'new confirmation email'}).waitFor();
+  assert.equal(f.resendCalls,1);
   await p.getByRole('link',{name:'Sign in',exact:true}).click();
   await p.getByText('New to Scene?',{exact:false}).waitFor();
   await p.goBack(); await p.getByRole('heading',{name:'Create your Scene account.'}).waitFor();
   await p.goForward(); await p.getByText('New to Scene?',{exact:false}).waitFor();
-  await p.getByText('Resend confirmation email',{exact:true}).first().click();
-  await p.getByLabel('Email address',{exact:true}).fill(account.email);
-  await p.getByRole('button',{name:'Resend confirmation email',exact:true}).click();
-  assert.equal(f.resendCalls,1);
   await p.goto(origin+'/?code=fixture-expired');
   await p.getByText('This link could not sign you in automatically.',{exact:false}).waitFor();
   assert.equal(new URL(p.url()).searchParams.has('code'),false);
@@ -94,7 +99,16 @@ if (require.main === module) (async()=>{
   assert.equal(new URL(p.url()).searchParams.has('code'),false);
   await f.context.close(); console.log('PASS mobile signup validation, interrupted signup/retry, confirmation prompt/cooldown, resend and expired/successful callback recovery (mock email).');
   const a=await fixture(browser,true),page=a.page;
-  await page.goto(origin); await page.getByRole('button',{name:'Gaming',exact:true}).click();
+  await page.goto(origin);
+  const mobileTab = name => page.locator('.mobile-nav').getByRole('button',{name,exact:true}).click();
+  const gamesPage = async () => {
+    await mobileTab('Search');
+    await page.locator('.scene-browse:visible').getByRole('button',{name:'Games',exact:true}).click();
+  };
+  await page.locator('.mobile-nav').waitFor();
+  const consent = page.getByRole('button',{name:'Essential only'});
+  if(await consent.isVisible()) await consent.click();
+  await gamesPage();
   await page.getByRole('button',{name:/My games/}).click();
   assert.match(await page.locator('.gaming-result-summary').innerText(),/Showing 2 of 3 saved games/);
   await page.getByText('Filters & platforms',{exact:true}).click();
@@ -139,8 +153,9 @@ if (require.main === module) (async()=>{
   assert.equal(await page.getByRole('button',{name:'Use this photo'}).count(),0,'closing discards an unsaved photo');
   assert.equal(a.document.preferences.avatar,null);
   await page.keyboard.press('Escape');
-  assert.equal(await page.getByRole('dialog').count(),0);
-  await page.getByRole('button',{name:/^Watchlist/}).click();
+  await page.getByRole('dialog').waitFor({state:'hidden'});
+  await mobileTab('Library');
+  await page.getByRole('button',{name:'Film & TV watchlist'}).click();
   a.failLibrary=true;
   await page.getByRole('button',{name:'Remove QA Film from watchlist'}).click();
   await page.getByRole('button',{name:/Sync status:/}).click();
@@ -153,6 +168,9 @@ if (require.main === module) (async()=>{
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('scene.library.00000000-0000-4000-8000-000000000001')).pending.length===0);
   assert.ok(Object.values(a.document.entries).some(e=>e.title.name==='QA Film'&&e.saved));
   await page.getByRole('button',{name:/View QA Series/}).click();
+  await page.locator('.film-episodes > summary').click();
+  await page.locator('.film-more > summary').click();
+  await page.locator('.film-subsection > summary').filter({hasText:'Rating & notes'}).click();
   await page.getByRole('button',{name:/Your episode progress/}).click();
   const episode=page.getByRole('checkbox',{name:'Mark watched: season 1, episode 1'});
   await episode.check();
@@ -170,7 +188,7 @@ if (require.main === module) (async()=>{
   await page.getByRole('button',{name:'Close dialog'}).click();
   await page.getByRole('button',{name:/View QA Series/}).click();
   await page.getByRole('button',{name:'Close dialog'}).click();
-  await page.getByRole('button',{name:'Gaming',exact:true}).click();
+  await gamesPage();
   await page.getByRole('button',{name:/My games/}).click();
   await noOverflow(page);
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('scene.library.00000000-0000-4000-8000-000000000001')).pending.length===0);
@@ -179,6 +197,6 @@ if (require.main === module) (async()=>{
   console.log('PASS mobile game counts/empty filters/preference retention, 320–1440px layouts, photo select/cancel/save/change/remove/decode recovery/close interruption, account back/focus/Escape, interrupted sync/retry, watchlist undo and individual/bulk/repeated episode undo.');
   await a.context.close();
  } catch(e) { console.error('QA location',lastPage?.url()); if(lastPage) console.error('QA headings',await lastPage.locator('h1,h2,h3').allTextContents()); throw e; } finally {await browser.close();}
-})().catch(e=>{console.error(e.message);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1});
 
 module.exports = { fixture, origin, noOverflow };

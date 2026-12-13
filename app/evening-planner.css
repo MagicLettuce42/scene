@@ -1,0 +1,274 @@
+.evening-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  min-height: 68px;
+  padding: 12px 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 16px;
+  margin: 12px 0;
+}
+.evening-trigger span {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.evening-trigger strong {
+  color: var(--text);
+  font-size: 16px;
+}
+.evening-trigger small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.scene-panel.evening-planner {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+  container-type: inline-size;
+  padding-bottom: 20px;
+}
+.evening-back,
+.evening-planner .evening-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 730;
+  color: var(--accent);
+  cursor: pointer;
+}
+.evening-back {
+  margin-bottom: 6px;
+}
+.evening-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 8px;
+  min-height: clamp(140px, 24cqw, 206px);
+  color: #fff;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: clamp(18px, 4cqw, 32px);
+  background:
+    linear-gradient(85deg, #031b29 0%, #04202de0 31%, #05334425 84%),
+    linear-gradient(0deg, #0327328c, transparent 95%),
+    url("/posters/film-interstellar.jpg") center 40% / cover;
+}
+.evening-art span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 740;
+  letter-spacing: 0.07em;
+  color: #8af2d4;
+  text-transform: uppercase;
+}
+.evening-art span svg {
+  width: 17px;
+  height: 17px;
+}
+.evening-planner .evening-art h1 {
+  font-size: clamp(27px, 6.8cqw, 44px);
+  margin: 0;
+  color: inherit;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  font-weight: 790;
+}
+.evening-planner .scene-segments {
+  margin: 14px 0 22px;
+}
+.evening-planner .scene-segments button {
+  font-size: clamp(12px, 3.6cqw, 15px);
+  padding: 4px;
+  min-height: 44px;
+}
+.evening-body {
+  display: grid;
+  gap: 22px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.evening-body h2 {
+  color: var(--text);
+  font-size: 19px;
+  letter-spacing: -0.035em;
+  font-weight: 770;
+  line-height: 1.25;
+  margin: 0 0 6px;
+}
+.evening-planner .evening-body p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 6px 0 10px;
+}
+.evening-settings label {
+  display: grid;
+  gap: 6px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 690;
+  min-width: 0;
+}
+.evening-settings input[type="time"] {
+  appearance: none;
+  display: block;
+  min-height: 46px;
+  padding: 8px 10px;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  border-radius: 12px;
+}
+.evening-settings input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.evening-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.evening-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 1cqw, 6px);
+  margin: 14px 0 8px;
+}
+.evening-days button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1;
+  min-height: 62px;
+  border-radius: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 4px 0;
+}
+.evening-days strong {
+  font-size: 16px;
+}
+.evening-days button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+.evening-days button:disabled {
+  border-color: transparent;
+  background: var(--surface-raised);
+  opacity: 0.78;
+}
+.evening-row {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  width: 100%;
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+  color: var(--text);
+}
+.evening-row .scene-thumbnail {
+  width: 50px;
+  flex: 0 0 50px;
+  aspect-ratio: 2/3;
+  border-radius: 8px;
+  align-self: center;
+}
+.evening-row > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.evening-row strong {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.evening-row small {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.evening-row span > span:last-child:not(:only-child) {
+  font-size: 13px;
+  color: var(--muted);
+}
+.evening-row .evening-link {
+  position: relative;
+  min-width: 44px;
+  justify-content: center;
+  font-size: 13px;
+}
+.evening-link select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.evening-link:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.evening-review .scene-primary {
+  width: 100%;
+  min-height: 48px;
+  margin: 10px 0;
+}
+@container (min-width: 740px) {
+  .evening-body {
+    grid-template-columns: minmax(325px, 0.95fr) 1.25fr;
+    gap: 32px;
+  }
+  .evening-settings {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    background: var(--surface);
+  }
+  .evening-review {
+    padding-top: 8px;
+  }
+}
+@container (max-width: 345px) {
+  .evening-row {
+    gap: 8px;
+  }
+  .evening-row .scene-thumbnail {
+    width: 40px;
+    flex-basis: 40px;
+  }
+  .evening-row strong {
+    font-size: 15px;
+  }
+  .evening-row small {
+    font-size: 11px;
+  }
+  .evening-days button {
+    font-size: 11px;
+  }
+}

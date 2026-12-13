@@ -19,6 +19,8 @@ import {
   Database,
 } from "lucide-react";
 import { AccountSettingsShell, type AccountGroup } from "./account-settings-section";
+import PersonalProfile from "./personal-profile";
+import type { HubProps } from "./scene-items";
 import ProfileAvatar from "./profile-avatar";
 import ProfilePhotoEditor from "./profile-photo-editor";
 import { sceneFetch, signOutScene } from "../../lib/auth/client";
@@ -43,6 +45,7 @@ type AccessList = {
 };
 export default function AccountPanel({
   avatar,
+  profileLibrary,
   onAvatarChange,
   onOpen,
   onManageReleases,
@@ -69,6 +72,7 @@ export default function AccountPanel({
   ...gaming
 }: GamingSettingsProps & {
   avatar: string | null;
+  profileLibrary?: HubProps["library"];
   onAvatarChange: (value: string | null) => void;
   onOpen: (title: Title) => void;
   onManageReleases: () => void;
@@ -123,9 +127,17 @@ export default function AccountPanel({
     }
   }
   useEffect(() => {
-    if (account.role === "owner" && account.security.adminReady) void refresh();
-    else setList(null);
-  }, [account.role, account.security.adminReady]);
+    if (account.role !== "owner" || !account.security.adminReady) return;
+    let current = true;
+    void action({ action: "list" }).then(
+      data => { if (current) setList(data); },
+      error => { if (current) setError((error as Error).message); },
+    );
+    return () => {
+      current = false;
+      setList(null);
+    };
+  }, [account.id, account.role, account.security.adminReady]);
   async function invite(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -480,6 +492,7 @@ export default function AccountPanel({
       }
       profile={
         <>
+          {profileLibrary && <PersonalProfile library={profileLibrary} name={account.name} onOpen={onOpen} />}
           <p className="account-email">{account.email}</p>
           <ProfilePhotoEditor
             photo={avatar}

@@ -2,6 +2,7 @@ import type { ServiceCost } from "./subscriptions";
 import type { Region } from "./region";
 import type {Manga,MangaProgress} from "./manga-state";
 "use client";
+import { canSchedule, type Change } from "./evening-plans";
 import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
 import {newCollectionId} from "./collections";
@@ -32,7 +33,10 @@ import {
   type Mutation,
 } from "./library-state";
 type Account = { id: string; role: string };
-type Envelope = { base: LibraryDocument; revision: number; pending: Mutation[] };
+// Only the local queue needs the dates a person reviewed. The server still
+// receives normal, revision-checked calendar operations.
+type Pending = Mutation & { evenings?: Change[] };
+type Envelope = { base: LibraryDocument; revision: number; pending: Pending[] };
 type Reply = { document: LibraryDocument; revision: number; userId: string; error?: string; undoSkipped?: boolean };
 const empty = (): Envelope => ({ base: emptyLibrary(), revision: 0, pending: [] });
 const mutation = (operations: LibraryOperation[]): Mutation => ({
@@ -45,7 +49,9 @@ const mutation = (operations: LibraryOperation[]): Mutation => ({
   operations,
 });
 function visible(e: Envelope) {
-  return e.pending.reduce((doc, batch) => applyMutation(doc, batch), e.base);
+  return e.pending.reduce((doc, batch) =>
+    batch.evenings && !canSchedule(doc.preferences?.plans || {}, batch.evenings)
+      ? doc : applyMutation(doc, batch), e.base);
 }
 function stored(key: string): Envelope | null {
   try {
@@ -156,9 +162,16 @@ export function useLibrarySync(account: Account) {
       let conflicts = 0;
       while (envelope.current.pending.length && mounted.current) {
         setStatus("saving");
-        const current = envelope.current,
-          batch = current.pending[0],
-          { r, data } = await request("POST", { revision: current.revision, ...batch });
+        const current = envelope.current;
+        const { evenings, ...batch } = current.pending[0];
+        if (evenings && !canSchedule(current.base.preferences?.plans || {}, evenings)) {
+          current.pending = current.pending.filter(m => m.id !== batch.id && m.undoOf !== batch.id);
+          if (undo.current?.id === batch.id) undo.current = null;
+          setUndoNotice("Your calendar changed on another device. Review your evenings again.");
+          persist();
+          continue;
+        }
+        const { r, data } = await request("POST", { revision: current.revision, ...batch });
         if (!mounted.current) return;
         if (r.status === 409) {
           if (++conflicts > 5) throw Error("Your library is busy on another device. Try syncing again.");
@@ -232,7 +245,7 @@ export function useLibrarySync(account: Account) {
       window.removeEventListener("storage", storage);
     };
   }, [account.id]);
-  function enqueue(operations: LibraryOperation[], inverse?: LibraryOperation[], undoOf?: string, undoBase?: string | null) {
+  function enqueue(operations: LibraryOperation[], inverse?: LibraryOperation[], undoOf?: string, undoBase?: string | null, evenings?: Change[]) {
     if (!mounted.current || sessionBoundary().userId !== account.id) return false;
     try {
       applyOperations(visible(envelope.current), operations);
@@ -242,7 +255,7 @@ export function useLibrarySync(account: Account) {
       return false;
     }
     const before = visible(envelope.current).receipts.at(-1) ?? null;
-    const batch = { ...mutation(operations), ...activityStamp(), ...(undoOf ? { undoOf, undoBase } : {}) };
+    const batch = { ...mutation(operations), ...activityStamp(), ...(evenings ? { evenings } : {}), ...(undoOf ? { undoOf, undoBase } : {}) };
     undo.current = inverse?.length ? { id: batch.id, before, userId: account.id, epoch: sessionBoundary().epoch, operations: inverse } : null;
     setUndoNotice("");
     envelope.current = { ...envelope.current, pending: [...envelope.current.pending, batch] };
@@ -284,6 +297,14 @@ export function useLibrarySync(account: Account) {
     controlHistory:(action:"clear"|"pause"|"resume")=>enqueue([{type:"history",action}]),
     setServiceCost: (region: Region, key: string, value: ServiceCost | null) =>
       enqueue([{ type: "service-cost", region, key, value }]),
+    scheduleEvenings: (changes: Change[]) => {
+      if (!canSchedule(visible(envelope.current).preferences?.plans || {}, changes)) return false;
+      return enqueue(
+        changes.map(({ key, date }) => ({ type: "plan", key, date })),
+        changes.map(({ key, previous }) => ({ type: "plan", key, date: previous })),
+        undefined, undefined, changes
+      );
+    },
     addPlans: (dates: { key: string; date: string }[]) => {
       const existing = visible(envelope.current).preferences?.plans;
       if (!dates.length || dates.length > 100 || new Set(dates.map(d=>d.key)).size !== dates.length || dates.some(d => existing?.[d.key])) return false;
