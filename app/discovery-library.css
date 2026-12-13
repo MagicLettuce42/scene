@@ -156,7 +156,6 @@
 .library-group > * + * { border-top: 1px solid var(--border); }
 .library-group .scene-row { border-bottom: 0; }
 .saved-preview { display: none; }
-.scene-panel [data-format="game"] .scene-thumbnail { aspect-ratio: 1; }
 .progress-entry, .progress-info, .calendar-suggestion {
   display: flex;
   align-items: center;
