@@ -2,20 +2,22 @@
 import { correctedOffers } from "../../lib/availability-corrections";
 import { watchlistAvailability, availabilityLabels } from "../../lib/watchlist-availability";
 import ReleaseBadge from "./release-badge";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Clapperboard, Check, Bookmark, ArrowUpRight, Heart, Eye, EyeOff, Star } from "lucide-react";
 import { clientRegion } from "../../lib/region-client";
 import { titleForRegion, services, type Title, type Offer } from "../../lib/catalogue";
 import { findFeedback, type Feedback, type FeedbackAction } from "../../lib/preferences";
 export function Poster({ title, priority = false, decorative = false }: { title: Title; priority?: boolean; decorative?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [title.poster]);
+  const [failed, setFailed] = useState<string | null>(null);
   const tmdb = title.poster?.match(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/[^?]+)$/);
   const srcSet = tmdb ? [185, 342, 500].map(w => `${tmdb[1]}w${w}${tmdb[2]} ${w}w`).join(", ") : undefined;
-  return title.poster && !failed ? (
+  return title.poster && title.poster !== failed ? (
     <img src={title.poster} srcSet={srcSet} sizes={priority ? "128px" : "(max-width: 650px) 45vw, (max-width: 1100px) 25vw, 220px"}
       width={300} height={450} alt={decorative ? "" : `Poster for ${title.name}`} referrerPolicy="no-referrer" loading={priority ? "eager" : "lazy"} decoding="async"
-      fetchPriority={priority ? "high" : "auto"} onError={() => setFailed(true)} />
+      fetchPriority={priority ? "high" : "auto"} onError={() => setFailed(title.poster)}
+      onLoad={({ currentTarget: image }) => {
+        image.toggleAttribute("data-landscape", image.naturalWidth > image.naturalHeight);
+      }} />
   ) : (
     <div className="poster-fallback">
       <Clapperboard />
@@ -107,8 +109,8 @@ export type CardActions = {
   onOpen: (t: Title) => void;
   onFeedback: (t: Title, action: FeedbackAction) => void;
 };
-export function TitleCard({ title: t, ...props }: CardActions & { title: Title }) {
-  t = titleForRegion(t, clientRegion());
+export function TitleCard({ title, ...props }: CardActions & { title: Title }) {
+  const t = titleForRegion(title, clientRegion());
   const offers = myOffers(correctedOffers(t, t.offers), props.selected, props.offer),
     f = findFeedback(props.feedback, t);
   return (

@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { BookOpen, ChevronRight } from "lucide-react";
+import { correctedOffers } from "../../lib/availability-corrections";
+import { services, titleForRegion, type Title } from "../../lib/catalogue";
+import { clientRegion } from "../../lib/region-client";
 import { type useLibrarySync } from "../../lib/use-library-sync";
 import { type ShelfItem } from "../../lib/scene-shelf";
-import { type CardActions, Poster } from "./catalogue-cards";
+import { type CardActions, Poster, myOffers } from "./catalogue-cards";
 import { type EpisodeActions } from "./episode-tracker";
 import GameArtwork from "./game-artwork";
 
@@ -34,6 +37,12 @@ export function Cover({ item, priority = false }: { item: ShelfItem; priority?: 
     );
   return <Poster title={item.title} priority={priority} decorative />;
 }
+export function serviceLabel(source: Title, selected: string[], type = "all") {
+  const title = titleForRegion(source, clientRegion());
+  const offer = myOffers(correctedOffers(title, title.offers), selected, type)[0];
+  return offer && (services.find(s => s.key === offer.key)?.name || offer.name);
+}
+
 export function ItemRow({
   item,
   click,
@@ -46,7 +55,7 @@ export function ItemRow({
   sub?: string;
 }) {
   return (
-    <button className="scene-row" onClick={click} aria-pressed={selected}>
+    <button className="scene-row" data-format={item.format} onClick={click} aria-pressed={selected}>
       <span className="scene-thumbnail">
         <Cover item={item} />
       </span>

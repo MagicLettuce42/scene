@@ -42,11 +42,14 @@ const destinations = [
   { id: "watchlist", label: "Watchlist", Icon: ListVideo },
 ] as const;
 
-export function BrowseLinks(props: Pick<SceneNavigationProps, "gamingEnabled" | "view" | "onNavigate">) {
+export function BrowseLinks(props: Pick<SceneNavigationProps, "gamingEnabled" | "view" | "onNavigate"> & {
+  group?: "formats" | "shortcuts";
+}) {
   return (
     <div className="scene-browse">
       {destinations
         .filter((t) => t.id !== "gaming" || props.gamingEnabled)
+        .filter((t) => !props.group || (t.id === "upcoming" || t.id === "watchlist") === (props.group === "shortcuts"))
         .map((t) => (
           <button
             key={t.id}
@@ -54,7 +57,7 @@ export function BrowseLinks(props: Pick<SceneNavigationProps, "gamingEnabled" | 
             onClick={() => props.onNavigate(t.id)}
           >
             <t.Icon size={21} />
-            <span>{t.label}</span>
+            <span>{props.group && t.id === "gaming" ? "Games" : t.label}</span>
           </button>
         ))}
     </div>

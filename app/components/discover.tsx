@@ -38,53 +38,48 @@ const sections = [
   },
 ];
 type Data = { titles: Title[]; message: string | null; genres: string[] };
-function DiscoverSection({
-  section,
-  hideWatched,
-  genre,
-  onGenres,
-  extra,
-  ...actions
-}: CardActions & {
-  section: (typeof sections)[number];
+type DiscoveryFilters = Pick<CardActions, "selected" | "offer" | "feedback" | "formats"> & {
   hideWatched: boolean;
   genre: string;
   extra: ExtraFilters;
   onGenres: (genres: string[]) => void;
-}) {
-  const [showAll, setShowAll] = useState(false);
+};
+
+export function useDiscovery(
+  sectionId: string,
+  { hideWatched, genre, onGenres, extra, ...actions }: DiscoveryFilters,
+) {
   const query = new URLSearchParams({
-      section: section.id,
+      section: sectionId,
       services: [...actions.selected].sort().join(","),
       offer: actions.offer,
       genre,
       ...extraParams(extra),
     }),
     url = "/api/discover?" + query;
-  const [state, setState] = useState<{ url: string; data: Data | null; error: string; busy: boolean }>({
+  const [state, setState] = useState<{ url: string; data: Data | null; error: string; attempt: number }>({
       url: "",
       data: null,
       error: "",
-      busy: true,
+      attempt: 0,
     }),
     [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController(),
       cached = readCache<Data>(url);
-    setState({ url, data: cached, error: "", busy: !cached });
     cachedJSON<Data>(url, controller.signal, retry > 0)
       .then((data) => {
-        if (!controller.signal.aborted) setState({ url, data, error: "", busy: false });
+        if (!controller.signal.aborted) setState({ url, data, error: "", attempt: retry });
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setState({ url, data: cached, error: e.message, busy: false });
+        if (!controller.signal.aborted) setState({ url, data: cached, error: e.message, attempt: retry });
       });
     return () => controller.abort();
   }, [url, retry]);
   useEffect(() => {
     if (state.url === url && state.data?.genres) onGenres(state.data.genres);
-  }, [state.data, url, section.id, onGenres]);
-  const active = state.url === url,
+  }, [state.data, state.url, url, onGenres]);
+  const active = state.url === url && state.attempt === retry,
     data = active ? state.data : null,
     candidates = visibleSuggestions(
       filterTitles(data?.titles || [], {
@@ -98,6 +93,16 @@ function DiscoverSection({
       actions.feedback,
       hideWatched,
     ).filter((t) => matchesExtra(t, extra) && (!actions.formats || actions.formats.includes(t.kind)));
+  return { data, candidates, busy: !active, error: active ? state.error : "", setRetry };
+}
+
+function DiscoverSection({
+  section, hideWatched, genre, onGenres, extra, ...actions
+}: CardActions & DiscoveryFilters & { section: (typeof sections)[number] }) {
+  const [showAll, setShowAll] = useState(false);
+  const { data, candidates, busy, error, setRetry } = useDiscovery(section.id, {
+    hideWatched, genre, onGenres, extra, ...actions,
+  });
   const items=useDiscoverVariety(section.id,candidates,t=>t,showAll?100:5);
   if(candidates.length && !items.length)return null;
   return (
@@ -109,11 +114,11 @@ function DiscoverSection({
         </div>
         {candidates.length > 5 && <button className="text-button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? "Show less" : "See all"}</button>}
       </div>
-      {(!active || state.busy) && !data ? (
+      {busy && !data ? (
         <Skeletons row />
-      ) : state.error ? (
+      ) : error ? (
         <div className="error-notice" role="alert">
-          {state.error}
+          {error}
           <button onClick={() => setRetry((n) => n + 1)}>
             <RotateCcw size={14} /> Retry
           </button>
@@ -143,13 +148,7 @@ function DiscoverSection({
 export default function Discover({
   sectionId,
   ...props
-}: CardActions & {
-  sectionId?: string;
-  hideWatched: boolean;
-  genre: string;
-  extra: ExtraFilters;
-  onGenres: (genres: string[]) => void;
-}) {
+}: CardActions & DiscoveryFilters & { sectionId?: string }) {
   return (
     <div className="discover-sections">
       {sections

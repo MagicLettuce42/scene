@@ -9,6 +9,7 @@ import SelectControl from "./components/select-control";
 import { AppUpdateNotice } from "./components/app-updates";
 import {DiscoverVariety} from "./components/discover-variety";
 import SearchSuggestions from "./components/search-suggestions";
+import { MoodGrid, ServicePicks } from "./components/search-explore";
 import PersonalCollections from "./components/personal-collections";
 import {titleKey} from "../lib/library-state";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -551,7 +552,8 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   function onEpisodes(title: Title, season: number, episodes: number[], value: boolean) {
     setUndoFeedback(null);
     library.episode(title, season, episodes, value);
-    setToast(value ? "Episodes marked watched" : "Episodes marked unwatched");
+    const label = episodes.length === 1 ? `${title.name} · S${season} E${episodes[0]}` : "Episodes";
+    setToast(label + (value ? " marked watched" : " marked unwatched"));
   }
   useEffect(() => {
     if (library.undoNotice) setToast(library.undoNotice);
@@ -670,7 +672,6 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     navigate("discover");
     setSurface(next);
     setShowFilters(false);
-    if(next==="search")requestAnimationFrame(()=>searchInput.current?.focus());
   }
   function browseView(next: View) {
     navigate(next);
@@ -854,6 +855,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     finally { if (!controller.signal.aborted) setSearchMoreBusy(false); }
   }
   function clearSearch() {
+    setSearchScope("all");
     setSearchInfo({});
     setSearchChecking(false);
     setSearchPage(1); setSearchHasMore(false); setSearchMoreBusy(false); setSearchMoreError("");
@@ -1075,7 +1077,8 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   const [showMoreDiscover, setShowMoreDiscover] = useState(false);
   const homePage=discovering && !surface;
   const hubPage=discovering && (surface==="library" || surface==="calendar");
-  const searchPageOpen=discovering && surface==="search";
+  const searchPageOpen = discovering && surface === "search";
+  const exploreSearch = searchPageOpen && !query.trim();
   const homeFormats=library.home.formats;
   const visibleHomeSections = library.home.sections.filter(id=>{
     if(id==="tonight"||id==="watchlist"||library.home.hidden.includes(id))return false;
@@ -1324,8 +1327,15 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           settings={()=>{setAccountSection("settings-appearance");setDialog("account");}}
         /></SectionBoundary>}
         {!(view==="manga"&&!submitted)&&!hubPage&&<div>
-        {!homePage&&<section className="intro">
-          <h1 className={`daylight-page-heading${discovering ? " daylight-discover-title" : ""}`}>{discovering ? "Search" : heading}</h1>
+        {!homePage&&<section className={searchPageOpen ? "intro search-intro" : "intro"}>
+          {searchPageOpen ? (
+            <div className="scene-heading">
+              <h1 className="daylight-page-heading">Search</h1>
+              {serviceFilterEnabled && <button disabled={!ready} onClick={() => setDialog("services")}>
+                <Layers size={17} />My services<ChevronDown size={15} />
+              </button>}
+            </div>
+          ) : <h1 className="daylight-page-heading">{heading}</h1>}
           {library.theme!=="daylight"&&library.theme!=="midnight"&&<button className="daylight-theme-invite text-button" onClick={()=>library.setTheme("daylight")}>Try the new Daylight theme</button>}
           <div className="daylight-search-area">
             <div className="search-region" ref={searchRegion} onFocusCapture={()=>setSearchFocused(true)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();document.getElementById("search")?.focus();setSearchFocused(false);}}}>
@@ -1345,9 +1355,12 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               enterKeyHint="search"
               minLength={2}
               maxLength={100}
-              placeholder={library.gamingEnabled ? "Films, series, games and manga" : "Films, series and manga"}
+              placeholder={searchPageOpen ? "Titles or people" : library.gamingEnabled ? "Films, series, games and manga" : "Films, series and manga"}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (searchPageOpen && !e.target.value.trim()) setSearchScope("all");
+              }}
             />
             <button type="submit" aria-label="Search" disabled={query.trim().length < 2}>
               {searching && searchScope!=="games" && searchScope!=="manga" ? <LoaderCircle className="spin" size={20} /> : <ArrowRight size={20} />}
@@ -1355,16 +1368,16 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           </form>
           <SearchSuggestions query={query} accountId={account.id} selected={activeServices} active={searchFocused&&searchScope!=="manga"&&searchScope!=="games"} onChoose={t=>{setSearchFocused(false);openTitle(t);}} onSearch={q=>{setQuery(q);void search(undefined,q);}}/>
             </div>
+            {searchPageOpen && serviceFilterEnabled && catalogueActions}
           </div>
-          <div className="daylight-catalogue-toolbar">
+          {!exploreSearch && <div className="daylight-catalogue-toolbar">
             <div className="daylight-type-tabs" role="group" aria-label="Title type">{([{id:"all",label:"All",view:"discover"},{id:"movie",label:"Films",view:"films"},{id:"series",label:"TV series",view:"series"},...(library.gamingEnabled?[{id:"games",label:"Games",view:"gaming"}]:[]),{id:"manga",label:"Manga",view:"manga"}] as const).map(t=>{
               const active=submitted||searchPageOpen?searchScope===t.id:view===t.view;
               return <button key={t.id} aria-pressed={active} className={active?"active":""} onClick={()=>{if(submitted||searchPageOpen)setSearchScope(t.id as typeof searchScope);else browseView(t.view as View);}}>{t.label}</button>;
             })}</div>
-            <div className="daylight-toolbar-actions">{serviceFilterEnabled&&<button className="daylight-services-button" disabled={!ready} onClick={()=>setDialog("services")}><Layers size={18}/><span>My services</span></button>}{catalogueActions}</div>
-          </div>
+            {!searchPageOpen && <div className="daylight-toolbar-actions">{serviceFilterEnabled&&<button className="daylight-services-button" disabled={!ready} onClick={()=>setDialog("services")}><Layers size={18}/><span>My services</span></button>}{catalogueActions}</div>}
+          </div>}
         </section>}
-        {searchPageOpen&&<section className="scene-explore"><h2>Browse</h2><BrowseLinks view={view} gamingEnabled={library.gamingEnabled} onNavigate={browseView}/></section>}
         <section className="catalogue" aria-labelledby="results-heading">
           {!watchlistScreen && <div className={halloweenHome ? "halloween-catalogue-heading" : "catalogue-heading"}>
             <div>
@@ -1430,7 +1443,28 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             </div>
           )}
           <SectionBoundary section={view + (submitted ? ":search" : "")}><Suspense fallback={<p role="status">Loading this section…</p>}>
-          {searchPageOpen ? null : gaming && ready ? (
+          {searchPageOpen ? (
+            <div className="search-explore">
+              {exploreSearch && <>
+                <BrowseLinks group="formats" view={view} gamingEnabled={library.gamingEnabled} onNavigate={browseView} />
+                {needsServices ? (
+                  <button className="text-button" onClick={() => setDialog("services")}>Choose services for film and TV picks</button>
+                ) : ready && <>
+                  <MoodGrid search={q => {
+                    setQuery(q);
+                    setSearchScope("all");
+                    setShowFilters(false);
+                    void search(undefined, q);
+                  }} />
+                  <ServicePicks
+                    {...cardActions} reviews={library.reviews} extra={extra}
+                    genre={genre} hideWatched={hideWatched} onGenres={mergeDiscoverGenres}
+                  />
+                </>}
+              </>}
+              <BrowseLinks group="shortcuts" view={view} gamingEnabled={library.gamingEnabled} onNavigate={browseView} />
+            </div>
+          ) : gaming && ready ? (
             <Gaming
               platforms={library.gamingPlatforms}
               onPlatform={library.setGamePlatform}

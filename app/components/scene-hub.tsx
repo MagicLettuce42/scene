@@ -14,6 +14,7 @@ import {
   ChevronRight,
   X,
   Plus,
+  Search,
   CalendarPlus,
   CalendarDays,
   ListVideo,
@@ -29,7 +30,10 @@ import { mangaStatuses } from "../../lib/manga-state";
 import { shelfFormats, type HomePreferences } from "../../lib/home-preferences";
 import { type Surface } from "./scene-navigation";
 import SceneHome from "./scene-home";
-import { Cover, ItemRow, type HubProps } from "./scene-items";
+import { Cover, ItemRow, serviceLabel, type HubProps } from "./scene-items";
+import LibraryProgress from "./library-progress";
+import { useSeriesSummaries } from "./resume-series";
+import { findFeedback } from "../../lib/preferences";
 
 function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -119,25 +123,90 @@ const dateLabel = (day: string) =>
     day: "numeric",
     year: "numeric",
   });
+function CalendarIdeas({
+  items, library, stamp, today, choose, add, save, search,
+}: Pick<HubProps, "library" | "search"> & {
+  items: ShelfItem[];
+  stamp: string;
+  today: string;
+  choose: (item: ShelfItem) => void;
+  add: (day: string) => void;
+  save: (item: ShelfItem, day: string) => void;
+}) {
+  // A plan is keyed by title. Never move an existing plan with a quick add.
+  const available = items.filter(item => {
+    if (library.plans[item.key] || item.group === "Finished") return false;
+    if (item.format === "game") return item.game.date ? item.game.date <= stamp : item.game.released;
+    if (item.format === "manga") return item.progress.status !== "paused" && (!item.manga.startDate || item.manga.startDate <= stamp);
+    return !findFeedback(library.feedback, item.title)?.hidden && serviceLabel(item.title, library.selected);
+  });
+  const candidates = [
+    ...available.filter(item => item.group === "In progress"),
+    ...available.filter(item => item.group === "Saved"),
+  ];
+  const summaries = useSeriesSummaries(candidates.slice(0, 3), today);
+  const picks = candidates.filter(item => {
+    const summary = summaries.get(item.key);
+    return !summary?.complete && !(summary?.episode?.airDate && summary.episode.airDate > stamp);
+  }).slice(0, 3);
+  const hasLibrary = items.length > 0;
+  return (
+    <div className="calendar-ideas">
+      <section className="calendar-spot">
+        <small><CalendarDays size={16} />{stamp === today ? "Today · " : ""}{dateLabel(stamp)}</small>
+        <h2>{stamp === today ? "Tonight is open" : "Plan your day"}</h2>
+        <p>{picks.length ? "Pick a saved title or find something new." :
+          hasLibrary ? "Choose a title from your library." : "Save a title to your library to plan your day."}</p>
+        <button onClick={() => hasLibrary ? add(stamp) : search()}>
+          <Search size={17} />Find a title
+        </button>
+      </section>
+      {picks.length > 0 && (
+        <section>
+          <div className="scene-heading">
+            <h2>From your library</h2>
+            <button onClick={() => add(stamp)}>See all <ChevronRight size={16} /></button>
+          </div>
+          <div className="library-group">
+            {picks.map(item => {
+              const ep = summaries.get(item.key)?.episode;
+              const service = "title" in item ? serviceLabel(item.title, library.selected) : undefined;
+              const sub = [ep && "S" + ep.season + " E" + ep.number, service].filter(Boolean).join(" · ");
+              return (
+                <div key={item.key} className="calendar-suggestion">
+                  <ItemRow item={item} click={() => choose(item)} sub={sub} />
+                  <button className="row-action" aria-label={"Add " + item.name + " to " + dateLabel(stamp)}
+                    onClick={() => save(item, stamp)}><Plus size={17} />Add</button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function Planner({
-  services,
+  library,
   items,
-  plans,
+  search,
+  save,
   choose,
   add,
   episodes,
   upcoming,
   today,
-}: {
-  services: string[];
+}: Pick<HubProps, "library" | "search"> & {
   items: ShelfItem[];
-  plans: Record<string, string>;
+  save: (item: ShelfItem, day: string) => void;
   choose: (item: ShelfItem) => void;
   add: (day: string) => void;
   episodes: () => void;
   upcoming: () => void;
   today: string;
 }) {
+  const { selected: services, plans } = library;
   const [offset, setOffset] = useState(0);
   const day = (n: number) => {
     const d = new Date(today + "T12:00:00");
@@ -151,8 +220,9 @@ function Planner({
     .sort((a, b) => plans[a.key].localeCompare(plans[b.key]));
   const now = scheduled.filter((item) => plans[item.key] === stamp),
     later = scheduled.filter((item) => plans[item.key] > stamp);
+  const openDay = offset >= 0 && !now.length && !release.dates.some(d => d.date === stamp);
   return (
-    <section className="scene-panel">
+    <section className="scene-panel calendar-panel">
       <h1>Calendar</h1>
       <div className="scene-heading scene-month">
         <button aria-label="Previous week" onClick={() => setOffset(offset - 7)}>
@@ -185,51 +255,43 @@ function Planner({
           );
         })}
       </div>
-      <div className="scene-heading">
-        <h2>{offset === 0 ? "Today" : dateLabel(stamp)}</h2>
-        <button onClick={() => add(stamp)}>
-          <Plus size={18} />
-          Add title
-        </button>
-      </div>
+      {!openDay && (
+        <div className="scene-heading">
+          <h2>{offset === 0 ? "Today" : dateLabel(stamp)}</h2>
+          <button onClick={() => add(stamp)}><Plus size={18} />Add title</button>
+        </div>
+      )}
       {now.map((item) => (
         <ItemRow key={item.key} item={item} click={() => choose(item)} />
       ))}
-      {!now.length && !release.dates.some((d) => d.date === stamp) && (
-        <p>No plans yet. Add a title to this day.</p>
+      {(release.dates.length > 0 || release.busy || release.partial || release.more) && (
+        <div className="release-diary">
+          <h2>This week’s releases</h2>
+          {release.dates.map((d) => {
+            const item = items.find((i) => i.key === d.key);
+            return (
+              item && (
+                <div key={d.key + d.date + d.label} data-today={d.date === stamp}>
+                  <ItemRow item={item} sub={dateLabel(d.date) + " · " + d.label} click={() => choose(item)} />
+                </div>
+              )
+            );
+          })}
+          {release.busy && <p role="status">Checking this week’s releases…</p>}
+          {release.partial && <p>Some dates couldn’t be checked.</p>}
+          {release.more && (
+            <button className="text-button" onClick={release.more}>
+              Check more tracked titles
+            </button>
+          )}
+          {release.dates.length > 0 && <small>Release dates can change.</small>}
+        </div>
       )}
-      <div className="release-diary">
-        <h2>This week’s releases</h2>
-        {release.dates.map((d) => {
-          const item = items.find((i) => i.key === d.key);
-          return (
-            item && (
-              <div key={d.key + d.date + d.label} data-today={d.date === stamp}>
-                <ItemRow item={item} sub={dateLabel(d.date) + " · " + d.label} click={() => choose(item)} />
-              </div>
-            )
-          );
-        })}
-        {release.busy ? (
-          <p role="status">Checking this week’s releases…</p>
-        ) : (
-          !release.dates.length && <p>No dated releases for your library this week.</p>
-        )}
-        {release.partial && <p>Some dates couldn’t be checked.</p>}
-        {release.more && (
-          <button className="text-button" onClick={release.more}>
-            Check more tracked titles
-          </button>
-        )}
-        <small>
-          Premieres, episodes, game and manga releases appear when dates are listed. Release dates can change.
-        </small>
-      </div>
-      <h2 className="scene-later">Coming up</h2>
+      {openDay && <CalendarIdeas {...{ items, library, stamp, today, choose, add, save, search }} />}
+      {later.length > 0 && <h2 className="scene-later">Coming up</h2>}
       {later.map((item) => (
         <ItemRow key={item.key} item={item} sub={dateLabel(plans[item.key])} click={() => choose(item)} />
       ))}
-      {!later.length && <p>No later plans in your calendar.</p>}
       <div className="scene-tools">
         <button onClick={episodes}>
           <CalendarDays size={19} />
@@ -284,7 +346,7 @@ export default function SceneHub(props: Props) {
   function save(item: ShelfItem, day: string | null) {
     if (library.plan(item.key, day)) {
       close();
-      notice(day ? "Planned for " + dateLabel(day) : "Removed from calendar");
+      notice(day ? item.name + " planned for " + dateLabel(day) : "Removed from calendar");
     }
   }
   const matches =
@@ -314,7 +376,7 @@ export default function SceneHub(props: Props) {
         </button>
       )}
       {surface === "library" ? (
-        <section className="scene-panel">
+        <section className="scene-panel library-panel">
           <div className="scene-heading library-title">
             <h1>Library</h1>
             <button className="wrapped-chip" onClick={() => setSheet("friends")}>
@@ -333,9 +395,16 @@ export default function SceneHub(props: Props) {
               </button>
             ))}
           </div>
-          {selected.map((item) => (
-            <ItemRow key={item.key} item={item} click={() => show(item)} />
-          ))}
+          {group === "In progress" && selected.length > 0 ? (
+            <LibraryProgress {...{ library, items, today, show }} onEpisodes={props.onEpisodes}
+              viewSaved={() => setGroup("Saved")} />
+          ) : selected.length > 0 && (
+            <div className="library-group">
+              {selected.map((item) => (
+                <ItemRow key={item.key} item={item} click={() => show(item)} />
+              ))}
+            </div>
+          )}
           {!selected.length && (
             <div className="scene-empty">
               <h2>
@@ -360,8 +429,7 @@ export default function SceneHub(props: Props) {
         </section>
       ) : surface === "calendar" ? (
         <Planner
-          services={library.selected}
-          {...{ items, plans: library.plans, today, episodes, upcoming }}
+          {...{ items, library, search, save, today, episodes, upcoming }}
           choose={show}
           add={(d) => {
             setDate(d);
