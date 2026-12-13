@@ -8,7 +8,7 @@
   border: 0;
   background: var(--surface);
   border-radius: 23px;
-  width: min(630px, calc(100vw - 24px));
+  width: min(684px, calc(100vw - 24px));
   max-height: min(
     92dvh,
     calc(var(--scene-visible-height, 100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))
@@ -42,6 +42,8 @@
 }
 .title-modal .modal-toolbar .close-dialog {
   flex: none;
+  width: 44px;
+  height: 44px;
   pointer-events: auto;
   background: #04152280;
   color: #fff;
@@ -62,67 +64,231 @@
   color: var(--text);
   background: var(--surface-raised);
 }
+/* The bottom of the image belongs to the title. Keep the upper part clear
+   for faces, and size the text to the dialog rather than the viewport. */
 .title-modal .title-hero {
-  border-radius: 0;
-  padding: 62px var(--inset) 21px;
-  min-height: clamp(231px, 58vw, 316px);
+  --film-night: #061924;
+  --film-light: #a6f6dc;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  overflow: hidden;
+  padding: 70px var(--inset) 24px;
+  min-height: clamp(264px, 72vw, 360px);
+  background: radial-gradient(ellipse at 80% 0%, #285c68, var(--film-night) 85%);
+  color: white;
+}
+.title-hero > picture {
+  display: contents;
+}
+.title-landscape,
+.hero-glow,
+.title-hero:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  pointer-events: none;
+}
+.title-landscape {
+  object-fit: cover;
+  object-position: 58% 34%;
+}
+.title-hero:after {
+  content: "";
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #041420 0%, #041420dc 18%, #04142070 44%, #0414200a 78%),
+    linear-gradient(58deg, #03131ed9, transparent 72%);
+}
+.title-hero .hero-print {
+  display: none;
+  flex: none;
+  width: 31%;
+  max-width: 150px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow:
+    0 10px 26px #00101a66,
+    0 0 0 1px #ffffff32;
+}
+.title-hero .hero-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  aspect-ratio: 2/3;
+}
+.title-hero .hero-print:has(.poster-fallback),
+.title-hero .hero-glow:has(.poster-fallback) {
+  display: none !important;
+}
+.hero-glow img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(30px) saturate(1.35);
+  transform: scale(1.15);
+  opacity: 0.7;
+}
+.title-hero .hero-text {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .title-modal .title-hero h2 {
   font:
-    820 clamp(33px, 8.8vw, 49px)/1.05 "DM Sans",
+    820 clamp(33px, 8vw, 50px)/1.04 "DM Sans",
     Arial,
     sans-serif;
-  letter-spacing: -0.05em;
-  margin: 8px 0 7px;
+  letter-spacing: -0.049em;
+  margin: 10px 0 9px;
   text-wrap: balance;
+  color: inherit;
 }
-.title-modal .hero-type {
-  font-size: 13px;
-  font-weight: 690;
-  gap: 12px;
+.title-hero .hero-type,
+.title-hero .hero-score {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  color: var(--film-light);
+  font-size: 12px;
+  font-weight: 780;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
 }
-.title-modal .hero-type span {
-  font-size: 13px;
-  font-weight: 650;
+.title-hero .hero-score {
+  flex-wrap: nowrap;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 760;
+  letter-spacing: 0;
+  color: white;
 }
-.title-modal .hero-facts {
+.hero-score svg {
+  color: #ffdb83;
+}
+.hero-score span {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+[data-title-style="cinema"] .title-hero .hero-score {
+  position: absolute;
+  left: var(--inset);
+  top: 16px;
+  padding: 8px 11px;
+  background: #031521bf;
+  box-shadow: inset 0 0 0 1px #ffffff29;
+  border-radius: 100px;
+  backdrop-filter: blur(12px);
+}
+.title-hero .hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 12px;
   font-size: 14px;
   line-height: 1.42;
-  font-weight: 510;
-  color: #e4eaf1;
+  font-weight: 620;
 }
-.title-modal .title-hero.no-landscape,
-.title-modal .title-hero:has(.title-landscape[hidden]),
-[data-title-style="gallery"] .title-modal .title-hero,
+.hero-facts span + span {
+  font-weight: 460;
+  color: #d2dfe7;
+}
+.title-hero.no-landscape,
+[data-title-style="gallery"] .title-hero,
+[data-title-style="quick"] .title-hero {
+  align-items: center;
+  min-height: 0;
+  gap: clamp(14px, 4vw, 24px);
+}
+.title-hero.no-landscape .hero-print,
+[data-title-style="gallery"] .hero-print,
+[data-title-style="quick"] .hero-print {
+  display: block;
+}
+.title-hero.no-landscape .hero-facts,
+[data-title-style="gallery"] .hero-facts {
+  display: grid;
+}
+.title-modal .title-hero.no-landscape h2,
+[data-title-style="gallery"] .title-modal .title-hero h2 {
+  font-size: clamp(24px, 6.7vw, 40px);
+  margin: 8px 0;
+}
+[data-title-style="gallery"] .title-hero {
+  padding-top: 54px;
+}
+[data-title-style="gallery"] .title-landscape {
+  filter: blur(18px);
+  opacity: 0.6;
+  transform: scale(1.15);
+}
+[data-title-style="gallery"] .hero-print {
+  width: 39%;
+  max-width: 196px;
+}
 [data-title-style="quick"] .title-modal .title-hero {
-  padding-top: 24px;
-  gap: 18px;
-  min-height: auto;
+  padding-block: 18px;
+  padding-right: 64px;
+  gap: 14px;
+  background: var(--surface-raised);
+  color: var(--text);
 }
-.title-modal .title-hero.no-landscape .hero-text,
-.title-modal .title-hero:has(.title-landscape[hidden]) .hero-text,
-[data-title-style="gallery"] .title-modal .hero-text,
-[data-title-style="quick"] .title-modal .hero-text {
-  padding-top: 29px;
+[data-title-style="quick"] .title-hero:after,
+[data-title-style="quick"] .title-landscape,
+[data-title-style="quick"] .hero-glow {
+  display: none;
 }
-.title-modal .title-hero.no-landscape .hero-print,
-.title-modal .title-hero:has(.title-landscape[hidden]) .hero-print {
-  max-width: 145px;
+[data-title-style="quick"] .title-hero .hero-type,
+[data-title-style="quick"] .title-hero .hero-score,
+[data-title-style="quick"] .title-hero .hero-score svg {
+  color: var(--accent);
 }
-[data-title-style="quick"] .title-modal .title-hero {
-  border: none;
+[data-title-style="quick"] .hero-print {
+  width: 21%;
+  max-width: 90px;
+  box-shadow: 0 2px 8px #0001;
 }
-[data-title-style="quick"] .title-modal .hero-facts {
+[data-title-style="quick"] .title-modal .title-hero h2 {
+  font-size: clamp(19px, 5.7vw, 27px);
+  margin: 6px 0;
+}
+[data-title-style="quick"] .hero-facts,
+[data-title-style="quick"] .hero-facts span {
   color: var(--muted);
+  font-size: 13px;
 }
-@media (max-width: 520px) {
-  .title-modal .title-hero:is(.no-landscape, :has(.title-landscape[hidden])) h2,
-  [data-title-style="gallery"] .title-modal .title-hero h2 {
-    font-size: 25px;
+/* Some catalogue sources provide a wide still in the poster field. */
+[data-title-style="cinema"] .title-hero.no-landscape:has(.hero-print img[data-landscape]) {
+  align-items: flex-end;
+  min-height: clamp(264px, 72vw, 360px);
+}
+[data-title-style="cinema"] .title-hero.no-landscape .hero-print:has(img[data-landscape]) {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  border-radius: 0;
+}
+[data-title-style="cinema"] .title-hero .hero-print img[data-landscape] {
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 400px) {
+  .title-hero .hero-facts {
+    font-size: 13px;
   }
-  .title-modal .title-hero:is(.no-landscape, :has(.title-landscape[hidden])) .hero-type,
-  [data-title-style="gallery"] .title-modal .hero-type {
-    gap: 7px;
+  .title-hero .hero-type {
+    font-size: 11px;
   }
 }
 .title-modal .film-body {
@@ -133,15 +299,16 @@
   display: flex;
   align-items: center;
   margin: 0;
-  padding: 9px 0 10px;
+  gap: 5px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
 .title-modal .film-actions :is(button, a) {
   display: flex;
   flex: 1;
   min-width: 0;
-  min-height: 64px;
-  flex-direction: column;
+  min-height: 54px;
+  flex-wrap: wrap;
   margin: 0;
   justify-content: center;
   align-items: center;
@@ -159,7 +326,7 @@
   cursor: pointer;
   box-shadow: none;
 }
-.title-modal .film-actions :is(button, a) + :is(button, a):before {
+.title-modal .film-actions :not([aria-pressed="true"]) + :is(button, a):not([aria-pressed="true"]):before {
   position: absolute;
   content: "";
   left: 0;
@@ -168,12 +335,13 @@
   background: var(--line);
 }
 .title-modal .film-actions svg {
-  width: 24px;
-  height: 24px;
+  width: 21px;
+  height: 21px;
   stroke-width: 1.85;
 }
 .title-modal .film-actions button[aria-pressed="true"] {
   color: var(--accent);
+  background: var(--accent-soft);
 }
 .title-modal .film-actions button[aria-pressed="true"] svg {
   fill: var(--accent);
@@ -397,10 +565,39 @@
 .title-modal .film-watch + .film-cast {
   border-top: 0;
 }
-.title-modal .film-watch .refresh-status {
-  font-size: 14px;
+.title-modal .film-check {
   display: flex;
-  gap: 8px;
+  gap: 12px;
+  align-items: center;
+  min-height: 68px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.title-modal .film-check .loading-shape {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+.title-modal .film-services[data-checking] {
+  position: relative;
+  overflow: clip;
+}
+.title-modal .cast-loading {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 0 24px;
+}
+.title-modal .cast-loading .loading-shape {
+  aspect-ratio: 4/5;
+  border-radius: 10px;
+}
+@media (max-width: 440px) {
+  .title-modal .film-actions :is(button, a) {
+    flex-direction: column;
+    min-height: 61px;
+    font-size: 13px;
+  }
 }
 .title-modal .film-tools {
   padding: 0 15px;

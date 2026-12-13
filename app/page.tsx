@@ -92,7 +92,7 @@ import ServiceScope from "./components/service-scope";
 import { mergeViewingOffers } from "../lib/viewing-options";
 import TitleHero from "./components/title-hero";
 import TitleExtrasPanel from "./components/title-extras";
-import { ServiceMark, myOffers, TitleCard, FeedbackButtons } from "./components/catalogue-cards";
+import { ServiceMark, myOffers, TitleCard, FeedbackButtons, Skeletons } from "./components/catalogue-cards";
 import { availabilityCorrection, correctedOffers } from "../lib/availability-corrections";
 import { cachedJSON, readCache, writeCache } from "../lib/client-cache";
 import { streamSearch } from "../lib/search-client";
@@ -459,7 +459,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
     }
-  }, [dialog, person?.id]);
+  }, [dialog, person?.id, detail?.id]);
   useEffect(
     () => () => {
       searchAbort.current?.abort();
@@ -1661,15 +1661,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               )}
             </div></DiscoverVariety>
           ) : catalogueLoading ? (
-            <div className="poster-grid" aria-label="Loading results">
-              {Array.from({ length: 6 }, (_, i) => (
-                <div className="skeleton-card" key={i}>
-                  <div />
-                  <span />
-                  <span />
-                </div>
-              ))}
-            </div>
+            <Skeletons count={6} />
           ) : filtered.length ? (
             <div className="poster-grid">
               {filtered.map((t) =>
@@ -2104,7 +2096,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           {dialog === "updates" && <UpdatesInbox updates={updates} onOpen={openTitle} onUpcoming={()=>{setDialog(null);navigate("upcoming");}} onSettings={()=>{setAccountSection("settings-notifications");setDialog("account");}}/>}
           {dialog === "title" && detail && (
             <>
-              <TitleHero title={detail} />
+              <TitleHero key={"hero-" + detail.id} title={detail} />
               <div className="film-body" key={detail.id}>
                 <TitleExtrasPanel onPerson={openPerson} title={detail} {...cardActions} hideWatched={hideWatched}>
                   <ReleaseBadge release={detail.upcomingRelease} detail />
@@ -2142,11 +2134,6 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                         {country.short}
                       </span>
                     </div>
-                    {detailBusy && (
-                      <p className="refresh-status" role="status">
-                        <LoaderCircle size={15} className="spin" /> Checking services…
-                      </p>
-                    )}
                     {detailError && (
                       <p className="error-notice" role="alert">
                         {detailError}
@@ -2169,7 +2156,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                         <RefreshCw size={16} /> Try again
                       </button>
                     )}
-                    <WatchOptions title={detail} offers={detailOffers} selected={activeServices} />
+                    <WatchOptions title={detail} offers={detailOffers} selected={activeServices} checking={detailBusy} />
                   </section>
                   <TitleSynopsis key={String(maskStory)} hidden={maskStory} text={detail.summary || ""} />
                 </TitleExtrasPanel>

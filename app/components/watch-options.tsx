@@ -74,12 +74,21 @@ export default function WatchOptions({
   title,
   offers,
   selected,
+  checking = false,
 }: {
   title: Title;
   offers: Offer[];
   selected: string[];
+  checking?: boolean;
 }) {
   const { included } = groupViewingOffers(offers, selected);
+  if (checking && !included.length)
+    return (
+      <div className="film-services film-check" role="status">
+        <span className="loading-shape" aria-hidden="true" />
+        Checking services…
+      </div>
+    );
   if (!included.length)
     return (
       <div className="film-empty">
@@ -92,7 +101,8 @@ export default function WatchOptions({
     );
   const links = destinations(title, included);
   return (
-    <div className="film-services">
+    <div className="film-services" data-checking={checking || undefined}>
+      {checking && <span className="sr-only" role="status">Checking services…</span>}
       {links.slice(0, 2).map(serviceRow)}
       {links.length > 2 && (
         <details>

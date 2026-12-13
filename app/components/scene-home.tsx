@@ -58,7 +58,7 @@ function Spotlight({
         if (!controller.signal.aborted) setResponse({ key, titles });
       })
       .catch(() => {
-        /* The manual picker below still works independently. */
+        if (!controller.signal.aborted) setResponse({ key, titles: [] });
       });
     return () => controller.abort();
   }, [key, url]);
@@ -73,6 +73,13 @@ function Spotlight({
     onPick(pickKey);
     return () => onPick("");
   }, [pickKey, onPick]);
+  if (response?.key !== key && actions.selected.length)
+    return (
+      <div className="scene-pick pick-loading loading-shape" role="status">
+        <span className="sr-only">Choosing tonight’s pick…</span>
+        <div aria-hidden="true"><span /><span /><span /></div>
+      </div>
+    );
   if (!title) return null;
   const saved = actions.isSaved(title);
   return (

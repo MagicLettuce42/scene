@@ -47,8 +47,19 @@ const SearchResults = require('../app/components/search-results.tsx').default;
 const WatchOptions = require('../app/components/watch-options.tsx').default;
 const actions = { selected: ['bbc'], offer: 'all', feedback: [], isSaved: () => false,
   onSave() {}, onOpen() {}, onFeedback() {}, onServices() {}, onPerson() {}, onMorePeople() {} };
-const render = (titles, query = 'Blue Planet III') => renderToStaticMarkup(React.createElement(SearchResults,
-  { ...actions, titles, query, people: [], peopleHasMore: false, peopleMessage: '', busy: false }));
+const render = (titles, query = 'Blue Planet III', state = {}) => renderToStaticMarkup(React.createElement(SearchResults,
+  { ...actions, titles, query, people: [], peopleHasMore: false, peopleMessage: '', busy: false, ...state }));
+for (const state of [{ busy: true }, { checking: true },
+  { gameResults: [], gameBusy: true, mediaScope: 'games', onGameStatus() {} }]) {
+  const pending = render([], 'Resident Evil', state);
+  assert.match(pending, /<h3 id="title-results-heading">/);
+  assert.match(pending, state.gameBusy ? /Searching the games catalogue/ : /Checking streaming availability/);
+  assert.equal((pending.match(/class="skeleton-card"/g) || []).length, 6);
+  assert.doesNotMatch(pending, /quiet-empty|No matching/);
+}
+const partial = render([confirmed], 'Blue Planet III', { checking: true });
+assert.match(partial, /class="title-card"/);
+assert.doesNotMatch(partial, /skeleton-card|quiet-empty/);
 const html = render([title]);
 assert.doesNotMatch(html, /class="title-card"/);
 assert.doesNotMatch(render([elsewhere, paid]), /class="title-card"/);

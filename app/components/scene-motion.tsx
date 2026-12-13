@@ -16,22 +16,31 @@ export default function SceneMotion({ entrance = false }: { entrance?: boolean }
     const frames = new Set<number>();
     const timers = new Set<ReturnType<typeof setTimeout>>();
     const badges = new Set<HTMLElement>();
-    media.add("(prefers-reduced-motion: no-preference)", () => {
+    const mediaMotion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    media.add(mediaMotion.media, () => {
       if (entrance && root.classList.contains("screening-login")) {
         gsap.from(root.querySelectorAll(".account-brand, .account-card > h1, .account-intro, .account-form"), {
           y: 24, opacity: 0, duration: .85, stagger: .16, ease: "power2.out", clearProps: "transform,opacity",
         });
       }
       const respond = contextSafe((event: MouseEvent) => {
-        const button = (event.target as Element)?.closest<HTMLButtonElement>(".save-button, .feedback-actions button, .detail-actions button[aria-pressed]");
+        const button = (event.target as Element)?.closest<HTMLButtonElement>(".save-button, .feedback-actions button, .detail-actions button[aria-pressed], .film-actions button");
         if (!button || button.disabled || !root.contains(button)) return;
-        gsap.killTweensOf(button);
-        gsap.timeline().to(button, { scale: 1.12, duration: .19, ease: "power2.out" })
-          .to(button, { scale: 1, duration: .29, ease: "power2.out", clearProps: "transform" });
-        if (!button.classList.contains("save-button")) return;
+        const save = button.classList.contains("save-button");
+        if (save) button.parentElement?.querySelector(".scene-save-confirmation")?.remove();
+        // React can replace the icon when toggling Saved. Wait for the new
+        // SVG and leave both its label and the tap target stationary.
         const frame = requestAnimationFrame(contextSafe(() => {
           frames.delete(frame);
-          if (!button.isConnected || button.getAttribute("aria-pressed") !== "true") return;
+          if (!button.isConnected || !mediaMotion.matches) return;
+          const icon = button.querySelector("svg");
+          if (icon) {
+            gsap.killTweensOf(icon);
+            gsap.fromTo(icon, { scale: .78 }, {
+              scale: 1, duration: .28, ease: "back.out(2)", clearProps: "transform",
+            });
+          }
+          if (!save || button.getAttribute("aria-pressed") !== "true") return;
           const host = button.closest<HTMLElement>(".poster-wrap, .featured-pick");
           if (!host) return;
           host.querySelector(".scene-save-confirmation")?.remove();

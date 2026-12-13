@@ -12,11 +12,12 @@ export function Poster({ title, priority = false, decorative = false }: { title:
   const tmdb = title.poster?.match(/^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/[^?]+)$/);
   const srcSet = tmdb ? [185, 342, 500].map(w => `${tmdb[1]}w${w}${tmdb[2]} ${w}w`).join(", ") : undefined;
   return title.poster && title.poster !== failed ? (
-    <img src={title.poster} srcSet={srcSet} sizes={priority ? "128px" : "(max-width: 650px) 45vw, (max-width: 1100px) 25vw, 220px"}
+    <img key={title.poster} src={title.poster} srcSet={srcSet} sizes={priority ? "128px" : "(max-width: 650px) 45vw, (max-width: 1100px) 25vw, 220px"}
       width={300} height={450} alt={decorative ? "" : `Poster for ${title.name}`} referrerPolicy="no-referrer" loading={priority ? "eager" : "lazy"} decoding="async"
       fetchPriority={priority ? "high" : "auto"} onError={() => setFailed(title.poster)}
       onLoad={({ currentTarget: image }) => {
         image.toggleAttribute("data-landscape", image.naturalWidth > image.naturalHeight);
+        image.setAttribute("data-ready", "");
       }} />
   ) : (
     <div className="poster-fallback">
@@ -184,13 +185,14 @@ export function TitleCard({ title, ...props }: CardActions & { title: Title }) {
     </article>
   );
 }
-export function Skeletons({ count = 4, row = false }: { count?: number; row?: boolean }) {
+export function Skeletons({ count = 4, row = false, label = "Loading titles…" }: { count?: number; row?: boolean; label?: string }) {
   return (
     <div className={row ? "discovery-row" : "poster-grid"} role="status">
-      <span className="sr-only">Loading titles…</span>
+      <span className="sr-only">{label}</span>
       {Array.from({ length: count }, (_, i) => (
         <div className="skeleton-card" aria-hidden="true" key={i}>
-          <div />
+          <div className="loading-shape" />
+          <span />
           <span />
           <span />
         </div>

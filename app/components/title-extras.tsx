@@ -128,9 +128,10 @@ export default function TitleExtrasPanel({
                   </button>
                 </div>
               ) : !data ? (
-                <p className="fine-print" role="status">
-                  Loading cast and similar titles…
-                </p>
+                <div className="cast-loading" role="status">
+                  <span className="sr-only">Loading cast and similar titles…</span>
+                  {[0, 1, 2, 3].map((i) => <span key={i} className="loading-shape" aria-hidden="true" />)}
+                </div>
               ) : (
                 <>
                   <h3>Cast</h3>

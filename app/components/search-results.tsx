@@ -49,7 +49,6 @@ export default function SearchResults({
   const catalogueMatches = matchedCount ?? titles.length;
   const showGames = gameResults !== undefined && Boolean(onGameStatus),
     matchingGames = showGames ? gameResults || [] : [];
-  if (busy && !matchingGames.length) return <Skeletons count={6} />;
   const availableTitles = busy ? [] : filterTitles(titles, { kind: "all", genre: "all", offer: actions.offer, provider: "all", mine: true, selected: actions.selected });
   const hasMatches = availableTitles.length > 0 || matchingGames.length > 0;
   return (
@@ -59,8 +58,8 @@ export default function SearchResults({
         {suggestion&&onSuggestion&&!checking&&<p className="search-correction">Did you mean <button className="text-button" onClick={()=>onSuggestion(suggestion)}>{suggestion}</button>?</p>}
         <h3 id="title-results-heading">{mediaScope==="games" ? "Games" : mediaScope==="movie" ? "Films" : mediaScope==="series" ? "TV series" : showGames ? "Films, TV series & games" : "Films & TV series"}</h3>
         {mediaScope!=="games"&&<p className="fine-print">Films and TV series are limited to subscription or free listings on your selected services. Availability is checked again when you open a title.</p>}
-        {(checking || busy) && <p className="refresh-status" role="status"><LoaderCircle size={16} className="spin" /> Checking streaming availability… Matches appear as they are checked.</p>}
-        {showGames && gameBusy && <p className="refresh-status" role="status"><LoaderCircle size={16} className="spin" /> Searching the games catalogue…</p>}
+        {hasMatches && (checking || busy) && <p className="refresh-status" role="status"><LoaderCircle size={16} className="spin" /> Checking streaming availability… Matches appear as they are checked.</p>}
+        {hasMatches && showGames && gameBusy && <p className="refresh-status" role="status"><LoaderCircle size={16} className="spin" /> Searching the games catalogue…</p>}
         {hasMatches ? (
           <div className="poster-grid">
             {availableTitles.map((t) => (
@@ -75,11 +74,12 @@ export default function SearchResults({
               />
             ))}
           </div>
+        ) : busy || checking || gameBusy ? (
+          <Skeletons count={6} label={busy || checking ? "Checking streaming availability…" : "Searching the games catalogue…"} />
         ) : (
           <div className="quiet-empty">
             <p>
-              {checking || gameBusy ? "Checking for matching titles…" :
-              emptyReason==="seed" ? "We couldn’t match that title. Check the spelling or add its release year in brackets." :
+              {emptyReason==="seed" ? "We couldn’t match that title. Check the spelling or add its release year in brackets." :
               emptyReason==="similar" ? "There are no similar titles listed for this one yet." :
               emptyReason==="runtime" ? "Try a longer viewing time." : mediaScope==="games" ? "No matching games found. Try another game name." : catalogueMatches>0 || emptyReason==="services" ? "Matching titles have no confirmed subscription or free listing for your selected services and filters. Try adjusting the filters or services." : showGames
                   ? "No matching films or series on your services, or games in the catalogue. Try another spelling or a shorter title."
@@ -87,7 +87,7 @@ export default function SearchResults({
                     ? "No matching film or series titles. Select a person below to explore their work."
                     : "No matching film or series title found in this search. Try another spelling or a shorter title."}
             </p>
-            {!checking && !gameBusy && mediaScope!=="games" && (catalogueMatches>0||emptyReason==="services"||!actions.selected.length) && <button className="button secondary" onClick={onServices}>
+            {mediaScope!=="games" && (catalogueMatches>0||emptyReason==="services"||!actions.selected.length) && <button className="button secondary" onClick={onServices}>
               {actions.selected.length ? "Edit my services" : "Choose my services"}
             </button>}
           </div>

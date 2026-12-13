@@ -780,23 +780,56 @@ a svg {
   line-height: 1.8;
   font-size: 13px;
 }
+/* Match the three caption lines and full poster frame used by a loaded card. */
 .skeleton-card > div {
   aspect-ratio: 2/3;
-  border-radius: 9px;
-  background: linear-gradient(100deg, var(--surface-raised), var(--surface-hover), var(--surface-raised));
-  background-size: 200%;
-  animation: shimmer 1.4s infinite;
+  border-radius: 11px;
 }
+.loading-shape,
 .skeleton-card > span {
   display: block;
-  width: 75%;
-  height: 10px;
-  background: var(--surface-raised);
-  margin-top: 14px;
-  border-radius: 3px;
+  background: color-mix(in srgb, var(--border) 52%, var(--surface));
+}
+.loading-shape {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton-card > span {
+  width: 29%;
+  height: 8px;
+  border-radius: 4px;
+  margin-top: 12px;
+}
+.skeleton-card > span:nth-child(3) {
+  width: 82%;
+  height: 13px;
+  margin-top: 9px;
 }
 .skeleton-card > span:last-child {
-  width: 45%;
+  width: 35%;
+  height: 10px;
+  margin-top: 10px;
+}
+.daylight-shell .scene-pick.pick-loading {
+  background: var(--surface-raised);
+}
+.daylight-shell .scene-pick.pick-loading:before {
+  background: none;
+}
+.pick-loading div span {
+  display: block;
+  height: 11px;
+  width: min(31%, 128px);
+  background: var(--border);
+  border-radius: 6px;
+}
+.pick-loading div span:nth-child(2) {
+  width: min(64%, 325px);
+  height: 28px;
+  margin-block: 16px;
+}
+.pick-loading div span:last-child {
+  width: min(48%, 220px);
 }
 .error-notice {
   background: var(--warning-bg);
@@ -4604,7 +4637,40 @@ html[data-theme="daylight"] .scene-brand-mark::before { opacity:.30; }
 }
 
 /* Content-first browse controls and mobile bar spacing. Safe area stays separate. */
-.catalogue-filter-drawer { margin-bottom:16px; }
+/* Let a rapid second tap reverse the transition from its current position. */
+.catalogue-filter-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  min-width: 0;
+  visibility: hidden;
+  opacity: 0;
+}
+.catalogue-filter-drawer > div {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.catalogue-filter-drawer[data-open="true"] {
+  grid-template-rows: 1fr;
+  margin-bottom: 16px;
+  visibility: visible;
+  opacity: 1;
+}
+.catalogue-filter-drawer[data-open="true"] > div {
+  overflow: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catalogue-filter-drawer {
+    transition: grid-template-rows 210ms ease, margin-bottom 210ms ease, opacity 160ms ease, visibility 0s 210ms;
+  }
+  .catalogue-filter-drawer[data-open="true"] {
+    transition-delay: 0s;
+  }
+  .catalogue-filter-drawer[data-open="true"] > div {
+    animation: scene-unclip 210ms step-end;
+  }
+  @keyframes scene-unclip { from { overflow: hidden; } }
+}
 @media (max-width:650px) {
   .mobile-nav { min-height:69px; padding-bottom:var(--scene-safe-bottom, env(safe-area-inset-bottom)); }
   .mobile-nav button { min-height:68px; padding:6px 1px 4px; gap:3px; }
@@ -4769,21 +4835,52 @@ html:not([data-theme="pearl"]):not([data-theme="daylight"]) .scene-brand-mark .s
   .screening-home .discovery-toolbar .active-dot { position: absolute; top: 8px; right: 8px; }
 }
 
-.catalogue-filter-drawer[hidden] { display: none; }
 
-/* Motion preview: short responses, readable content and native reduced-motion fallback. */
-@media(prefers-reduced-motion: no-preference) {
+/* Keep interactions immediate. The dialog content is unmounted on close. */
+@media (prefers-reduced-motion: no-preference) {
   .screening-login::before { animation: scene-art-arrive 1000ms ease-out both; }
-  .modal { transition: opacity 420ms ease, transform 420ms ease, display 420ms allow-discrete, overlay 420ms allow-discrete; opacity: 0; transform: translateY(26px); }
-  .modal[open] { opacity: 1; transform: translateY(0); }
-  .modal::backdrop { transition: opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete; opacity: 0; }
-  .modal[open]::backdrop { opacity: 1; }
-  @starting-style {
-    .modal[open] { opacity: 0; transform: translateY(26px); }
-    .modal[open]::backdrop { opacity: 0; }
+  .modal[open] { animation: scene-open 250ms cubic-bezier(.16,1,.3,1); }
+  .modal[open]::backdrop { animation: scene-art-arrive 180ms ease-out; }
+  .scene-app :is(.scene-panel, .search-intro, .cinema-home, .film-story > div:not([hidden]), .title-extras, .evening-body) {
+    animation: scene-arrive 220ms cubic-bezier(.22,.72,.26,1);
   }
-  .save-button, .feedback-actions button, .detail-actions button { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-  .save-button:active, .feedback-actions button:active { transform: scale(.96); }
+  .poster-open img[data-ready],
+  .title-landscape[data-ready],
+  .scene-pick > img,
+  .title-hero .hero-print img[data-ready] {
+    animation: scene-art-arrive 260ms ease-out;
+  }
+  .loading-shape::after, .film-services[data-checking]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 15%, color-mix(in srgb, var(--surface) 64%, transparent), transparent 85%);
+    animation: scene-sheen 1.6s ease-in-out 3 both;
+  }
+  .film-services[data-checking]::after {
+    top: auto;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .save-button, .feedback-actions button, .detail-actions button, .film-actions button, .film-actions a,
+  .scene-segments button, .scene-app nav button, .scene-app .cinema-rail button {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .title-modal .modal-toolbar, .title-modal .close-dialog {
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .title-modal[data-scrolled] .film-bar-name { animation: scene-arrive 180ms ease-out; }
+}
+@keyframes scene-open {
+  from { opacity: .4; transform: translateY(13px) scale(.988); }
+}
+@keyframes scene-arrive {
+  from { opacity: .45; transform: translateY(5px); }
+}
+@keyframes scene-sheen {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 @keyframes scene-art-arrive { from { opacity: .15; } to { opacity: 1; } }
 
