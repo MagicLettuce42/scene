@@ -29,8 +29,9 @@ export type Game = {
   edition?: string;
   sourceUrl: string;
   image: string;
-  imageFit?: "contain";
-  imageLayout?: "wide" | "square" | "portrait";
+  imageLayout?: "wide" | "square" | "portrait" | "logo";
+  /** Crop anchor for artwork with an off-centre title or subject. */
+  imagePosition?: string;
   checked: string;
 };
 export const isGamePlatform = (value: unknown): value is GamePlatform =>

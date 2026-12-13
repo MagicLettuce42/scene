@@ -216,6 +216,23 @@ async function browserTest() {
     for (const width of [320, 390, 1280, 390]) {
       await p.setViewportSize({ width, height: 844 });
       await noOverflow(p);
+      if (name === "cosy") {
+        for (const title of ["ASTRO BOT", "Microsoft Flight Simulator 2024"]) {
+          const card = p.locator(".game-picks .game-search-card").filter({ hasText: title });
+          const image = card.locator(".poster-wrap img");
+          await image.scrollIntoViewIfNeeded();
+          await image.evaluate((img) => img.decode());
+          const fit = await image.evaluate((img) => {
+            const frame = img.closest(".poster-wrap").getBoundingClientRect();
+            const bounds = img.getBoundingClientRect();
+            return getComputedStyle(img).objectFit === "cover" &&
+              ["top", "bottom", "left", "right"].every((edge) => Math.abs(bounds[edge] - frame[edge]) < 1);
+          });
+          assert.ok(fit, `${title} should fill its card at ${width}px`);
+          assert.equal(await card.locator(".pick-meta .save-button").count(), 1);
+        }
+        await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      }
       assert.equal(
         await p.locator("dialog[open]").evaluateAll((dd) => dd.some((d) => d.scrollWidth > d.clientWidth + 1)),
         false,

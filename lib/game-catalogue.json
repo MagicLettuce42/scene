@@ -11,7 +11,6 @@
     "sourceUrl": "https://www.playstation.com/en-gb/games/marvels-wolverine/",
     "image": "/games/wolverine.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -27,7 +26,8 @@
     "sourceUrl": "https://www.xbox.com/en-gb/games/forza-horizon-6",
     "image": "/games/forza-horizon-6.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "70% 50%"
   },
   {
     "id": "mario-kart-world",
@@ -58,7 +58,8 @@
     "sourceUrl": "https://www.ea.com/en/games/split-fiction/split-fiction",
     "image": "/games/split-fiction-cover.jpg",
     "checked": "2026-10-18",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "center top"
   },
   {
     "id": "hades-ii",
@@ -104,7 +105,6 @@
     "sourceUrl": "https://www.playstation.com/en-gb/games/astro-bot/",
     "image": "/games/astro-bot.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -121,7 +121,8 @@
     "sourceUrl": "https://baldursgate3.game/",
     "image": "/games/baldurs-gate-3-cover.jpg",
     "checked": "2026-10-18",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "50% 14%"
   },
   {
     "id": "stardew-valley",
@@ -135,9 +136,8 @@
     "released": true,
     "sourceUrl": "https://www.stardewvalley.net/",
     "image": "/games/stardew-valley.webp",
-    "imageFit": "contain",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "logo"
   },
   {
     "id": "ghost-of-yotei",
@@ -151,7 +151,6 @@
     "released": true,
     "image": "/games/ghost-of-yotei.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -167,7 +166,6 @@
     "released": true,
     "image": "/games/god-of-war-ragnarok.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -183,7 +181,6 @@
     "released": true,
     "image": "/games/spider-man-2.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -199,7 +196,6 @@
     "released": true,
     "image": "/games/ghost-of-tsushima.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -215,7 +211,6 @@
     "released": true,
     "image": "/games/horizon-forbidden-west.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -231,8 +226,8 @@
     "released": true,
     "image": "/games/returnal.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "50% 30%"
   },
   {
     "id": "ratchet-clank-rift-apart",
@@ -247,7 +242,6 @@
     "released": true,
     "image": "/games/ratchet-clank-rift-apart.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -263,8 +257,8 @@
     "released": true,
     "image": "/games/the-last-of-us-part-i.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "50% 26%"
   },
   {
     "id": "death-stranding-2",
@@ -279,7 +273,6 @@
     "released": true,
     "image": "/games/death-stranding-2.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -294,7 +287,6 @@
     "released": true,
     "image": "/games/demons-souls.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -398,7 +390,6 @@
     "released": true,
     "image": "/games/street-fighter-6.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -431,7 +422,6 @@
     "released": true,
     "image": "/games/monster-hunter-wilds.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -450,7 +440,8 @@
     "released": true,
     "image": "/games/it-takes-two.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "left center"
   },
   {
     "id": "jedi-survivor",
@@ -481,7 +472,8 @@
     "released": true,
     "image": "/games/zelda-tears-kingdom.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "25% 50%"
   },
   {
     "id": "zelda-breath-wild",
@@ -525,7 +517,8 @@
     "released": true,
     "image": "/games/super-mario-wonder.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "20% 50%"
   },
   {
     "id": "animal-crossing",
@@ -540,7 +533,8 @@
     "released": true,
     "image": "/games/animal-crossing.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "90% 50%"
   },
   {
     "id": "kirby-forgotten-land",
@@ -555,7 +549,8 @@
     "released": true,
     "image": "/games/kirby-forgotten-land.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "22% 50%"
   },
   {
     "id": "pikmin-4",
@@ -600,7 +595,6 @@
     "released": true,
     "image": "/games/indiana-jones.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -616,8 +610,8 @@
     "released": true,
     "image": "/games/age-of-empires-iv.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "center top"
   },
   {
     "id": "flight-simulator-2024",
@@ -633,7 +627,8 @@
     "released": true,
     "image": "/games/flight-simulator-2024.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "35% 50%"
   },
   {
     "id": "halo-infinite",
@@ -648,7 +643,6 @@
     "released": true,
     "image": "/games/halo-infinite.webp",
     "checked": "2026-10-18",
-    "imageFit": "contain",
     "imageLayout": "square"
   },
   {
@@ -760,7 +754,8 @@
     "image": "/games/resident-evil-2.jpg",
     "checked": "2026-11-04",
     "edition": "2019 remake",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "50% 43%"
   },
   {
     "id": "resident-evil-3",
@@ -881,7 +876,8 @@
     "sourceUrl": "https://store.steampowered.com/app/418370/",
     "image": "/games/resident-evil-7.jpg",
     "checked": "2026-11-04",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "50% 70%"
   },
   {
     "id": "resident-evil-village",
@@ -902,7 +898,8 @@
     "sourceUrl": "https://store.steampowered.com/app/1196590/",
     "image": "/games/resident-evil-village.jpg",
     "checked": "2026-11-04",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "50% 8%"
   },
   {
     "id": "resident-evil-requiem",
@@ -924,7 +921,6 @@
     "image": "/games/resident-evil-requiem.png",
     "checked": "2026-11-04",
     "date": "2026-02-27",
-    "imageFit": "contain",
     "imageLayout": "wide"
   },
   {

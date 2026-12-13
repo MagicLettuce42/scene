@@ -472,9 +472,28 @@
   display: block;
   position: absolute;
   inset: 0;
-  object-fit: contain !important;
   width: 100%;
   height: 100%;
+}
+.cover-grid .scene-thumbnail img:not([data-game-art]),
+.profile-art .scene-thumbnail img {
+  object-fit: contain !important;
+}
+/* Match game thumbnails to their source shape. Curated picks keep a common 5:4 frame. */
+.daylight-shell.scene-app :is(.scene-thumbnail, .cinema-thumb):has(> img[data-game-art="square"]) {
+  aspect-ratio: 1;
+}
+.daylight-shell.scene-app :is(.scene-thumbnail, .cinema-thumb):has(> img:is([data-game-art="wide"], [data-game-art="logo"])) {
+  aspect-ratio: 16/9;
+}
+.scene-app :is(.game-poster-open, .scene-thumbnail, .cinema-thumb) > img[data-game-art] {
+  object-fit: cover;
+}
+/* Transparent wordmarks have no surrounding illustration to crop. */
+.scene-app :is(.game-poster-open, .scene-thumbnail, .cinema-thumb) > img[data-game-art="logo"] {
+  object-fit: contain;
+  padding: 6%;
+  background: linear-gradient(#11356b, #398ac1 63%, #8dd5ef 84%, #458052 85%, #204735);
 }
 .cover-grid .scene-thumbnail:has(img[data-landscape]),
 .profile-art .scene-thumbnail:has(img[data-landscape]) {
