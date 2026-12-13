@@ -5,8 +5,23 @@ import { gamePlatformLabels, gameReleaseLabel, gameStatuses, type Game } from ".
 import { londonDate } from "../../lib/episode-calendar";
 import type { GameActions } from "./gaming";
 
-export default function GameSearchCard({ game, collection, onStatus }: GameActions & { game: Game }) {
+export default function GameSearchCard({
+  game,
+  collection,
+  onStatus,
+  inPicks = false,
+}: GameActions & { game: Game; inPicks?: boolean }) {
   const status = collection[game.id];
+  const bookmark = (
+    <button
+      className={`save-button ${status ? "saved" : ""}`}
+      onClick={() => onStatus(game.id, status ? null : "later")}
+      aria-label={status ? `Remove ${game.name} from My games` : `Add ${game.name} to Play later`}
+      aria-pressed={Boolean(status)}
+    >
+      <Bookmark size={18} fill={status ? "currentColor" : "none"} />
+    </button>
+  );
   return (
     <article className="title-card game-search-card">
       <div className={`poster-wrap game-art-${game.imageLayout || "portrait"}`}>
@@ -22,16 +37,16 @@ export default function GameSearchCard({ game, collection, onStatus }: GameActio
             {game.source === "igdb" ? "Game details" : "Official page"} <ArrowUpRight size={18} />
           </span>
         </a>
-        <button
-          className={`save-button ${status ? "saved" : ""}`}
-          onClick={() => onStatus(game.id, status ? null : "later")}
-          aria-label={status ? `Remove ${game.name} from My games` : `Add ${game.name} to Play later`}
-          aria-pressed={Boolean(status)}
-        >
-          <Bookmark size={18} fill={status ? "currentColor" : "none"} />
-        </button>
+        {!inPicks && bookmark}
       </div>
-      <span className="type-tag">GAME</span>
+      {inPicks ? (
+        <div className="pick-meta">
+          <span className="type-tag">GAME</span>
+          {bookmark}
+        </div>
+      ) : (
+        <span className="type-tag">GAME</span>
+      )}
       <a className="title-name" href={game.sourceUrl} target="_blank" rel="noopener noreferrer">
         {game.name}
       </a>

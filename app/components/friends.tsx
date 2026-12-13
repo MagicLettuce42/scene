@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import { ChevronRight, Check, UserPlus, UsersRound } from "lucide-react";
 import { sceneFetch } from "../../lib/auth/client";
+import PickTogether from "./pick-together";
+import type { HubProps } from "./scene-items";
 import type { Title } from "../../lib/catalogue";
 
 type Friend = {
@@ -13,8 +15,8 @@ type Friend = {
   receiving: boolean;
   common: string[];
 };
-type Pick = { id: string; friendId: string; name: string; key: string; mine: boolean };
-type Data = { friends: Friend[]; picks: Pick[]; invite: string | null };
+type FriendPick = { id: string; friendId: string; name: string; key: string; mine: boolean };
+type Data = { friends: Friend[]; picks: FriendPick[]; invite: string | null };
 const keyOf = (t: Title) => t.kind + ":" + t.tmdbId;
 async function request(action: string, args: Record<string, unknown>, signal?: AbortSignal) {
   const res = await sceneFetch(
@@ -31,7 +33,8 @@ async function request(action: string, args: Record<string, unknown>, signal?: A
   if (!res.ok) throw Error(next.error || "Friends couldn’t load.");
   return next;
 }
-export default function Friends({ saved, open }: { saved: Title[]; open: (t: Title) => void }) {
+export default function Friends({ library, open }: { library: Pick<HubProps["library"], "saved" | "feedback" | "region" | "selected" | "plans" | "addPlans">; open: (t: Title) => void }) {
+  const {saved, feedback, region, selected} = library;
   const [data, setData] = useState<Data>(),
     [pending, setPending] = useState(true),
     [message, setMessage] = useState(""),
@@ -65,7 +68,7 @@ export default function Friends({ saved, open }: { saved: Title[]; open: (t: Tit
       });
     return () => ac.abort();
   }, []);
-  function view(p: Pick) {
+  function view(p: FriendPick) {
     const [type, id] = p.key.split(":");
     open(
       options.find((t) => keyOf(t) === p.key) || {
@@ -120,6 +123,7 @@ export default function Friends({ saved, open }: { saved: Title[]; open: (t: Tit
                     )}
                   </button>
                 </header>
+                {f.sharing && f.sharedByThem && <PickTogether library={library} name={f.name} {...{common, open, selected, region, feedback}}/>}
                 {f.following ? (
                   <>
                     <h4>From {f.name}</h4>
@@ -149,13 +153,13 @@ export default function Friends({ saved, open }: { saved: Title[]; open: (t: Tit
                   <p>Waiting for {f.name} to agree.</p>
                 ) : (
                   <>
-                    <h4>{common.length} in common</h4>
+                    <details><summary>{common.length} in common</summary>
                     {common.map((t) => (
                       <button className="scene-row-link" key={t.id} onClick={() => open(t)}>
                         {t.name}
                         <ChevronRight size={18} />
                       </button>
-                    ))}
+                    ))}</details>
                   </>
                 )}
                 {f.receiving && choices.length > 0 && (
@@ -180,6 +184,7 @@ export default function Friends({ saved, open }: { saved: Title[]; open: (t: Tit
                     <button className="scene-primary">Send recommendation</button>
                   </form>
                 )}
+                <details><summary>Manage connection</summary>
                 {sent.map((p) => (
                   <button
                     key={p.id}
@@ -204,6 +209,7 @@ export default function Friends({ saved, open }: { saved: Title[]; open: (t: Tit
                     Remove friend
                   </button>
                 )}
+                </details>
               </article>
             );
           })}

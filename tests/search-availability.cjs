@@ -27,11 +27,12 @@ const confirmed = { ...title, id: 'confirmed', offers: [{ key: 'bbc', name: 'BBC
 const elsewhere = { ...title, id: 'elsewhere', offers: [{ key: 'netflix', name: 'Netflix', type: 'sub', url: 'https://www.netflix.com' }] };
 const paid = { ...confirmed, id: 'paid', offers: [{ ...confirmed.offers[0], type: 'rent' }] };
 const context = { filterTitles, visibleSuggestions, matchesExtra, base: [title, confirmed, elsewhere, paid],
-  view: 'discover', submitted: 'Blue Planet', kind: 'all', genre: 'all', offer: 'all',
+  view: 'discover', guide: null, submitted: 'Blue Planet', kind: 'all', genre: 'all', offer: 'all',
   activeServices: ['bbc'], activeProvider: 'mine', feedback: [], hideWatched: true,
   extra: noExtraFilters(), browsing: false, sort: 'relevance', availability: 'all', watchlistTab: 'saved' };
 const filter = (changes = {}) => vm.runInNewContext(`(${callback})()`, { ...context, ...changes });
 assert.deepEqual(Array.from(filter(), t => t.id), ['confirmed']);
+assert.deepEqual(Array.from(filter({ guide: {}, activeServices: ['bbc'] }), t => t.id), ['confirmed']);
 assert.equal(filter({ activeServices: [] }).length, 0);
 assert.equal(filter({ offer: 'sub' }).length, 0);
 assert.deepEqual(Array.from(filter({ activeServices: ['netflix'] }), t => t.id), ['elsewhere']);

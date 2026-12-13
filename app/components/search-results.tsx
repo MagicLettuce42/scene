@@ -78,7 +78,10 @@ export default function SearchResults({
         ) : (
           <div className="quiet-empty">
             <p>
-              {checking || gameBusy ? "Checking for matching titles…" : mediaScope==="games" ? "No matching games found. Try another game name." : catalogueMatches>0 || emptyReason==="services" ? "Matching titles have no confirmed subscription or free listing for your selected services and filters. Try adjusting the filters or services." : showGames
+              {checking || gameBusy ? "Checking for matching titles…" :
+              emptyReason==="seed" ? "We couldn’t match that title. Check the spelling or add its release year in brackets." :
+              emptyReason==="similar" ? "There are no similar titles listed for this one yet." :
+              emptyReason==="runtime" ? "Try a longer viewing time." : mediaScope==="games" ? "No matching games found. Try another game name." : catalogueMatches>0 || emptyReason==="services" ? "Matching titles have no confirmed subscription or free listing for your selected services and filters. Try adjusting the filters or services." : showGames
                   ? "No matching films or series on your services, or games in the catalogue. Try another spelling or a shorter title."
                   : people.length
                     ? "No matching film or series titles. Select a person below to explore their work."
@@ -107,7 +110,7 @@ export default function SearchResults({
             {moreBusy ? "Loading more titles…" : moreError ? "Retry loading more titles" : "Load more films & TV series"}
           </button><p className="fine-print">Your services and title filters apply to every page. Other services and unconfirmed listings are hidden.</p>
         </div>}
-        {actions.selected.includes("bbc") && <ProviderSearch query={query} />}
+        {!interpretation && actions.selected.includes("bbc") && <ProviderSearch query={query} />}
       </section>
       {people.length > 0 && (
         <section aria-labelledby="people-results-heading">

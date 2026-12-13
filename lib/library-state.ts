@@ -1,4 +1,5 @@
 import {activityChanges,readHistory,validStamp,type Moment} from "./activity-history";
+import { cleanCost, readCosts, type ServiceCost, type ServiceCosts } from "./subscriptions";
 import { isRegion, resolveRegion, type Region } from "./region";
 import {cleanManga,cleanMangaCollection,validMangaFields,type Manga,type MangaProgress,type MangaCollection} from "./manga-state";
 import { collectionId, collectionName, readCollections, type PersonalCollection } from "./collections";
@@ -62,11 +63,13 @@ export type LibraryDocument = {
     home?: Partial<HomePreferences>;
     historyOff?: boolean;
     plans?: Record<string, string>;
+    serviceCosts?: Partial<Record<Region,ServiceCosts>>;
   };
 };
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
   | { type:"history"; action:"pause"|"resume"|"clear" }
+  | { type: "service-cost"; region: Region; key: string; value: ServiceCost | null }
   | { type: "plan"; key: string; date: string | null }
   | { type: "region"; value: Region }
   | {type:"manga-progress";manga:Manga;fields:Partial<MangaProgress>|null}
@@ -225,6 +228,15 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       else doc.preferences.historyOff=op.action==="pause";
       continue;
     }
+    if (op.type === "service-cost") {
+      const costs = { ...doc.preferences.serviceCosts };
+      const regional = readCosts(op.region, costs[op.region]);
+      if (op.value === null) delete regional[op.key];
+      else regional[op.key] = op.value;
+      costs[op.region] = regional;
+      doc.preferences.serviceCosts = costs;
+      continue;
+    }
     if (op.type === "plan") {
       const plans = { ...doc.preferences.plans };
       if (op.date === null) delete plans[op.key];
@@ -320,6 +332,7 @@ export function projectLibrary(doc: LibraryDocument) {
     home: resolveHome(doc.preferences?.home),
     history:readHistory(doc.history), historyOff:doc.preferences?.historyOff===true,
     plans: doc.preferences?.plans || {},
+    serviceCosts: readCosts(region, doc.preferences?.serviceCosts?.[region]),
     reviews: entries
       .filter((e) => e.rating || e.note)
       .map((e) => ({ title: e.title, rating: e.rating || null, note: e.note || "" })),
@@ -527,6 +540,13 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
     if(op?.type==="history"){
       if(!["pause","resume","clear"].includes(op.action))return null;
       operations.push({type:"history",action:op.action});continue;
+    }
+    if (op?.type === "service-cost") {
+      if (!isRegion(op.region) || !servicesForRegion(op.region).some(service => service.key === op.key)) return null;
+      const value = cleanCost(op.value);
+      if (op.value !== null && !value) return null;
+      operations.push({ type: "service-cost", region: op.region, key: op.key, value });
+      continue;
     }
     if (op?.type === "plan") {
       if (typeof op.key !== "string" || !/^(screen|game|manga):[a-zA-Z0-9._:-]{1,160}$/.test(op.key)) return null;

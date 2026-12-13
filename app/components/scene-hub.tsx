@@ -4,6 +4,7 @@ import { type SceneUpdate } from "../../lib/updates";
 import Wrapped from "./wrapped";
 import { recentFirst } from "../../lib/daily";
 import Friends from "./friends";
+import DoubleBill from "./double-bill";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   ChartNoAxesColumn,
@@ -462,6 +463,7 @@ export default function SceneHub(props: Props) {
               </button>
             ))}
           </div>
+          {group === "Saved" && <DoubleBill library={library} today={today} open={actions.onOpen} notice={notice} />}
           {group === "Collections" ? (
             <LibraryCollections {...{ items, library, show, search }} />
           ) : group === "In progress" && selected.length > 0 ? (
@@ -512,7 +514,7 @@ export default function SceneHub(props: Props) {
       {sheet === "friends" && (
         <Sheet title="Friends" close={close}>
           <Friends
-            saved={library.saved}
+            library={library}
             open={(title) => {
               close();
               actions.onOpen(title);
@@ -699,7 +701,7 @@ export default function SceneHub(props: Props) {
         <Sheet title="Plan episodes" close={close}>
           <EpisodePlanner item={entry} today={today} date={date} plans={library.plans}
             save={dates => {
-              if (!library.planEpisodes(dates)) return false;
+              if (!library.addPlans(dates)) return false;
               close();
               notice(dates.length + (dates.length === 1 ? " episode" : " episodes") + " added to calendar");
               return true;

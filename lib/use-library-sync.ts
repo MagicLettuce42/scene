@@ -1,3 +1,4 @@
+import type { ServiceCost } from "./subscriptions";
 import type { Region } from "./region";
 import type {Manga,MangaProgress} from "./manga-state";
 "use client";
@@ -281,9 +282,11 @@ export function useLibrarySync(account: Account) {
     setSpoilerFree: (value: boolean) => enqueue([{ type: "spoiler-free", value }]),
     setSharePerformance: (value: boolean) => enqueue([{ type: "share-performance", value }]),
     controlHistory:(action:"clear"|"pause"|"resume")=>enqueue([{type:"history",action}]),
-    planEpisodes: (dates: { key: string; date: string }[]) => {
+    setServiceCost: (region: Region, key: string, value: ServiceCost | null) =>
+      enqueue([{ type: "service-cost", region, key, value }]),
+    addPlans: (dates: { key: string; date: string }[]) => {
       const existing = visible(envelope.current).preferences?.plans;
-      if (!dates.length || dates.length > 100 || dates.some(d => existing?.[d.key])) return false;
+      if (!dates.length || dates.length > 100 || new Set(dates.map(d=>d.key)).size !== dates.length || dates.some(d => existing?.[d.key])) return false;
       return enqueue(dates.map(d => ({ type: "plan", ...d })),
         dates.map(d => ({ type: "plan", key: d.key, date: null })));
     },

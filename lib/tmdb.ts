@@ -1,3 +1,4 @@
+import type { DiscoveryQuery } from "./discovery-queries";
 import { catalogueRegion } from "./region-server";
 import { correctedOffers } from "./availability-corrections";
 import { personSummary, creditCandidates, type PersonRole, type Filmography } from "./people";
@@ -210,6 +211,30 @@ const searchGenreNames: Record<number, string> = {
 export type SearchOptions = { preview?: boolean; signal?: AbortSignal; onTitle?: (title: Title, index: number) => void };
 export async function searchTMDB(q: string, page = 1, options: SearchOptions = {}) {
   const data = await tmdb("search/multi", { query: q, include_adult: "false", page: String(page) });
+  return checkedSearchRows(data, page, options);
+}
+
+export async function relatedTMDB(
+  query: Extract<DiscoveryQuery, {type: "screen"}>, page: number, options: SearchOptions,
+) {
+  const data = await tmdb("search/multi", {query: query.seed, include_adult: "false", page: "1"});
+  const key = (name:string) => name.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+  const target = key(query.seed);
+  const seed = target && (data.results || []).find((row:any) =>
+    !row.adult && ["tv","movie"].includes(row.media_type) && Number.isSafeInteger(row.id) && row.id>0 &&
+    (query.kind === "any" || query.kind === row.media_type) &&
+    (!query.year || Number((row.release_date || row.first_air_date || "").slice(0,4)) === query.year) &&
+    [row.title,row.name,row.original_title,row.original_name].some(name=>typeof name==="string"&&key(name)===target));
+  if (!seed) return null;
+  if (options.signal?.aborted) throw new DOMException("Search cancelled","AbortError");
+  const recommendations = await tmdb(seed.media_type+"/"+seed.id+"/recommendations",{page:String(page)});
+  const results = (recommendations.results || []).filter((r:any)=>r.id!==seed.id)
+    .map((r:any)=>({...r,media_type:seed.media_type}));
+  return checkedSearchRows({results,total_pages:recommendations.total_pages},page,options);
+}
+
+// Both discovery and literal searches share the same bounded availability checks.
+async function checkedSearchRows(data: any, page: number, options: SearchOptions) {
   const rows = (data.results || [])
     .filter((x: any) => ["movie", "tv"].includes(x.media_type) && !x.adult && Number.isSafeInteger(x.id) && x.id > 0)
     .slice(0, 20);

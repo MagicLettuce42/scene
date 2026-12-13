@@ -7,6 +7,8 @@ import "./title-card.css";
 import "./account-settings.css";
 import "./discovery-library.css";
 import "./guides-and-plans.css";
+import "./search-and-services.css";
+import "./watch-night.css";
 import AppInstallProvider from "./components/app-install-provider";
 import BrowserTheme from "./components/browser-theme";
 import AppUpdateProvider from "./components/app-updates";
