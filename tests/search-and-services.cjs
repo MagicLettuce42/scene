@@ -205,6 +205,30 @@ async function browserTest() {
     p = f.page;
   const b = (name) => p.getByRole("button", { name, exact: true });
   const nav = (name) => p.locator("nav:visible").getByRole("button", { name, exact: true }).first().click();
+  const checkFilterButton = async (count) => {
+    const toggle = p.locator(".search-intro").getByRole("button", { name: "Filters", exact: true });
+    for (const width of [320, 393, 768, 1280, 390]) {
+      await p.setViewportSize({ width, height: 844 });
+      const metrics = await toggle.evaluate(button => {
+        const box = button.getBoundingClientRect();
+        const icon = button.querySelector("svg").getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents([...button.childNodes].find(node => node.textContent.trim() === "Filters"));
+        const label = text.getBoundingClientRect();
+        const badge = button.querySelector("b");
+        const parts = [icon, label, ...(badge ? [badge.getBoundingClientRect()] : [])];
+        return {
+          count: badge?.textContent ?? "",
+          fits: box.height >= 44 && box.right <= innerWidth && box.left >= 0 &&
+            parts.every((part, i) => part.width > 0 && part.left >= box.left && part.right <= box.right &&
+              Math.abs(part.top + part.height / 2 - box.top - box.height / 2) < 3 &&
+              (!i || part.left > parts[i - 1].right)),
+        };
+      });
+      assert.equal(metrics.count, count);
+      assert.ok(metrics.fits, `Search filter icon, label and count should fit on one row at ${width}px`);
+    }
+  };
   const errors = [],
     writes = [],
     queries = [];
@@ -291,6 +315,12 @@ async function browserTest() {
     await p.locator(".mobile-nav button").first().waitFor();
     if (await b("Essential only").isVisible()) await b("Essential only").click();
     await nav("Search");
+    await checkFilterButton("");
+    await b("Filters").click();
+    await p.getByRole("combobox", { name: "From year", exact: true }).selectOption("2020");
+    await b("Apply extra filters").click();
+    await checkFilterButton("1");
+    await b("Clear all").click();
     await p.locator(".search-ideas summary").click();
     await widths("ideas");
     await b("A cosy game for a Sunday afternoon").click();

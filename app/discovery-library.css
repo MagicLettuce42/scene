@@ -7,22 +7,6 @@
 .scene-app .search-intro .search-form input { font-size: 16px; letter-spacing: -.025em; }
 .scene-app .search-intro .search-form > button:disabled { display: none; }
 .scene-app .search-intro .catalogue-actions { display: flex; flex: none; margin: 0; }
-.scene-app .search-intro .filter-button {
-  display: grid;
-  place-content: center;
-  position: relative;
-  border: 1px solid var(--border-strong);
-  color: var(--accent);
-  background: var(--surface);
-  padding: 0;
-  width: 55px;
-  height: 100%;
-  border-radius: 14px;
-}
-.scene-app .search-intro .filter-button.active { background: var(--accent-soft); }
-.search-intro .filter-button svg { width: 21px; height: 21px; }
-.search-intro .filter-button .discovery-action-label { display: none; }
-.search-intro .filter-button .active-dot { position: absolute; top: 7px; right: 7px; }
 .search-explore .scene-browse { display: none; }
 .search-explore .scene-heading, .library-columns .scene-heading, .calendar-ideas .scene-heading {
   margin: 18px 0 8px;
@@ -107,7 +91,6 @@
 }
 @media (max-width: 800px) {
   .scene-app .search-intro .scene-heading { margin-bottom: 9px; }
-  .scene-app .search-intro .filter-button { width: 48px; }
   .scene-app .search-intro .search-form { gap: 0; }
   .search-explore .scene-browse { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 12px; }
   .search-explore .scene-browse button {
