@@ -31,6 +31,13 @@ export const themes = [
     background: "#171813",
     accent: "#f3dc52",
   },
+  {
+    id: "electric-yellow",
+    name: "Electric Yellow",
+    description: "Ink black & neon yellow",
+    background: "#090e12",
+    accent: "#e3ff00",
+  },
 ] as const;
 export type ThemeId = (typeof themes)[number]["id"];
 export const defaultTheme: ThemeId = "daylight";

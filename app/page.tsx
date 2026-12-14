@@ -1336,7 +1336,25 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     <div data-title-style={library.home.titleStyle} className={`daylight-shell scene-app ${homePage?"scene-home-page":""}`}>
       <SceneMotion />
       <QualityMonitor userId={account.id} enabled={library.sharePerformance && library.loaded && privacyConsent.performance} />
-      <SceneNavigation surface={surface} onSurface={openSurface} unreadCount={updates.unread} onUpdates={()=>setDialog("updates")} view={view} submitted={Boolean(submitted)} gamingEnabled={library.gamingEnabled} ready={ready} savedCount={saved.length} photo={library.avatar} name={account.name} onNavigate={browseView} onAccount={()=>setDialog("account")}/>
+      <SceneNavigation
+        surface={surface}
+        onSurface={openSurface}
+        unreadCount={updates.unread}
+        onUpdates={() => setDialog("updates")}
+        view={view}
+        submitted={Boolean(submitted)}
+        gamingEnabled={library.gamingEnabled}
+        ready={ready}
+        savedCount={saved.length}
+        identity={{ name: account.name, role: account.role, photo: library.avatar }}
+        syncStatus={<SyncStatus {...library} compact />}
+        onNavigate={browseView}
+        onAccount={() => setDialog("account")}
+        onProfile={() => {
+          setAccountSection("settings-profile");
+          setDialog("account");
+        }}
+      />
       <main
         id="main"
         className={`page compact-page density-${library.home.density} ${view === "films" || view === "series" ? "library-browse" : ""} ${halloweenHome ? "seasonal-home" : discovering && !halloween ? "screening-home" : ""} ${watchlistScreen ? "watchlist-page" : ""}`}

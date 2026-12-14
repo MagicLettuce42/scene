@@ -18,6 +18,15 @@ export default function SyncStatus({
   const waiting = status === "saving" || status === "connecting",
     problem = status === "error" || status === "offline";
   const saved = status === "saved" && pending === 0;
+  const [shortLabel, fullLabel] = saved
+    ? ["Synced", "Saved to your Scene account"]
+    : status === "saving"
+      ? ["Saving", "Saving your changes…"]
+      : status === "connecting"
+        ? ["Checking", "Checking your saved library…"]
+        : status === "offline"
+          ? ["Offline", "Offline · changes waiting to sync"]
+          : ["Pending", "Changes waiting to sync"];
   return (
     <div className={`sync-status ${problem ? "sync-warning" : ""}`}>
       <p role="status" aria-live="polite">
@@ -28,19 +37,7 @@ export default function SyncStatus({
         ) : (
           <CloudOff size={16} />
         )}
-        <span>
-          {saved
-            ? compact
-              ? "Synced"
-              : "Saved to your Scene account"
-            : status === "saving"
-              ? "Saving your changes…"
-              : status === "connecting"
-                ? "Checking your saved library…"
-                : status === "offline"
-                  ? "Offline · changes waiting to sync"
-                  : "Changes waiting to sync"}
-        </span>
+        <span>{compact ? shortLabel : fullLabel}</span>
       </p>
       <button onClick={syncNow} disabled={waiting}>
         {compact && !waiting && <RefreshCw size={14} aria-hidden="true" />}

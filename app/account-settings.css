@@ -74,7 +74,7 @@
   height: var(--bar);
   display: flex;
   align-items: center;
-  padding: 0 11px 0 0;
+  padding: 0 10px 0 0;
   background: transparent;
   backdrop-filter: none;
   border: none;
@@ -100,9 +100,8 @@
 .account-modal .close-dialog:before {
   content: "";
   position: absolute;
+  inset: 5px;
   z-index: -1;
-  width: 34px;
-  height: 34px;
   background: color-mix(in srgb, var(--muted) 10%, transparent);
   border-radius: 50%;
 }
@@ -296,6 +295,77 @@
   font-size: 13px;
   padding-bottom: 12px;
   overflow-wrap: anywhere;
+}
+/* Keep the avatar shortcut on phones. The desktop sidebar fits a compact
+   version of the same profile and sync controls as the account dialog. */
+@media (max-width: 800px) {
+  .daylight-header .account-pass { display: none; }
+}
+@media (min-width: 801px) {
+  .daylight-header .header-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 6px;
+  }
+  .daylight-header .daylight-updates-button {
+    min-width: 0;
+    margin-bottom: 0;
+    padding-inline: 4px 0;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .daylight-header .daylight-updates-button > svg { width: 21px; }
+  .daylight-header .daylight-updates-button b { padding-inline: 3px; font-size: 10px; }
+  .daylight-header .daylight-settings {
+    grid-column: 2;
+    justify-content: center;
+    min-height: 44px;
+    color: var(--muted);
+  }
+  .daylight-header .daylight-settings:hover { color: var(--accent); }
+  .scene-app .daylight-header .daylight-settings > .profile-avatar { display: none; }
+  .daylight-header .account-pass {
+    grid-column: 1 / -1;
+    min-width: 0;
+    border-radius: 15px;
+    padding: 0 8px;
+    box-shadow: inset 0 0 0 1px #ffffff1c;
+    overflow-wrap: anywhere;
+  }
+  .daylight-header .account-profile-link {
+    /* Let the wordmark give up space first, even with a visible scrollbar. */
+    grid-template-columns: 34px minmax(0, 1fr) clamp(28px, 100% - 127px, 50px);
+    gap: 2px 6px;
+    padding: 12px 0 10px;
+  }
+  .daylight-header .account-settings-avatar { width: 34px; height: 34px; }
+  .scene-app .daylight-header .account-pass .profile-avatar {
+    background: transparent;
+    color: inherit;
+  }
+  .daylight-header .account-name { gap: 4px; }
+  .daylight-header .account-name strong {
+    font-size: 15px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .daylight-header .account-name > span { padding: 3px 4px; font-size: 10px; }
+  .daylight-header .account-edit-label { gap: 1px; font-size: 12px; }
+  .daylight-header .account-edit-label svg { width: 12px; }
+  .daylight-header .account-profile-link .scene-brand-mark.scene-acid { width: 100%; }
+  .daylight-header .account-pass .sync-status { font-size: 12px; gap: 0 6px; }
+  .daylight-header .account-pass .sync-status p {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .daylight-header .account-pass .sync-status button { gap: 4px; font-size: inherit; white-space: nowrap; }
+}
+@media (min-width: 801px) and (max-height: 780px) {
+  .scene-app .daylight-header .header-inner { padding-block: 10px; }
+  .scene-app .daylight-header .brand { min-height: 44px; }
 }
 .account-group > .account-menu-group {
   color: var(--muted);

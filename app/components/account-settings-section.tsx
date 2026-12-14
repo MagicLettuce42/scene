@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, type LucideIcon } from "lucide-react";
-import SceneWordmark from "./scene-wordmark";
+import AccountPass, { type AccountIdentity } from "./account-pass";
 
 type Item = {
   id: string;
@@ -30,7 +30,7 @@ export function AccountSettingsShell({
   footer,
   initialSection,
 }: {
-  identity: ReactNode;
+  identity: AccountIdentity;
   profile: ReactNode;
   syncStatus?: ReactNode;
   groups: AccountGroup[];
@@ -103,21 +103,13 @@ export function AccountSettingsShell({
       </div>
       <div className="account-layout">
         <nav className="account-index" ref={menu} aria-label="Account settings" hidden={!showMenu}>
-          <div className="account-pass">
-            <button
-              id="settings-profile-link"
-              className="account-profile-link"
-              aria-current={active?.id === "settings-profile" ? "page" : undefined}
-              onClick={(event) => select("settings-profile", event.detail === 0)}
-            >
-              {identity}
-              <span className="account-edit-label">
-                Edit profile <ChevronRight size={15} />
-              </span>
-              <SceneWordmark decorative />
-            </button>
-            {syncStatus}
-          </div>
+          <AccountPass
+            identity={identity}
+            profileLinkId="settings-profile-link"
+            current={active?.id === "settings-profile"}
+            onProfile={(event) => select("settings-profile", event.detail === 0)}
+            syncStatus={syncStatus}
+          />
           {groups.map((group) => (
             <section key={group.title} className="account-group">
               <h3 className="account-menu-group">{group.title}</h3>

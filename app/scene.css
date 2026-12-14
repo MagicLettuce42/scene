@@ -525,6 +525,22 @@ body:has(.scene-sheet[open]) {
   background: var(--surface-raised);
   border-radius: 50%;
 }
+/* Anchor the account button's circular backdrop to the same box as its X.
+   Reset the offsets from the original absolutely positioned close button. */
+.modal .modal-toolbar .close-dialog,
+.scene-sheet > div > .scene-heading:first-child > button {
+  position: relative;
+  inset: auto;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  line-height: 0;
+}
 .scene-sheet .scene-primary {
   width: 100%;
   margin: 12px 0 4px;
@@ -695,6 +711,27 @@ body:has(.scene-sheet[open]) {
     margin: auto auto 0;
     border-radius: 24px 24px 0 0;
   }
+  /* A 44px target with 10px above and to the right in every phone window. */
+  .daylight-shell .modal {
+    inset-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    max-height: calc(var(--scene-visible-height, 100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  .daylight-shell .modal .modal-toolbar {
+    align-items: center;
+    height: 64px;
+    min-height: 64px;
+    padding-block: 0;
+    padding-right: 10px;
+  }
+  .daylight-shell .modal.title-modal .modal-toolbar {
+    margin-bottom: -64px;
+  }
+  .scene-sheet > div { padding-top: 0; }
+  .scene-sheet > div > .scene-heading:first-child {
+    margin-right: -12px;
+    padding-block: 10px;
+  }
+  .scene-sheet > div > .scene-heading:first-child > button { align-self: flex-start; }
 }
 @media (max-width: 370px) {
   .scene-primary {
