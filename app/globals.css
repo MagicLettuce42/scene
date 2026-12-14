@@ -4492,40 +4492,6 @@ html[data-theme="daylight"] .scene-brand-mark::before { opacity:.30; }
 }
 
 /* Content-first browse controls and mobile bar spacing. Safe area stays separate. */
-/* Let a rapid second tap reverse the transition from its current position. */
-.catalogue-filter-drawer {
-  display: grid;
-  grid-template-rows: 0fr;
-  min-width: 0;
-  visibility: hidden;
-  opacity: 0;
-}
-.catalogue-filter-drawer > div {
-  min-height: 0;
-  min-width: 0;
-  overflow: hidden;
-}
-.catalogue-filter-drawer[data-open="true"] {
-  grid-template-rows: 1fr;
-  margin-bottom: 16px;
-  visibility: visible;
-  opacity: 1;
-}
-.catalogue-filter-drawer[data-open="true"] > div {
-  overflow: visible;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .catalogue-filter-drawer {
-    transition: grid-template-rows 210ms ease, margin-bottom 210ms ease, opacity 160ms ease, visibility 0s 210ms;
-  }
-  .catalogue-filter-drawer[data-open="true"] {
-    transition-delay: 0s;
-  }
-  .catalogue-filter-drawer[data-open="true"] > div {
-    animation: scene-unclip 210ms step-end;
-  }
-  @keyframes scene-unclip { from { overflow: hidden; } }
-}
 @media (max-width:650px) {
   .mobile-nav { min-height:69px; padding-bottom:var(--scene-safe-bottom, env(safe-area-inset-bottom)); }
   .mobile-nav button { min-height:68px; padding:6px 1px 4px; gap:3px; }

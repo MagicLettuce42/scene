@@ -1,11 +1,18 @@
 const assert=require('node:assert/strict');
 const {chromium}=require(process.env.SCENE_PLAYWRIGHT_PATH||'playwright');
 const {fixture,origin,noOverflow}=require('./mobile-flows.cjs');
+async function openWatchlist(page) {
+  await page.goto(origin);
+  const consent = page.getByRole('button',{name:'Essential only'});
+  if (await consent.isVisible()) await consent.click();
+  await page.locator('.mobile-nav').getByRole('button',{name:'Search',exact:true}).click();
+  await page.locator('.scene-browse:visible').getByRole('button',{name:'Watchlist',exact:true}).click();
+}
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.SCENE_CHROMIUM||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  try {
   const f=await fixture(browser,true),p=f.page;
-  await p.goto(origin); await p.getByRole('button',{name:/^Watchlist/}).click();
+  await openWatchlist(p);
   const cards=p.locator('.catalogue .poster-grid .title-card'); await cards.first().waitFor();
   for(const width of [320,390,768,1440]) {
    await p.setViewportSize({width,height:844}); await noOverflow(p);
@@ -31,6 +38,11 @@ const {fixture,origin,noOverflow}=require('./mobile-flows.cjs');
   await p.getByRole('button',{name:/^Filters/}).click();
   await p.getByRole('combobox',{name:/^Availability/}).first().selectOption('available');
   await p.keyboard.press('Escape');
+  await cards.first().waitFor();
+  await p.getByRole('button',{name:'Filters',exact:true}).click();
+  assert.equal(await p.getByRole('combobox',{name:/^Availability/}).first().inputValue(),'all');
+  await p.getByRole('combobox',{name:/^Availability/}).first().selectOption('available');
+  await p.getByRole('button',{name:'Apply extra filters'}).click();
   await p.getByRole('heading',{name:'No titles match this view'}).waitFor();
   await p.getByRole('button',{name:'Sort',exact:true}).click();
   await p.getByRole('combobox',{name:'Sort by',exact:true}).selectOption('az');
@@ -65,13 +77,13 @@ const {fixture,origin,noOverflow}=require('./mobile-flows.cjs');
   if(process.env.SCENE_QA_SCREENSHOT) await p.screenshot({path:process.env.SCENE_QA_SCREENSHOT});
   await f.context.close();
   const empty=await fixture(browser,true); empty.document={...empty.document,entries:{}};
-  await empty.page.goto(origin); await empty.page.getByRole('button',{name:/^Watchlist/}).click();
+  await openWatchlist(empty.page);
   await empty.page.getByRole('heading',{name:'Your next watch is waiting'}).waitFor(); await noOverflow(empty.page);
   await empty.context.close();
   const loading=await fixture(browser,true); let release;
   const gate=new Promise(resolve=>release=resolve);
   await loading.context.route('**/api/library',async route=>{await gate;await route.fallback()});
-  await loading.page.goto(origin); await loading.page.getByRole('button',{name:/^Watchlist/}).click();
+  await openWatchlist(loading.page);
   await loading.page.getByRole('button',{name:/Sync status: Connecting/}).waitFor(); await noOverflow(loading.page);
   release(); await loading.page.locator('.catalogue .title-card').first().waitFor(); await loading.context.close();
   console.log('PASS controls, no presentation writes, filter retention, empty recovery, history discoverability, keyboard focus/Escape, 44px targets and enlarged text.');

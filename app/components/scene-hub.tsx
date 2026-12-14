@@ -362,6 +362,7 @@ function Planner({
               )
             );
           })}
+          {release.busy && !release.dates.length && <div className="loading-dates" aria-hidden="true"><span className="loading-shape" /><span className="loading-shape" /></div>}
           {release.busy && <p role="status">Checking this week’s releases…</p>}
           {release.partial && <p>Some dates couldn’t be checked.</p>}
           {release.more && (

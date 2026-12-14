@@ -159,6 +159,7 @@ export default function EpisodeCalendar({
               </label>
             </div>
           )}
+          {busy && !events.length && <div className="loading-dates" aria-hidden="true"><span className="loading-shape" /><span className="loading-shape" /></div>}
           {busy && (
             <p className="fine-print" role="status">
               Checking episode dates · {Object.keys(results).length} of {shown.length} series

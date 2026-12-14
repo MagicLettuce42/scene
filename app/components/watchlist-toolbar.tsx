@@ -4,12 +4,12 @@ import { CloudCheck, CloudOff, RefreshCw, Settings2, MoreHorizontal, SlidersHori
 
 type Panel = "collections" | "sort" | "settings" | "more" | "sync" | null;
 export default function WatchlistToolbar({ tab, onTab, count, headingRef, groups, syncStatus, syncDetails,
-  collections, collectionName, filters, filtersOpen, onFiltersOpen, filtersActive, sort, settings, onShuffle, canShuffle,
+  collections, collectionName, filters, filterButtonRef, filtersOpen, onFiltersOpen, filterCount, sort, settings, onShuffle, canShuffle,
 }: {
   tab: string; onTab: (tab: string) => void; count?: number; headingRef?: Ref<HTMLHeadingElement>;
   groups: { id: string; label: string; tabs: string[][] }[];
   syncStatus: string; syncDetails: ReactNode; collections: ReactNode; collectionName?: string;
-  filters: ReactNode; filtersOpen: boolean; onFiltersOpen: (open: boolean) => void; filtersActive: boolean;
+  filters: ReactNode; filtersOpen: boolean; onFiltersOpen: (open: boolean) => void; filterCount: number; filterButtonRef: Ref<HTMLButtonElement>;
   sort: ReactNode; settings: ReactNode; onShuffle: () => void; canShuffle: boolean;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
@@ -45,13 +45,13 @@ export default function WatchlistToolbar({ tab, onTab, count, headingRef, groups
     {secondary && <p className="watchlist-view-label">{secondary}</p>}
     <div className="watchlist-control-row" role="group" aria-label="Watchlist controls">
       {tab === "saved" && <button aria-expanded={activePanel === "collections"} aria-controls="watchlist-collections-panel" onClick={e=>toggle("collections",e.currentTarget)}><Folder size={17}/><span>Collections</span>{collectionName && <span className="active-dot" aria-label="Collection selected"/>}</button>}
-      {!["shared","stats"].includes(tab) && <button aria-expanded={activePanel === "filters"} aria-controls="watchlist-filters-panel" onClick={e=>toggle("filters",e.currentTarget)}><SlidersHorizontal size={17}/><span>Filters</span>{filtersActive && <span className="active-dot" aria-label="Filters active"/>}</button>}
+      {!["shared","stats"].includes(tab) && <button ref={filterButtonRef} aria-label="Filters" aria-haspopup="dialog" aria-expanded={activePanel === "filters"} aria-controls="watchlist-filters-panel" onClick={e=>toggle("filters",e.currentTarget)}><SlidersHorizontal size={17}/><span>Filters</span>{filterCount > 0 && <b className="filter-count">{filterCount}</b>}</button>}
       {!["shared","stats","watching","calendar"].includes(tab) && <button aria-expanded={activePanel === "sort"} aria-controls="watchlist-sort-panel" onClick={e=>toggle("sort",e.currentTarget)}><ArrowDownWideNarrow size={17}/><span>Sort</span></button>}
     </div>
     {collectionName && tab === "saved" && <p className="watchlist-selection">Collection: {collectionName}</p>}
-    {activePanel && <div className="watchlist-panel-heading"><strong>{activePanel === "more" ? "More Watchlist views" : activePanel === "sync" ? "Account sync" : activePanel === "settings" ? "Watchlist settings" : activePanel[0].toUpperCase()+activePanel.slice(1)}</strong><button className="icon-button" aria-label="Close Watchlist controls" onClick={close}><X size={18}/></button></div>}
+    {activePanel && activePanel !== "filters" && <div className="watchlist-panel-heading"><strong>{activePanel === "more" ? "More Watchlist views" : activePanel === "sync" ? "Account sync" : activePanel === "settings" ? "Watchlist settings" : activePanel[0].toUpperCase()+activePanel.slice(1)}</strong><button className="icon-button" aria-label="Close Watchlist controls" onClick={close}><X size={18}/></button></div>}
     <div className="watchlist-panel" id="watchlist-collections-panel" hidden={activePanel!=="collections"}>{collections}</div>
-    <div className="watchlist-panel" id="watchlist-filters-panel" hidden={activePanel!=="filters"}>{filters}</div>
+    {filtersOpen && filters}
     <div className="watchlist-panel" id="watchlist-sort-panel" hidden={activePanel!=="sort"}>{sort}</div>
     <div className="watchlist-panel" id="watchlist-settings-panel" hidden={activePanel!=="settings"}>{settings}</div>
     <div className="watchlist-panel" id="watchlist-sync-panel" hidden={activePanel!=="sync"}>{syncDetails}</div>

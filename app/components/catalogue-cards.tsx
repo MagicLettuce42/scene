@@ -192,9 +192,9 @@ export function Skeletons({ count = 4, row = false, label = "Loading titles…" 
       {Array.from({ length: count }, (_, i) => (
         <div className="skeleton-card" aria-hidden="true" key={i}>
           <div className="loading-shape" />
-          <span />
-          <span />
-          <span />
+          <span className="loading-shape" />
+          <span className="loading-shape" />
+          <span className="loading-shape" />
         </div>
       ))}
     </div>

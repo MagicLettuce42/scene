@@ -6,7 +6,7 @@ import { localDay } from "../../lib/scene-shelf";
 import { type Title } from "../../lib/catalogue";
 import { serviceLabel } from "./scene-items";
 import { useDiscovery } from "./discover";
-import { Poster } from "./catalogue-cards";
+import { Poster, Skeletons } from "./catalogue-cards";
 
 // Each shortcut submits a supported genre search, so normal service and paging rules apply.
 const moods = [
@@ -68,7 +68,7 @@ export function ServicePicks({
         <h2>On your services</h2>
         {picks.length > 3 && <Expand expanded={more} toggle={() => setMore(!more)} label="service picks" />}
       </div>
-      {busy && !data ? <p role="status">Finding titles on your services…</p> : picks.length ? (
+      {busy && !data ? <Skeletons row count={5} label="Finding titles on your services…" /> : picks.length ? (
         <div className="pick-grid" data-expanded={more}>
           {picks.slice(0, more ? picks.length : 5).map(({ title, service }) => (
             <button key={title.id} onClick={() => onOpen(title)}>
