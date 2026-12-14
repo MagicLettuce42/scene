@@ -21,7 +21,6 @@ import {
 import { AccountSettingsShell, type AccountGroup } from "./account-settings-section";
 import PersonalProfile from "./personal-profile";
 import type { HubProps } from "./scene-items";
-import ProfileAvatar from "./profile-avatar";
 import ProfilePhotoEditor from "./profile-photo-editor";
 import { sceneFetch, signOutScene } from "../../lib/auth/client";
 import PasskeySettings from "./passkeys";
@@ -479,17 +478,7 @@ export default function AccountPanel({
       initialSection={initialSection}
       groups={groups}
       syncStatus={syncStatus}
-      identity={
-        <>
-          <span className="account-settings-avatar">
-            <ProfileAvatar photo={avatar} name={account.name} />
-          </span>
-          <span className="account-name">
-            <strong>{account.name}</strong>
-            <span>{account.role === "owner" ? "Owner" : "Member"}</span>
-          </span>
-        </>
-      }
+      identity={{ name: account.name, role: account.role, photo: avatar }}
       profile={
         <>
           {profileLibrary && <PersonalProfile library={profileLibrary} name={account.name} onOpen={onOpen} />}

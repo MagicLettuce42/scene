@@ -7,6 +7,25 @@ const lib = (n) => require(path.resolve(process.argv[2], "lib", n + ".js"));
 const { titles } = lib("catalogue");
 const { emptyLibrary, applyOperations, titleKey } = lib("library-state");
 const { localDay } = lib("scene-shelf");
+
+async function checkPhoneClose(button) {
+  await button.waitFor();
+  const metrics = await button.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const icon = el.querySelector("svg").getBoundingClientRect();
+    const win = el.closest("dialog").getBoundingClientRect();
+    return {
+      width: box.width, height: box.height,
+      dx: icon.x + icon.width / 2 - box.x - box.width / 2,
+      dy: icon.y + icon.height / 2 - box.y - box.height / 2,
+      top: box.top - win.top, right: win.right - box.right,
+    };
+  });
+  assert.equal(metrics.width, 44);
+  assert.equal(metrics.height, 44);
+  assert(Math.abs(metrics.dx) <= 1 && Math.abs(metrics.dy) <= 1, "X centred in its tap target");
+  assert(Math.abs(metrics.top - 10) <= 1 && Math.abs(metrics.right - 10) <= 1, "Consistent top-right inset");
+}
 const now = new Date(),
   today = localDay(now);
 const previous = localDay(new Date(now.getFullYear(), now.getMonth() - 1, 20));
@@ -70,6 +89,7 @@ const ops = [
     await p.locator(".cinema-still").waitFor();
     await b("Mark episode watched").waitFor();
     await sizes("home");
+    assert.equal(await p.locator(".daylight-header .account-pass").isVisible(), false);
     // Installed iOS apps may report a separate status bar or a non-zero inset.
     // Give the system a solid top edge and reserve the inset exactly once.
     const header = p.locator(".daylight-header");
@@ -104,6 +124,7 @@ const ops = [
     assert.equal(await p.locator("dialog[open]").count(), 0, "Swiping must not open the title");
     await b("Update game status").waitFor();
     await b("Customise home").click();
+    await checkPhoneClose(b("Close"));
     await b("List").click();
     await b("Done").click();
     await p.locator(".scene-shelf-list").waitFor();
@@ -125,8 +146,11 @@ const ops = [
     await b("Next month").click();
     assert.equal(await profile.locator(".profile-stats b").nth(1).innerText(), "1");
     await sizes("profile");
+    await checkPhoneClose(b("Close dialog"));
     await profile.getByRole("button", { name: "Open Severance" }).click();
     await profile.waitFor({ state: "hidden" });
+    await p.locator(".title-modal[open]").waitFor();
+    await checkPhoneClose(b("Close dialog"));
     const empty = await fixture(browser, true);
     empty.document = applyOperations(emptyLibrary(), [
       { type: "onboard", value: true },
@@ -144,6 +168,31 @@ const ops = [
     assert.equal(await quiet.locator(".profile-stats").count(), 0);
     assert.equal(await quiet.locator(".profile-art").count(), 0);
     await quiet.getByText("No activity logged this month.").waitFor();
+    await noOverflow(quiet);
+    await quiet.getByRole("button", { name: "Close dialog" }).click();
+    const pass = quiet.locator(".daylight-header .account-pass");
+    for (const width of [801, 1024, 1440]) {
+      await quiet.setViewportSize({ width, height: 850 });
+      await pass.getByText("Synced", { exact: true }).waitFor();
+      assert.equal(await pass.locator(".account-name strong").innerText(), "QA Fixture");
+      assert.equal(await pass.locator(".account-name > span").innerText(), "Member");
+      assert(await pass.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "Card fits the sidebar");
+    }
+    const sync = quiet.waitForResponse((r) =>
+      new URL(r.url()).pathname === "/api/library" && r.request().method() === "GET");
+    await pass.getByRole("button", { name: "Sync now" }).click();
+    await sync;
+    await pass.getByRole("button", { name: /Edit profile/ }).click();
+    await quiet.locator("#settings-profile .personal-profile").waitFor();
+    assert.equal(await quiet.locator("#settings-profile-link").count(), 1);
+    await quiet.locator("#settings-appearance-link").click();
+    const saved = quiet.waitForResponse((r) =>
+      new URL(r.url()).pathname === "/api/library" && r.request().method() === "POST" &&
+      r.request().postDataJSON().operations.some((op) => op.type === "theme" && op.value === "electric-yellow"));
+    await quiet.locator("#settings-appearance .theme-option").filter({ hasText: "Electric Yellow" }).click();
+    await quiet.locator('html[data-theme="electric-yellow"]').waitFor();
+    assert((await saved).ok());
+    assert.equal(empty.document.preferences.theme, "electric-yellow");
     await noOverflow(quiet);
     await empty.context.close();
     assert.deepEqual(errors, []);

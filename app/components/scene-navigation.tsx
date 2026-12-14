@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import {
   Home,
   Search,
@@ -16,6 +17,7 @@ import {
 import type { View } from "../../lib/tab-memory";
 import SceneWordmark from "./scene-wordmark";
 import ProfileAvatar from "./profile-avatar";
+import AccountPass, { type AccountIdentity } from "./account-pass";
 
 export type Surface = "search" | "library" | "calendar" | null;
 export type SceneNavigationProps = {
@@ -27,11 +29,12 @@ export type SceneNavigationProps = {
   unreadCount?: number;
   onUpdates?: () => void;
   savedCount: number;
-  photo: string | null;
-  name: string;
+  identity: AccountIdentity;
+  syncStatus: ReactNode;
   onNavigate: (view: View) => void;
   onSurface: (surface: Surface) => void;
   onAccount: () => void;
+  onProfile: () => void;
 };
 const destinations = [
   { id: "films", label: "Films", Icon: Film },
@@ -124,15 +127,18 @@ export default function SceneNavigation(props: SceneNavigationProps) {
               className="daylight-settings"
               disabled={!props.ready}
               onClick={props.onAccount}
+              title="Account & settings"
               aria-label="Your Scene account and settings"
             >
-              <ProfileAvatar photo={props.photo} name={props.name} />
-              <span>
-                <strong>Account & settings</strong>
-                <small>{props.name}</small>
-              </span>
-              <Settings size={18} />
+              <ProfileAvatar photo={props.identity.photo} name={props.identity.name} />
+              <Settings size={19} aria-hidden="true" />
             </button>
+            <AccountPass
+              identity={props.identity}
+              disabled={!props.ready}
+              onProfile={props.onProfile}
+              syncStatus={props.syncStatus}
+            />
           </div>
         </div>
       </header>

@@ -99,6 +99,87 @@
   --notice-text: #25210a;
   --info-text: #d5dfc2;
 }
+/* The two primary colours come from the Scene wordmark. */
+[data-theme="electric-yellow"] {
+  color-scheme: dark;
+  --bg: #090e12;
+  --surface: #11181e;
+  --surface-raised: #1a232b;
+  --surface-hover: #26323b;
+  --header-bg: #090e12f5;
+  --border: #344049;
+  --border-strong: #778791;
+  --text: #f7fafb;
+  --muted: #b3c0c9;
+  --accent: #e3ff00;
+  --on-accent: #090e12;
+  --accent-hover: #efff70;
+  --accent-soft: #282f16;
+  --accent-border: #93a729;
+  --focus-ring: #e3ff0066;
+  --notice-bg: #222b13;
+  --notice-border: #93a729;
+  --notice-text: #efff93;
+  --info-text: #c5d5de;
+  --warning-bg: #352313;
+  --warning-border: #ba7839;
+  --warning-text: #ffc58b;
+  --success-bg: #103127;
+  --success-border: #488f77;
+  --success-text: #91f2cd;
+}
+
+/* The artwork panels otherwise use their own mint highlights across themes. */
+[data-theme="electric-yellow"] .cinema-shelf {
+  --mint: var(--accent);
+  --night: var(--bg);
+}
+[data-theme="electric-yellow"] .title-modal .title-hero {
+  --film-light: var(--accent);
+  --film-night: var(--bg);
+}
+[data-theme="electric-yellow"] :is(
+  .scene-pick strong,
+  .calendar-spot small,
+  .agenda-summary small,
+  .evening-art span,
+  .sub-total small,
+  .recap-hero svg,
+  .double-bill .bill-toggle,
+  .bill-length button,
+  .personal-profile .profile-banner small,
+  .personal-profile .profile-highlight small
+) {
+  color: var(--accent);
+}
+[data-theme="electric-yellow"] :is(
+  .scene-pick-actions button:first-child,
+  .calendar-spot button,
+  .double-bill .scene-segments button[aria-pressed="true"],
+  .double-bill .night-date .scene-primary,
+  .profile-banner .profile-avatar,
+  .profile-banner .profile-avatar > span
+) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+[data-theme="electric-yellow"] :is(.double-bill, .sub-total, .recap-hero, .account-pass) {
+  background: radial-gradient(ellipse at 100% 0, #404b1a, transparent 75%), #11191e;
+}
+[data-theme="electric-yellow"] .account-pass::before {
+  background: repeating-linear-gradient(118deg, transparent 0 30px, #e3ff0012 30px 54px);
+  left: 48%;
+}
+[data-theme="electric-yellow"] .account-settings-avatar {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+[data-theme="electric-yellow"] .account-name > span {
+  background: #e3ff001a;
+  color: var(--accent-hover);
+}
+
 [data-theme="halloween"] {
   color-scheme: dark;
   --bg: #16121d;
