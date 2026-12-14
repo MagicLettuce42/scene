@@ -12,6 +12,7 @@ import "./watch-night.css";
 import "./calendar-week.css";
 import "./cinema.css";
 import "./evening-planner.css";
+import "./controls.css";
 import AppInstallProvider from "./components/app-install-provider";
 import BrowserTheme from "./components/browser-theme";
 import AppUpdateProvider from "./components/app-updates";

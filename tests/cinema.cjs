@@ -171,9 +171,15 @@ const ops = [
     await noOverflow(quiet);
     await quiet.getByRole("button", { name: "Close dialog" }).click();
     const pass = quiet.locator(".daylight-header .account-pass");
+    const shortcut = quiet.locator(".daylight-header .daylight-settings");
+    assert.ok(await shortcut.isVisible(), "Phones retain the account shortcut");
     for (const width of [801, 1024, 1440]) {
       await quiet.setViewportSize({ width, height: 850 });
       await pass.getByText("Synced", { exact: true }).waitFor();
+      assert.ok(await shortcut.isHidden(), "The profile card replaces the desktop cog");
+      const nav = quiet.locator(".desktop-nav button, .daylight-header .daylight-updates-button");
+      assert.ok(await nav.evaluateAll(buttons => buttons.length > 0 && buttons.every(button =>
+        button.getBoundingClientRect().height >= 44)), "Desktop navigation has 44px targets");
       assert.equal(await pass.locator(".account-name strong").innerText(), "QA Fixture");
       assert.equal(await pass.locator(".account-name > span").innerText(), "Member");
       assert(await pass.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "Card fits the sidebar");

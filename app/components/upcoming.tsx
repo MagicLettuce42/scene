@@ -42,7 +42,7 @@ export default function Upcoming(props: UpcomingProps) {
   return (
     <div className="upcoming-releases">
       <div className="upcoming-toolbar">
-        <div className="upcoming-sections" aria-label="Upcoming views">
+        <div className="upcoming-sections" role="group" aria-label="Upcoming views">
           <button
             className={section === "services" ? "active" : ""}
             aria-pressed={section === "services"}

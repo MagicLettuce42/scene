@@ -641,21 +641,6 @@
 .title-modal .film-subsection[open] {
   padding-bottom: 14px;
 }
-.title-modal .film-body .button.secondary,
-.title-modal .film-body .button.primary {
-  border: 0;
-  box-shadow: none;
-  border-radius: 13px;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 670;
-  line-height: 1.35;
-  white-space: normal;
-}
-.title-modal .film-body .button.secondary {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
 .title-modal .film-body .feedback-actions {
   display: flex;
   gap: 10px;
@@ -708,7 +693,6 @@
 }
 .title-modal .film-body :is(a, button, summary):focus-visible {
   outline-offset: 2px;
-  border-radius: 8px;
 }
 @media (hover: hover) {
   .title-modal .film-body .film-line:hover,
@@ -716,7 +700,7 @@
   .title-modal .film-service:hover .film-service-name strong {
     color: var(--accent);
   }
-  .title-modal .film-actions :is(a, button):hover {
+  .title-modal .film-actions :is(a, button):not([aria-pressed="true"]):hover {
     background: var(--wash);
   }
   .title-modal .film-service:hover .film-destination {
