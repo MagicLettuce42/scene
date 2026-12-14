@@ -4,16 +4,35 @@ import { catalogueYearGroups, originalLanguages, type ExtraFilters } from "../..
 
 const years = catalogueYearGroups();
 
-export default function ExtraFilterFields({ value, onChange, series }: {
+export default function ExtraFilterFields({ value, onChange, series, genre, genres, onGenre }: {
   value: ExtraFilters;
   onChange: (next: ExtraFilters) => void;
   series: boolean;
+  genre: string;
+  genres: string[];
+  onGenre: (genre: string) => void;
 }) {
   function numberField(key: Exclude<keyof ExtraFilters, "language">, raw: string) {
     onChange({ ...value, [key]: raw ? Number(raw) : null });
   }
 
   return <>
+    <div className="filters-pair">
+      <label>Genre
+        <SelectControl value={genre} data-set={genre !== "all"} onChange={e => onGenre(e.target.value)}>
+          <option value="all">All genres</option>
+          {genre !== "all" && !genres.includes(genre) && <option>{genre}</option>}
+          {genres.map(g => <option key={g}>{g}</option>)}
+        </SelectControl>
+      </label>
+      <label>Minimum score
+        <SelectControl value={value.minRating ?? ""} data-set={!!value.minRating}
+          onChange={e => numberField("minRating", e.target.value)}>
+          <option value="">Any score</option>
+          {[5, 6, 7, 8, 9].map(n => <option key={n} value={n}>{n}+ / 10 · 50+ votes</option>)}
+        </SelectControl>
+      </label>
+    </div>
     <div className="filters-pair">
       {(["yearFrom", "yearTo"] as const).map(key => (
         <label key={key}>
@@ -45,14 +64,6 @@ export default function ExtraFilterFields({ value, onChange, series }: {
         <option value="150">2½ hours or less</option>
       </SelectControl>
     </label>}
-    <label>
-      Minimum TMDB score
-      <SelectControl value={value.minRating ?? ""} data-set={!!value.minRating}
-        onChange={e => numberField("minRating", e.target.value)}>
-        <option value="">Any score</option>
-        {[5, 6, 7, 8, 9].map(n => <option key={n} value={n}>{n}+ / 10 · 50+ votes</option>)}
-      </SelectControl>
-    </label>
     <label>
       Original language
       <SelectControl value={value.language} data-set={!!value.language}

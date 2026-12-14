@@ -3,15 +3,14 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 export default function MotionDrawer({
-  id, children, summary, onApply, onClose, onReset, serviceOnly,
+  id, children, resultCount, onApply, onClose, onReset,
 }: {
   id: string;
   children: ReactNode;
-  summary: string;
+  resultCount: number | null;
   onApply: () => void;
   onClose: () => void;
   onReset: () => void;
-  serviceOnly: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const startY = useRef<number | null>(null);
@@ -46,15 +45,14 @@ export default function MotionDrawer({
             startY.current = null;
           }}
         >
-          <h2 id="filters-heading" tabIndex={-1}>Filters</h2>
-          <span role="status">{summary}</span>
+          <h2 id="filters-heading" tabIndex={-1}>Filters &amp; services</h2>
           <button type="button" className="filters-close" aria-label="Close filters" onClick={onClose}><X size={21} /></button>
         </header>
         <div className="filters-body">{children}</div>
         <div className="filters-foot">
           <button type="button" className="text-button" onClick={onReset}>Reset filters</button>
-          <button type="button" className="button primary" onClick={onApply}>
-            {serviceOnly ? "Apply filters" : "Apply extra filters"}
+          <button type="button" className="button primary" onClick={onApply} aria-live="polite">
+            {resultCount ? `Show ${resultCount} ${resultCount === 1 ? "title" : "titles"}` : "Show results"}
           </button>
         </div>
       </div>

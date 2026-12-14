@@ -102,6 +102,7 @@ import { availableView, readTabs, tabMemoryKey, type View, type TabSnapshot } fr
 import {
   Gamepad2,
   ChevronDown,
+  ChevronRight,
   Ellipsis,
   Star,
   Search,
@@ -305,7 +306,10 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     [sort, setSort] = useState("recommended"),
     [extra, setExtra] = useState<ExtraFilters>(noExtraFilters);
   const offer = "all";
-  const [filterDraft, setFilterDraft] = useState<BrowseFilters | null>(null);
+  const [pendingFilters, setPendingFilters] = useState<BrowseFilters | null>(null);
+  // A saved service can be removed in Manage while the filter sheet is open.
+  const filterDraft = pendingFilters && pendingFilters.provider !== "mine" && !selected.includes(pendingFilters.provider)
+    ? { ...pendingFilters, provider: "mine" } : pendingFilters;
   const showFilters = filterDraft !== null;
   const resultBar = useRef<HTMLDivElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
@@ -361,7 +365,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   const applied: BrowseFilters = { provider: activeProvider, genre, sort, hideWatched, extra, availability };
   function setShowFilters(open: boolean) {
     setFilterError("");
-    setFilterDraft(open ? applied : null);
+    setPendingFilters(open ? applied : null);
   }
   const mergeDiscoverGenres = useCallback(
     (genres: string[]) =>
@@ -1097,6 +1101,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     view !== "watchlist" && hideWatched ? "Watched titles hidden" : null,
   ].filter(Boolean).join(" · ");
   function changeFilters() {
+    setSearchFocused(false);
     setShowFilters(true);
   }
   function returnToFilters(reveal = false) {
@@ -1245,9 +1250,9 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   const resultCount = countResults(filtered);
   function editFilters(change: Partial<BrowseFilters>) {
     setFilterError("");
-    setFilterDraft(current => current && { ...current, ...change });
+    setPendingFilters(current => current && { ...current, ...change });
   }
-  const draftCount = filterDraft ? appliedFilters(filterDraft, filterContext).length : 0;
+  const filterPanelId = watchlistScreen ? "watchlist-filters-panel" : "catalogue-filters";
   // Watchlist is local. Catalogue batches can change after Apply, so never
   // present the previous batch size as the result of a new server query.
   function countDraft(draft: BrowseFilters) {
@@ -1258,36 +1263,37 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     return countResults(matchingTitles(draft));
   }
   const draftMatches = filterDraft && countDraft(filterDraft);
-  const filterSummary = draftMatches !== null
-    ? `${draftMatches} ${draftMatches === 1 ? "title" : "titles"}`
-    : draftCount ? `${draftCount} selected` : "";
+  const filterServices = regionalServices.filter(s => selected.includes(s.key));
   const filterControls = filterDraft && showCatalogueFilters && (
     <MotionDrawer
-      id={watchlistScreen ? "watchlist-filters-panel" : "catalogue-filters"}
-      summary={filterSummary}
-      serviceOnly={specialLibrary}
+      id={filterPanelId}
+      resultCount={draftMatches}
       onClose={() => { setShowFilters(false); returnToFilters(); }}
       onReset={() => editFilters(defaultFilters())}
       onApply={() => applyExtraFilters(filterDraft)}
     >
-      <div className={specialLibrary ? "filters-single" : "filters-pair"}>
-        {!specialLibrary && <label>Genre
-          <SelectControl value={filterDraft.genre} data-set={filterDraft.genre !== "all"}
-            onChange={e => editFilters({ genre: e.target.value })}>
-            <option value="all">All genres</option>
-            {filterDraft.genre !== "all" && !genres.includes(filterDraft.genre) && <option>{filterDraft.genre}</option>}
-            {genres.map(g => <option key={g}>{g}</option>)}
-          </SelectControl>
-        </label>}
-        <label>Service
-          <SelectControl aria-label="Service" value={selected.includes(filterDraft.provider) ? filterDraft.provider : "mine"} disabled={!selected.length}
-            data-set={filterDraft.provider !== "mine"} onChange={e => editFilters({ provider: e.target.value })}>
-            <option value="mine">My services</option>
-            {regionalServices.filter(s => selected.includes(s.key)).map(s =>
-              <option key={s.key} value={s.key}>{s.name}</option>)}
-          </SelectControl>
-        </label>
-      </div>
+      <section className="filter-services" aria-labelledby="filter-services-title">
+        <div className="filter-services-header">
+          <h3 id="filter-services-title"><Layers size={19} aria-hidden="true" />My services</h3>
+          <button type="button" className="text-button" aria-label="Manage my services"
+            aria-haspopup="dialog" disabled={!ready} onClick={() => setDialog("services")}>
+            Manage <ChevronRight size={15} aria-hidden="true" />
+          </button>
+        </div>
+        {filterServices.length ? (
+          <div className="filter-providers" role="group" aria-label="Search within">
+            {[{ key: "mine", name: `All ${filterServices.length}` }, ...filterServices].map(service => {
+              const active = service.key === filterDraft.provider;
+              return (
+                <button type="button" key={service.key} value={service.key} className="filter-button"
+                  aria-pressed={active} onClick={() => editFilters({ provider: active ? "mine" : service.key })}>
+                  {active && <Check size={15} aria-hidden="true" />}{service.name}
+                </button>
+              );
+            })}
+          </div>
+        ) : <p className="fine-print">Choose a service in Manage to see film and TV picks.</p>}
+      </section>
       {filterContext.saved && <label>Availability
         <SelectControl value={filterDraft.availability} data-set={filterDraft.availability !== "all"}
           onChange={e => editFilters({ availability: cleanAvailabilityFilter(e.target.value) })}>
@@ -1295,7 +1301,8 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         </SelectControl>
       </label>}
       {!specialLibrary && <>
-        <ExtraFilterFields value={filterDraft.extra} onChange={extra => editFilters({ extra })} series={filterContext.series} />
+        <ExtraFilterFields value={filterDraft.extra} onChange={extra => editFilters({ extra })} series={filterContext.series}
+          genre={filterDraft.genre} genres={genres} onGenre={genre => editFilters({ genre })} />
         {!watchlistScreen && <label className="filters-switch">Hide watched titles
           <input type="checkbox" role="switch" checked={filterDraft.hideWatched}
             onChange={e => editFilters({ hideWatched: e.target.checked })} />
@@ -1316,15 +1323,14 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             }} />
         </details>
       </>}
-      <button type="button" className="text-button edit-services"
-        onClick={() => { setShowFilters(false); setDialog("services"); }}>Edit my services</button>
     </MotionDrawer>
   );
   const filterToggle = (
     <button ref={filterButton} type="button" className={`filter-button filters-toggle ${hasFilters || showFilters ? "active" : ""}`}
-      aria-label="Filters" aria-expanded={showFilters} aria-controls="catalogue-filters"
+      aria-label={`Filters and services${hasFilters ? `, ${chips.length} active ${chips.length === 1 ? "filter" : "filters"}` : ""}`}
+      title="Filters and services" aria-expanded={showFilters} aria-controls={filterPanelId}
       aria-haspopup="dialog" onClick={changeFilters}>
-      <SlidersHorizontal size={18} />Filters{hasFilters && <b>{chips.length}</b>}
+      <SlidersHorizontal size={20} aria-hidden="true" />
     </button>
   );
   const serviceControls = <ServiceScope selected={selected} provider={activeProvider} disabled={!ready}
@@ -1427,21 +1433,11 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         /></SectionBoundary>}
         {!(view==="manga"&&!submitted)&&!hubPage&&<div>
         {!homePage&&!guide&&<section className={searchPageOpen ? "intro search-intro" : "intro"}>
-          {showCatalogueFilters && !watchlistScreen ? (
-            <div className="filters-heading">
-              <h1 className="daylight-page-heading">{searchPageOpen ? "Search" : browsing ? (view === "films" ? "Films" : "TV series") : heading}</h1>
-              {filterToggle}
-            </div>
-          ) : searchPageOpen ? (
-            <div className="scene-heading">
-              <h1 className="daylight-page-heading">Search</h1>
-              {serviceFilterEnabled && <button disabled={!ready} onClick={() => setDialog("services")}>
-                <Layers size={17} />My services<ChevronDown size={15} />
-              </button>}
-            </div>
-          ) : <h1 className="daylight-page-heading">{curated ? "Search" : heading}</h1>}
+          <h1 className="daylight-page-heading">
+            {searchPageOpen || curated ? "Search" : browsing ? (view === "films" ? "Films" : "TV series") : heading}
+          </h1>
           {!showCatalogueFilters&&library.theme!=="daylight"&&library.theme!=="midnight"&&<button className="daylight-theme-invite text-button" onClick={()=>library.setTheme("daylight")}>Try the new Daylight theme</button>}
-          <div className="daylight-search-area">
+          <div className={showCatalogueFilters ? "daylight-search-area search-with-filters" : "daylight-search-area"}>
             <div className="search-region" ref={searchRegion} onFocusCapture={()=>setSearchFocused(true)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();document.getElementById("search")?.focus();setSearchFocused(false);}}}>
           <form className="search-form" onSubmit={search} role="search">
             <label htmlFor="search" className="sr-only">
@@ -1472,7 +1468,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           </form>
           <SearchSuggestions query={query} accountId={account.id} selected={activeServices} active={searchFocused&&searchScope!=="manga"&&searchScope!=="games"} onChoose={t=>{setSearchFocused(false);openTitle(t);}} onSearch={q=>{setQuery(q);void search(undefined,q);}}/>
             </div>
-            {searchPageOpen && serviceFilterEnabled && <button className="text-button browse-services" onClick={() => setDialog("services")}><Layers size={17} />My services</button>}
+            {showCatalogueFilters && filterToggle}
           </div>
           {curated && <div className="curated-controls">{catalogueActions}</div>}
           {!exploreSearch && !curated && <div className="daylight-catalogue-toolbar">
@@ -1480,7 +1476,16 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               const active=submitted||searchPageOpen?searchScope===t.id:view===t.view;
               return <button key={t.id} aria-pressed={active} className={active?"active":""} onClick={()=>{if(submitted||searchPageOpen)setSearchScope(t.id as typeof searchScope);else browseView(t.view as View);}}>{t.label}</button>;
             })}</div>
-            {!searchPageOpen && <div className="daylight-toolbar-actions">{serviceFilterEnabled&&<button className="daylight-services-button" disabled={!ready} onClick={()=>setDialog("services")}><Layers size={18}/><span>My services</span></button>}{catalogueActions}</div>}
+            {!searchPageOpen && !watchlistScreen && (
+              <div className="daylight-toolbar-actions">
+                {serviceFilterEnabled && !showCatalogueFilters && (
+                  <button className="daylight-services-button" disabled={!ready} onClick={() => setDialog("services")}>
+                    <Layers size={18} /><span>My services</span>
+                  </button>
+                )}
+                {catalogueActions}
+              </div>
+            )}
           </div>}
         </section>}
         <section className="catalogue" aria-labelledby={guide ? undefined : "results-heading"}>
@@ -1500,15 +1505,13 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             groups={watchlistGroups} syncStatus={library.status} syncDetails={<SyncStatus {...library}/>}
             collectionName={library.collections.find(c=>c.id===activeCollection)?.name}
             collections={<PersonalCollections collections={library.collections} saved={saved} active={activeCollection} onSelect={setActiveCollection} disabled={!ready} onCreate={name=>setActiveCollection(library.createCollection(name))} onRename={library.renameCollection} onDelete={library.deleteCollection} onMember={library.collectionMember}/>}
-            filterButtonRef={filterButton} filters={filterControls}
-            filtersOpen={showFilters} onFiltersOpen={setShowFilters} filterCount={chips.length}
             sort={<label className="watchlist-sort">Sort by<SelectControl value={sort} onChange={e=>setSort(e.target.value)}><option value="recommended">Relevance</option><option value="newest">Newest first</option><option value="az">Title A–Z</option><option value="rating">Highest rated</option></SelectControl></label>}
             settings={<><p className="fine-print">Your saved history includes unavailable titles. Service filters show subscription and free offers only.</p><WatchlistTools automatic={library.autoAvailability} onAutomatic={library.setAutoAvailability} titles={saved} value={availability} onChange={setAvailability} onRefresh={library.refreshTitles}/></>}
             canShuffle={!specialLibrary && filtered.length>0} onShuffle={()=>openTitle(filtered[Math.floor(Math.random()*filtered.length)])}
           />}
           {homePage && hasFilters && <div className="scene-home-filter">{catalogueActions}</div>}
-          {!guide && !watchlistScreen && !catalogueScreen && (!discovering || halloween) && serviceFilterEnabled && !upcoming && serviceControls}
-          {!watchlistScreen && filterControls}
+          {!guide && !watchlistScreen && !catalogueScreen && !searchPageOpen && (!discovering || halloween) && serviceFilterEnabled && !upcoming && serviceControls}
+          {filterControls}
           {showCatalogueFilters && hasFilters && (
             <div className="filter-chips" role="group" aria-label="Applied filters">
               {chips.map(chip => (

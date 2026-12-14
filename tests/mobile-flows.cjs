@@ -158,7 +158,7 @@ if (require.main === module) (async()=>{
   await page.getByRole('button',{name:'Film & TV watchlist'}).click();
   const watchlistFilters=page.locator('button[aria-controls="watchlist-filters-panel"]');
   const fromYear=page.getByRole('combobox',{name:'From year',exact:true});
-  const applyExtra=page.getByRole('button',{name:'Apply extra filters'});
+  const applyExtra=page.getByRole('button',{name:/^Show (results|[0-9]+ titles?)$/});
   await watchlistFilters.click();
   const sheet=page.getByRole('dialog',{name:'Filters'});
   for(const width of [320,390,768]) {
@@ -246,7 +246,7 @@ if (require.main === module) (async()=>{
   } finally { releaseBrowse(); }
   await page.locator('.results-bar').getByText(/0 titles/).waitFor();
   assert.equal(await catalogueFilters.getAttribute('aria-expanded'),'false');
-  console.log('PASS Apply extra filters closes Watchlist and Films, retains selections and exposes loading and results.');
+  console.log('PASS Show results closes Watchlist and Films, retains selections and exposes loading and results.');
   console.log('PASS mobile game counts/empty filters/preference retention, 320–1440px layouts, photo select/cancel/save/change/remove/decode recovery/close interruption, account back/focus/Escape, interrupted sync/retry, watchlist undo and individual/bulk/repeated episode undo.');
   await a.context.close();
  } catch(e) { console.error('QA location',lastPage?.url()); if(lastPage) console.error('QA headings',await lastPage.locator('h1,h2,h3').allTextContents()); throw e; } finally {await browser.close();}

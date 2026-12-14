@@ -1,27 +1,33 @@
 /* Catalogue and Watchlist share one set of applied filters. */
 :root { --filter-sheet-width: 514px; }
-.scene-app .intro .filters-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.scene-app .intro .filters-heading .daylight-page-heading { margin: 0; min-width: 0; }
-.scene-app .filters-toggle { flex: none; gap: 7px; padding: 9px 13px; }
-.filters-toggle b, .watchlist-control-row .filter-count {
+.scene-app .intro:has(.search-with-filters) { margin-bottom: 0; }
+.scene-app .intro:has(.search-with-filters) .daylight-page-heading { margin-bottom: 16px; }
+.scene-app .intro .search-with-filters {
+  --field-size: 48px;
   display: grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  border-radius: 14px;
-  padding-inline: 4px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 800 12px/1 var(--control-font);
+  grid-template-columns: minmax(0, 1fr) var(--field-size);
+  align-items: center;
+  gap: 10px;
 }
-.scene-app .filters-heading ~ .daylight-catalogue-toolbar { padding: 14px 0 8px; border: 0; }
-.scene-app .intro:has(.filters-heading) { margin-bottom: 0; }
+.scene-app .search-with-filters .search-region { min-width: 0; }
+.scene-app .search-with-filters .search-form {
+  height: var(--field-size);
+  min-height: var(--field-size);
+  padding: 0 4px 0 15px;
+  border-radius: 14px;
+  gap: 0;
+}
+.scene-app .search-with-filters .search-form input { height: 100%; padding-inline: 10px; }
+.scene-app .search-with-filters .search-form > svg { width: 19px; height: 19px; flex: none; }
+.scene-app .filters-toggle {
+  width: var(--field-size, 48px);
+  height: var(--field-size, 48px);
+  padding: 0;
+  border-radius: 14px;
+  line-height: 0;
+}
+.scene-app .filters-toggle svg { display: block; margin: 0; }
+.scene-app .search-with-filters ~ .daylight-catalogue-toolbar { padding: 14px 0 8px; border: 0; }
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
@@ -135,7 +141,6 @@ dialog.scene-filters {
   font: 800 1.5rem/1.25 var(--control-font);
   letter-spacing: -.045em;
 }
-.filters-head [role="status"] { color: var(--muted); font-size: .8125rem; font-weight: 600; }
 .scene-filters .filters-close {
   display: grid;
   place-items: center;
@@ -162,7 +167,7 @@ dialog.scene-filters {
   overscroll-behavior: contain;
 }
 .filters-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.filters-body > label, .filters-pair label, .filters-single label {
+.filters-body > label, .filters-pair label {
   display: grid;
   gap: 7px;
   min-width: 0;
@@ -221,8 +226,20 @@ dialog.scene-filters {
 }
 .filters-switch input:checked { background: var(--accent); }
 .filters-switch input:checked::before { background: var(--on-accent); transform: translateX(18px); }
-.filter-presets-menu summary, .filters-body .edit-services { min-height: 44px; }
-.filters-body .edit-services { justify-self: start; }
+.filter-presets-menu summary { min-height: 44px; }
+.filter-services { margin-top: -10px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.filter-services-header, .filter-services-header h3, .filter-providers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.filter-services-header { justify-content: space-between; margin-bottom: 2px; }
+.filter-services-header h3 { margin: 0; font: 750 1rem/1.25 var(--control-font); letter-spacing: -.02em; }
+.filter-services-header h3 svg { color: var(--muted); }
+.filter-services-header .text-button { gap: 3px; font-size: .8125rem; }
+.filter-providers { gap: 7px; }
+.filter-providers .filter-button { gap: 5px; padding: 8px 13px; font-weight: 650; }
 .scene-filters .filters-foot {
   border-top: 1px solid var(--border);
   gap: 16px;
@@ -262,8 +279,14 @@ dialog.scene-filters {
   .scene-filters .filters-foot .text-button { font-size: .8125rem; }
   .scene-app .compact-page .catalogue .results-bar { font-size: .8125rem; }
 }
+@media (max-width: 360px) {
+  .scene-app .intro .search-with-filters { --field-size: 44px; gap: 8px; }
+  .scene-app .search-with-filters .search-form { padding-left: 11px; }
+  .scene-app .search-with-filters .search-form input { padding-inline: 8px; }
+  .filter-providers .filter-button { padding-inline: 10px; font-size: .8125rem; }
+  .scene-filters .filters-head h2 { font-size: 1.25rem; }
+}
 @media (max-width: 359px) {
-  .scene-app .filters-toggle { padding-inline: 9px; gap: 5px; }
   .scene-filters .filters-head { padding-left: 14px; }
   .filters-body, .scene-filters .filters-foot { padding-inline: 14px; }
   .scene-filters .filters-foot { gap: 9px; }
