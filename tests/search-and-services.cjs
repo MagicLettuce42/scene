@@ -205,28 +205,27 @@ async function browserTest() {
     p = f.page;
   const b = (name) => p.getByRole("button", { name, exact: true });
   const nav = (name) => p.locator("nav:visible").getByRole("button", { name, exact: true }).first().click();
-  const checkFilterButton = async (count) => {
-    const toggle = p.locator(".search-intro").getByRole("button", { name: "Filters", exact: true });
-    for (const width of [320, 393, 768, 1280, 390]) {
+  const filterButton = p.getByRole("button", { name: /^Filters and services/ });
+  const sheet = p.locator("dialog#catalogue-filters");
+  const checkFilterButton = async (active) => {
+    await filterButton.waitFor();
+    assert.equal(await filterButton.count(), 1);
+    assert.equal(await filterButton.getAttribute("aria-label"), active ? "Filters and services, 1 active filter" : "Filters and services");
+    assert.equal(await p.locator(".intro").getByRole("button", { name: "My services" }).count(), 0);
+    for (const width of [320, 360, 393, 768, 1280, 390]) {
       await p.setViewportSize({ width, height: 844 });
-      const metrics = await toggle.evaluate(button => {
+      const fits = await filterButton.evaluate(button => {
         const box = button.getBoundingClientRect();
+        const field = button.parentElement.querySelector("form[role=search]").getBoundingClientRect();
         const icon = button.querySelector("svg").getBoundingClientRect();
-        const text = document.createRange();
-        text.selectNodeContents([...button.childNodes].find(node => node.textContent.trim() === "Filters"));
-        const label = text.getBoundingClientRect();
-        const badge = button.querySelector("b");
-        const parts = [icon, label, ...(badge ? [badge.getBoundingClientRect()] : [])];
-        return {
-          count: badge?.textContent ?? "",
-          fits: box.height >= 44 && box.right <= innerWidth && box.left >= 0 &&
-            parts.every((part, i) => part.width > 0 && part.left >= box.left && part.right <= box.right &&
-              Math.abs(part.top + part.height / 2 - box.top - box.height / 2) < 3 &&
-              (!i || part.left > parts[i - 1].right)),
-        };
+        const size = innerWidth <= 360 ? 44 : 48;
+        return !button.textContent.trim() && box.width === size && box.height === size &&
+          field.height === size && field.width >= 200 && Math.abs(field.top - box.top) < 1 &&
+          box.left >= field.right + 8 && box.right <= innerWidth &&
+          Math.abs(icon.left + icon.width / 2 - box.left - box.width / 2) < 1 &&
+          Math.abs(icon.top + icon.height / 2 - box.top - box.height / 2) < 1;
       });
-      assert.equal(metrics.count, count);
-      assert.ok(metrics.fits, `Search filter icon, label and count should fit on one row at ${width}px`);
+      assert.ok(fits, `One centred sliders icon beside the search field at ${width}px`);
     }
   };
   const errors = [],
@@ -315,11 +314,18 @@ async function browserTest() {
     await p.locator(".mobile-nav button").first().waitFor();
     if (await b("Essential only").isVisible()) await b("Essential only").click();
     await nav("Search");
-    await checkFilterButton("");
-    await b("Filters").click();
+    await checkFilterButton(false);
+    await filterButton.click();
+    const netflix = sheet.getByRole("button", { name: "Netflix", exact: true });
+    await netflix.click();
+    assert.equal(await netflix.getAttribute("aria-pressed"), "true");
+    await p.keyboard.press("Escape");
+    await filterButton.click();
+    assert.equal(await netflix.getAttribute("aria-pressed"), "false");
     await p.getByRole("combobox", { name: "From year", exact: true }).selectOption("2020");
-    await b("Apply extra filters").click();
-    await checkFilterButton("1");
+    await b("Show results").click();
+    await sheet.waitFor({ state: "hidden" });
+    await checkFilterButton(true);
     await b("Clear all").click();
     await p.locator(".search-ideas summary").click();
     await widths("ideas");
@@ -343,7 +349,9 @@ async function browserTest() {
     await p.locator(".search-interpretation").waitFor();
     assert.equal(queries[0], "Something like Stranger Things");
     await b("Clear search").click();
-    await b("My services").click();
+    await filterButton.click();
+    await netflix.click();
+    await b("Manage my services").click();
     await p.locator(".sub-heading").click();
     await p.locator(".sub-total").getByText("£18.15").waitFor();
     await widths("cost");
@@ -355,6 +363,9 @@ async function browserTest() {
     await p.locator(".sub-body article").filter({ hasText: "Netflix" }).locator(".sub-list").click();
     assert.equal(await p.locator(".sub-title").count(), 2);
     await b("Done").click();
+    await netflix.waitFor();
+    assert.equal(await netflix.getAttribute("aria-pressed"), "true");
+    await b("Close filters").click();
     await nav("Library");
     await b("Friends").click();
     await p.getByText("Waiting for Sam to agree.").waitFor();

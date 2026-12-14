@@ -68,19 +68,25 @@ function nodes(value) {
   if (Array.isArray(value)) return value.flatMap(nodes);
   // Watchlist controls now live in explicit disclosure-panel slots.
   const slots = value.type === get('app/components/watchlist-toolbar.js').default
-    ? ['filters', 'collections', 'sort', 'settings', 'syncDetails'].flatMap(key => nodes(value.props[key])) : [];
+    ? ['collections', 'sort', 'settings', 'syncDetails'].flatMap(key => nodes(value.props[key])) : [];
   return [value, ...nodes(value.props?.children), ...slots];
 }
 const node = predicate => { const found = nodes(tree).find(predicate); assert.ok(found, 'expected UI node'); return found; };
 const scope = () => node(n => n.type === get('app/components/service-scope.js').default);
 const drawer = () => nodes(tree).find(n => n.type === get('app/components/motion-drawer.js').default);
-const service = () => node(n => n.props?.['aria-label'] === 'Service');
+const service = (key) => {
+  const group = node(n => n.props?.['aria-label'] === 'Search within');
+  const choices = nodes(group).filter(n => n.type === 'button');
+  assert.equal(choices.filter(n => n.props['aria-pressed']).length, 1);
+  const choice = choices.find(n => key ? n.props.value === key : n.props['aria-pressed']);
+  assert.ok(choice);
+  return choice;
+};
+const filterToggle = () => node(n => n.type === 'button' && n.props['aria-label']?.startsWith('Filters and services'));
 const extra = () => node(n => n.type === get('app/components/extra-filters.js').default);
 async function openFilters() {
   if (drawer()) return;
-  const watchlist = nodes(tree).find(n => n.type === get('app/components/watchlist-toolbar.js').default);
-  if (watchlist) watchlist.props.onFiltersOpen(true);
-  else node(n => n.type === 'button' && n.props['aria-controls'] === 'catalogue-filters').props.onClick();
+  filterToggle().props.onClick();
   await render();
   assert.ok(drawer());
 }
@@ -96,7 +102,8 @@ async function choose(value) {
   }
   await openFilters();
   const before = calls.length;
-  service().props.onChange({target:{value}}); await render();
+  if (service().props.value !== value) service(value).props.onClick();
+  await render();
   assert.equal(calls.length, before, 'editing a service does not issue a browse request');
   await apply();
 }
@@ -105,6 +112,30 @@ async function choose(value) {
     await render();
     const Navigation = get('app/components/scene-navigation.js').default;
     const nav = () => node(n => n.type === Navigation);
+    nav().props.onSurface('search'); await render();
+    const row = node(n => n.props?.className?.includes('search-with-filters'));
+    assert.equal(row.props.children[1], filterToggle());
+    assert.ok(nodes(row.props.children[0]).some(n => n.props?.id === 'search'));
+    assert.equal(filterToggle().props.children.props.size, 20);
+    assert.equal(filterToggle().props['aria-expanded'], false);
+    assert.ok(!nodes(tree).some(n => n.type === get('app/components/service-scope.js').default));
+    await openFilters();
+    assert.equal(filterToggle().props['aria-expanded'], true);
+    assert.equal(drawer().props.children[0].props.className, 'filter-services');
+    service('netflix').props.onClick(); await render();
+    assert.equal(service().props.value, 'netflix');
+    drawer().props.onClose(); await render(); await openFilters();
+    assert.equal(service().props.value, 'mine', 'dismiss discards the temporary selection');
+    service('disney').props.onClick(); await render();
+    library.selected = ['netflix']; await render();
+    assert.equal(service().props.value, 'mine', 'removed services cannot stay selected');
+    library.selected = ['netflix','disney']; await render();
+    service('netflix').props.onClick(); await render(); await apply();
+    assert.equal(filterToggle().props['aria-label'], 'Filters and services, 1 active filter');
+    assert.deepEqual(library.selected, ['netflix','disney']);
+    node(n => n.props?.children === 'Clear all').props.onClick(); await render();
+    assert.equal(filterToggle().props['aria-label'], 'Filters and services');
+    navigate('Discover'); await render();
     const searchFor = async query => {
       nav().props.onSurface('search'); await render();
       node(n => n.props?.id === 'search').props.onChange({target:{value:query}}); await render();

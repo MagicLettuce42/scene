@@ -22,7 +22,7 @@ async function openWatchlist(page) {
   }
   await p.setViewportSize({width:390,height:844});
   const before=f.writes, initial=JSON.stringify(f.document);
-  for(const name of ['Collections','Filters','Sort']) {
+  for(const name of ['Collections','Filters and services','Sort']) {
    const button=p.getByRole('button',{name,exact:true}); await button.click();
    assert.equal(await button.getAttribute('aria-expanded'),'true');
    await p.keyboard.press('Escape'); assert.equal(await button.evaluate(e=>e===document.activeElement),true);
@@ -39,10 +39,10 @@ async function openWatchlist(page) {
   await p.getByRole('combobox',{name:/^Availability/}).first().selectOption('available');
   await p.keyboard.press('Escape');
   await cards.first().waitFor();
-  await p.getByRole('button',{name:'Filters',exact:true}).click();
+  await p.getByRole('button',{name:/^Filters and services/}).click();
   assert.equal(await p.getByRole('combobox',{name:/^Availability/}).first().inputValue(),'all');
   await p.getByRole('combobox',{name:/^Availability/}).first().selectOption('available');
-  await p.getByRole('button',{name:'Apply extra filters'}).click();
+  await p.getByRole('button',{name:/^Show (results|[0-9]+ titles?)$/}).click();
   await p.getByRole('heading',{name:'No titles match this view'}).waitFor();
   await p.getByRole('button',{name:'Sort',exact:true}).click();
   await p.getByRole('combobox',{name:'Sort by',exact:true}).selectOption('az');
