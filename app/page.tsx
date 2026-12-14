@@ -2,6 +2,7 @@
 import { setClientRegion } from "../lib/region-client";
 import { regionInfo, type Region } from "../lib/region";
 import RegionSelect from "./components/region-select";
+import { appliedFilters, defaultFilters, sortLabels, type BrowseFilters } from "../lib/browse-filters";
 import MotionDrawer from "./components/motion-drawer";
 import SceneMotion from "./components/scene-motion";
 import WatchlistToolbar from "./components/watchlist-toolbar";
@@ -52,7 +53,7 @@ import {
   noExtraFilters,
   extraParams,
   matchesExtra,
-  hasExtraFilters,
+  parseExtraFilters,
   type ExtraFilters,
 } from "../lib/catalogue-filters";
 import Tonight from "./components/tonight";
@@ -110,6 +111,7 @@ import {
   X,
   ArrowUpRight,
   ArrowRight,
+  ArrowDownWideNarrow,
   SlidersHorizontal,
   Film,
   Clapperboard,
@@ -303,8 +305,12 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     [sort, setSort] = useState("recommended"),
     [extra, setExtra] = useState<ExtraFilters>(noExtraFilters);
   const offer = "all";
-  const [showFilters, setShowFilters] = useState(false),
-    [detail, setDetail] = useState<Title | null>(null),
+  const [filterDraft, setFilterDraft] = useState<BrowseFilters | null>(null);
+  const showFilters = filterDraft !== null;
+  const resultBar = useRef<HTMLDivElement>(null);
+  const filterButton = useRef<HTMLButtonElement>(null);
+  const [filterError, setFilterError] = useState("");
+  const [detail, setDetail] = useState<Title | null>(null),
     [detailBusy, setDetailBusy] = useState(false),
     [detailError, setDetailError] = useState("");
   const [dialog, setDialog] = useState<
@@ -352,6 +358,11 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     [hideWatched, setHideWatched] = useState(true),
     [watchlistTab, setWatchlistTab] = useState("saved"),
     [discoverGenres, setDiscoverGenres] = useState<string[]>([]);
+  const applied: BrowseFilters = { provider: activeProvider, genre, sort, hideWatched, extra, availability };
+  function setShowFilters(open: boolean) {
+    setFilterError("");
+    setFilterDraft(open ? applied : null);
+  }
   const mergeDiscoverGenres = useCallback(
     (genres: string[]) =>
       setDiscoverGenres((previous) => {
@@ -577,9 +588,6 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     setHideWatched(true);
     setExtra(noExtraFilters());
   }
-  function clearFilters() {
-    resetFilters();
-  }
   function restoreTab(t: TabSnapshot) {
     setSearchPage(t.searchPage || 1); setSearchHasMore(t.searchHasMore === true); setSearchMoreBusy(false); setSearchMoreError("");
     setSearchPeople(t.people || []);
@@ -595,7 +603,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     setSubmitted(t.submitted);
     setResults(t.results);
     setSearchError(t.searchError || "");
-    setShowFilters(Boolean(t.showFilters));
+    setShowFilters(false);
     setHideWatched(t.hideWatched);
     setWatchlistTab(t.watchlistTab);
     restoreScroll.current = t.scroll;
@@ -616,7 +624,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
       submitted: searching || searchChecking ? "" : submitted,
       results,
       searchError,
-      showFilters,
+      showFilters: false,
       hideWatched,
       watchlistTab,
       scroll:
@@ -750,7 +758,6 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     query,
     submitted,
     results,
-    showFilters,
     hideWatched,
     watchlistTab,
     upcomingFilters,
@@ -793,10 +800,10 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     const previous = previousNaturalSearch.current;
     previousNaturalSearch.current = { query: submitted, services: naturalServiceScope };
     if (submitted && (parseSearchIntent(submitted) || discoveryQuery(submitted)?.type === "screen") && previous.query === submitted && previous.services !== naturalServiceScope)
-      void search(undefined, submitted);
+      void search(undefined, submitted, false, true);
   }, [submitted, naturalServiceScope]);
 
-  async function search(e?: React.FormEvent, searchText = query, showGuide = false) {
+  async function search(e?: React.FormEvent, searchText = query, showGuide = false, retainGenre = false) {
     e?.preventDefault();
     userNavigated.current = true;
     startApplied.current = true;
@@ -822,7 +829,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     setSearchPeople([]);
     setSearchPeopleHasMore(false);
     setSearchPeopleMessage("");
-    setGenre("all");
+    if (!retainGenre && surface !== "search") setGenre("all");
     setGuideOpen(showGuide);
     setSubmitted(q);
     restoreScroll.current = null;
@@ -850,7 +857,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         setSearchError(data.message || "");
       });
     } catch (e) {
-      if ((e as Error).name !== "AbortError") {
+      if (!controller.signal.aborted && (e as Error).name !== "AbortError") {
         setSearchError(
           (e as Error).message || "Search could not finish. Please try again.",
         );
@@ -987,21 +994,26 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           : Array.from(new Set(base.flatMap((t) => t.genres))).sort(),
     [base, browsing, browse.genres, view, submitted, discoverGenres],
   );
-  const filtered = useMemo(() => {
+  const matchingTitles = useCallback((filters: BrowseFilters) => {
+    const { provider, genre, hideWatched, availability, extra } = filters;
+    const services = selected.includes(provider) ? [provider] : selected;
     const scoped =
       view === "watchlist" && !submitted
         ? base.filter(
             (t) =>
               (genre === "all" || t.genres.includes(genre)) &&
-              (activeProvider === "mine" || myOffers(t.offers, activeServices).length > 0) &&
+              (provider === "mine" || myOffers(t.offers, services).length > 0) &&
               (watchlistTab !== "saved" ||
                 availability === "all" ||
-                watchlistAvailability(t, activeServices) === availability),
+                watchlistAvailability(t, services) === availability),
           )
-        : filterTitles(base, { kind, genre, offer, provider: "all", mine: true, selected: activeServices });
-    const a = (
+        : filterTitles(base, { kind, genre, offer, provider: "all", mine: true, selected: services });
+    return (
       view === "watchlist" && !submitted ? scoped : visibleSuggestions(scoped, feedback, !guide && hideWatched)
     ).filter((t) => matchesExtra(t, extra));
+  }, [base, kind, offer, selected, view, submitted, feedback, guide, watchlistTab]);
+  const filtered = useMemo(() => {
+    const a = matchingTitles({ provider: activeProvider, genre, sort, hideWatched, extra, availability });
     return browsing
       ? a
       : sort === "rating"
@@ -1011,24 +1023,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           : sort === "newest"
             ? a.sort((a, b) => (b.year || 0) - (a.year || 0))
             : a;
-  }, [
-    base,
-    kind,
-    genre,
-    offer,
-    activeServices,
-    activeProvider,
-    sort,
-    browsing,
-    view,
-    submitted,
-    feedback,
-    guide,
-    hideWatched,
-    extra,
-    availability,
-    watchlistTab,
-  ]);
+  }, [matchingTitles, activeProvider, genre, sort, hideWatched, extra, availability, browsing]);
   const catalogueLoading =
     !ready ||
     searching ||
@@ -1081,8 +1076,15 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             : "Removed from My games",
     );
   }
-  const discovering = view === "discover" && !submitted,
-    hasFilters = (view === "watchlist" && availability !== "all") || activeProvider !== "mine" || genre !== "all" || sort !== "recommended" || !hideWatched || hasExtraFilters(extra);
+  const discovering = view === "discover" && !submitted;
+  const watchlistScreen = view === "watchlist" && !submitted;
+  const specialLibrary = watchlistScreen && ["shared", "watching", "calendar", "stats"].includes(watchlistTab);
+  const filterContext = {
+    service: serviceName, watchlist: watchlistScreen, saved: watchlistScreen && watchlistTab === "saved",
+    serviceOnly: specialLibrary, series: browsing ? view === "series" : searchScope === "series",
+  };
+  const chips = appliedFilters(applied, filterContext);
+  const hasFilters = chips.length > 0;
   const filterDescription = [
     view !== "watchlist" || activeProvider !== "mine" ? `Services: ${serviceScope}` : null,
     genre !== "all" ? `Genre: ${genre}` : null,
@@ -1096,8 +1098,36 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   ].filter(Boolean).join(" · ");
   function changeFilters() {
     setShowFilters(true);
-    requestAnimationFrame(() => (document.querySelector("#catalogue-filters select") as unknown as HTMLSelectElement | null)?.focus());
   }
+  function returnToFilters(reveal = false) {
+    requestAnimationFrame(() => {
+      const trigger = filterButton.current ?? resultHeading.current;
+      trigger?.focus({ preventScroll: true });
+      if (reveal) (resultBar.current ?? trigger)?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+  }
+  function updateFilters(next: BrowseFilters) {
+    restoreScroll.current = null;
+    setProvider(selected.includes(next.provider) ? next.provider : "mine");
+    if (!specialLibrary) {
+      setGenre(next.genre);
+      setSort(next.sort);
+      setExtra(next.extra);
+      setHideWatched(next.hideWatched);
+      if (filterContext.saved) setAvailability(next.availability);
+    }
+    setShowFilters(false);
+    returnToFilters(true);
+  }
+  function applyExtraFilters(draft: BrowseFilters) {
+    const parsed = parseExtraFilters(new URLSearchParams(extraParams(draft.extra)));
+    if (!parsed) {
+      setFilterError("Choose a From year no later than the To year.");
+      return;
+    }
+    updateFilters({ ...draft, extra: parsed });
+  }
+
   const [showMoreDiscover, setShowMoreDiscover] = useState(false);
   const homePage=discovering && !surface;
   const hubPage=discovering && (surface==="library" || surface==="calendar");
@@ -1114,8 +1144,6 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   });
   const displayedHomeSections = showMoreDiscover ? visibleHomeSections : visibleHomeSections.slice(0, 2);
   const halloweenHome = false;
-  const specialLibrary =
-    view === "watchlist" && !submitted && ["shared", "watching", "calendar", "stats"].includes(watchlistTab);
   const serviceFilterEnabled = !curated && searchScope!=="manga" && searchScope!=="games" && !gaming && !(specialLibrary && ["shared", "stats"].includes(watchlistTab));
   const serviceFilter = (
     <label htmlFor="service-filter">
@@ -1208,79 +1236,108 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         ],
       },
     ];
-  const watchlistScreen = view === "watchlist" && !submitted;
   const catalogueScreen = !watchlistScreen && !discovering && !upcoming && !gaming;
-  const filterControls = (<div id="catalogue-filters" className="filter-panel">
-              {!specialLibrary && <FilterPresets presets={library.filterPresets}
-                current={{ view: view as FilterPreset["view"], provider: activeProvider, genre, sort, hideWatched, extra }}
-                onSave={p => { library.setFilterPreset(p.id, p); setToast(`Saved filter “${p.name}”`); }}
-                onRemove={id => library.setFilterPreset(id, null)}
-                onApply={p => { navigate(p.view); setSubmitted(""); setQuery(""); setProvider(selected.includes(p.provider) ? p.provider : "mine");
-                  setGenre(p.genre); setSort(p.sort); setHideWatched(p.hideWatched); setExtra(p.extra); setShowFilters(true);
-                  setToast(`Applied “${p.name}”${p.provider !== "mine" && !selected.includes(p.provider) ? " using your current services" : ""}`); }} />}
-              {!specialLibrary && (
-                <>
-                  <label>
-                    Genre
-                    <SelectControl value={genre} onChange={(e) => setGenre(e.target.value)}>
-                      <option value="all">All genres</option>
-                      {genres.map((g) => (
-                        <option key={g}>{g}</option>
-                      ))}
-                    </SelectControl>
-                  </label>
-                  {!discovering && view !== "watchlist" && (
-                    <label>
-                      Sort by
-                      <SelectControl value={sort} onChange={(e) => setSort(e.target.value)}>
-                        <option value="recommended">{browsing ? "Most popular" : "Relevance"}</option>
-                        <option value="newest">Newest first</option>
-                        <option value="az">Title A–Z</option>
-                        <option value="rating">Highest rated</option>
-                      </SelectControl>
-                    </label>
-                  )}
-                  {view !== "watchlist" && (
-                    <label className="check-filter">
-                      <input
-                        type="checkbox"
-                        checked={hideWatched}
-                        onChange={(e) => setHideWatched(e.target.checked)}
-                      />
-                      Hide watched titles
-                    </label>
-                  )}
-                  <ExtraFilterFields
-                    value={extra}
-                    onChange={setExtra}
-                    onReset={resetFilters}
-                    series={view === "series"}
-                  />
-                </>
-              )}
-            </div>);
+  const showCatalogueFilters = serviceFilterEnabled && !upcoming && !guide;
+  function countResults(items: Title[]) {
+    return submitted && (searchScope === "series" || searchScope === "movie")
+      ? items.filter(t => t.kind === searchScope).length : items.length;
+  }
+  const resultCount = countResults(filtered);
+  function editFilters(change: Partial<BrowseFilters>) {
+    setFilterError("");
+    setFilterDraft(current => current && { ...current, ...change });
+  }
+  const draftCount = filterDraft ? appliedFilters(filterDraft, filterContext).length : 0;
+  // Watchlist is local. Catalogue batches can change after Apply, so never
+  // present the previous batch size as the result of a new server query.
+  function countDraft(draft: BrowseFilters) {
+    if (specialLibrary || discovering || catalogueLoading) return null;
+    if (!watchlistScreen && (searchChecking || draft.provider !== activeProvider)) return null;
+    if (browsing && (browseError || draft.genre !== genre || draft.sort !== sort ||
+      (Object.keys(extra) as (keyof ExtraFilters)[]).some(key => draft.extra[key] !== extra[key]))) return null;
+    return countResults(matchingTitles(draft));
+  }
+  const draftMatches = filterDraft && countDraft(filterDraft);
+  const filterSummary = draftMatches !== null
+    ? `${draftMatches} ${draftMatches === 1 ? "title" : "titles"}`
+    : draftCount ? `${draftCount} selected` : "";
+  const filterControls = filterDraft && showCatalogueFilters && (
+    <MotionDrawer
+      id={watchlistScreen ? "watchlist-filters-panel" : "catalogue-filters"}
+      summary={filterSummary}
+      serviceOnly={specialLibrary}
+      onClose={() => { setShowFilters(false); returnToFilters(); }}
+      onReset={() => editFilters(defaultFilters())}
+      onApply={() => applyExtraFilters(filterDraft)}
+    >
+      <div className={specialLibrary ? "filters-single" : "filters-pair"}>
+        {!specialLibrary && <label>Genre
+          <SelectControl value={filterDraft.genre} data-set={filterDraft.genre !== "all"}
+            onChange={e => editFilters({ genre: e.target.value })}>
+            <option value="all">All genres</option>
+            {filterDraft.genre !== "all" && !genres.includes(filterDraft.genre) && <option>{filterDraft.genre}</option>}
+            {genres.map(g => <option key={g}>{g}</option>)}
+          </SelectControl>
+        </label>}
+        <label>Service
+          <SelectControl aria-label="Service" value={selected.includes(filterDraft.provider) ? filterDraft.provider : "mine"} disabled={!selected.length}
+            data-set={filterDraft.provider !== "mine"} onChange={e => editFilters({ provider: e.target.value })}>
+            <option value="mine">My services</option>
+            {regionalServices.filter(s => selected.includes(s.key)).map(s =>
+              <option key={s.key} value={s.key}>{s.name}</option>)}
+          </SelectControl>
+        </label>
+      </div>
+      {filterContext.saved && <label>Availability
+        <SelectControl value={filterDraft.availability} data-set={filterDraft.availability !== "all"}
+          onChange={e => editFilters({ availability: cleanAvailabilityFilter(e.target.value) })}>
+          {Object.entries(availabilityLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </SelectControl>
+      </label>}
+      {!specialLibrary && <>
+        <ExtraFilterFields value={filterDraft.extra} onChange={extra => editFilters({ extra })} series={filterContext.series} />
+        {!watchlistScreen && <label className="filters-switch">Hide watched titles
+          <input type="checkbox" role="switch" checked={filterDraft.hideWatched}
+            onChange={e => editFilters({ hideWatched: e.target.checked })} />
+        </label>}
+        {filterError && <p role="alert" className="error-notice">{filterError}</p>}
+        <details className="filter-presets-menu">
+          <summary>Saved filters</summary>
+          <FilterPresets presets={library.filterPresets}
+            current={{ view: (submitted ? "discover" : view) as FilterPreset["view"], provider: filterDraft.provider,
+              genre: filterDraft.genre, sort: filterDraft.sort, hideWatched: filterDraft.hideWatched, extra: filterDraft.extra }}
+            onSave={p => { library.setFilterPreset(p.id, p); setToast(`Saved filter “${p.name}”`); }}
+            onRemove={id => library.setFilterPreset(id, null)}
+            onApply={p => {
+              navigate(p.view); setSubmitted(""); setQuery(""); setShowFilters(false);
+              setProvider(selected.includes(p.provider) ? p.provider : "mine");
+              setGenre(p.genre); setSort(p.sort); setHideWatched(p.hideWatched); setExtra(p.extra);
+              setToast(`Applied “${p.name}”${p.provider !== "mine" && !selected.includes(p.provider) ? " using your current services" : ""}`);
+            }} />
+        </details>
+      </>}
+      <button type="button" className="text-button edit-services"
+        onClick={() => { setShowFilters(false); setDialog("services"); }}>Edit my services</button>
+    </MotionDrawer>
+  );
+  const filterToggle = (
+    <button ref={filterButton} type="button" className={`filter-button filters-toggle ${hasFilters || showFilters ? "active" : ""}`}
+      aria-label="Filters" aria-expanded={showFilters} aria-controls="catalogue-filters"
+      aria-haspopup="dialog" onClick={changeFilters}>
+      <SlidersHorizontal size={18} />Filters{hasFilters && <b>{chips.length}</b>}
+    </button>
+  );
   const serviceControls = <ServiceScope selected={selected} provider={activeProvider} disabled={!ready}
     compact={discovering && halloween} history={watchlistScreen} onManage={() => setDialog("services")}
     onChange={value => { restoreScroll.current = null; setProvider(value); }}/>;
   const catalogueActions = (
             <div className="catalogue-actions">
-
               {submitted && (
                 <button className="text-button" aria-label="Clear search" onClick={clearSearch}>
                   <X size={15} /><span className="discovery-action-label">Clear search</span>
                 </button>
               )}
-              {serviceFilterEnabled && !upcoming && (
-                <button
-                  className={`filter-button ${showFilters ? "active" : ""}`}
-                  aria-label="Filters"
-                  aria-expanded={showFilters}
-                  aria-controls="catalogue-filters"
-                  onClick={() => setShowFilters(!showFilters)}
-                >
-                  <SlidersHorizontal size={16} /><span className="discovery-action-label">Filters</span> {hasFilters && <span className="active-dot" />}
-                </button>
-              )}
+              {homePage && showCatalogueFilters && filterToggle}
               {!discovering && serviceFilterEnabled && !specialLibrary && !upcoming && !gaming && (
                 <button
                   className="icon-button shuffle"
@@ -1360,7 +1417,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         className={`page compact-page density-${library.home.density} ${view === "films" || view === "series" ? "library-browse" : ""} ${halloweenHome ? "seasonal-home" : discovering && !halloween ? "screening-home" : ""} ${watchlistScreen ? "watchlist-page" : ""}`}
       >
         <AppUpdateNotice pending={library.pending} />
-        {view==="manga"&&!submitted&&<Suspense fallback={<p role="status">Loading manga…</p>}><MangaView initialTab={mangaInitialTab} collection={library.manga} onUpdate={library.updateManga} syncStatus={library.status} syncMessage={library.message}/></Suspense>}
+        {view==="manga"&&!submitted&&<Suspense fallback={<Skeletons count={6} label="Loading manga…" />}><MangaView initialTab={mangaInitialTab} collection={library.manga} onUpdate={library.updateManga} syncStatus={library.status} syncMessage={library.message}/></Suspense>}
         {(homePage||hubPage)&&ready&&<SectionBoundary section={surface||"home"}><SceneHub
           leaving={updates.rows.filter(r=>r.kind==="leaving"&&r.fresh)} readUpdate={id=>updates.mark([id])}
           library={library} surface={surface} onPick={setSpotlightKey} actions={cardActions} onEpisodes={onEpisodes}
@@ -1370,7 +1427,12 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         /></SectionBoundary>}
         {!(view==="manga"&&!submitted)&&!hubPage&&<div>
         {!homePage&&!guide&&<section className={searchPageOpen ? "intro search-intro" : "intro"}>
-          {searchPageOpen ? (
+          {showCatalogueFilters && !watchlistScreen ? (
+            <div className="filters-heading">
+              <h1 className="daylight-page-heading">{searchPageOpen ? "Search" : browsing ? (view === "films" ? "Films" : "TV series") : heading}</h1>
+              {filterToggle}
+            </div>
+          ) : searchPageOpen ? (
             <div className="scene-heading">
               <h1 className="daylight-page-heading">Search</h1>
               {serviceFilterEnabled && <button disabled={!ready} onClick={() => setDialog("services")}>
@@ -1378,7 +1440,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               </button>}
             </div>
           ) : <h1 className="daylight-page-heading">{curated ? "Search" : heading}</h1>}
-          {library.theme!=="daylight"&&library.theme!=="midnight"&&<button className="daylight-theme-invite text-button" onClick={()=>library.setTheme("daylight")}>Try the new Daylight theme</button>}
+          {!showCatalogueFilters&&library.theme!=="daylight"&&library.theme!=="midnight"&&<button className="daylight-theme-invite text-button" onClick={()=>library.setTheme("daylight")}>Try the new Daylight theme</button>}
           <div className="daylight-search-area">
             <div className="search-region" ref={searchRegion} onFocusCapture={()=>setSearchFocused(true)} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();document.getElementById("search")?.focus();setSearchFocused(false);}}}>
           <form className="search-form" onSubmit={search} role="search">
@@ -1410,7 +1472,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           </form>
           <SearchSuggestions query={query} accountId={account.id} selected={activeServices} active={searchFocused&&searchScope!=="manga"&&searchScope!=="games"} onChoose={t=>{setSearchFocused(false);openTitle(t);}} onSearch={q=>{setQuery(q);void search(undefined,q);}}/>
             </div>
-            {searchPageOpen && serviceFilterEnabled && catalogueActions}
+            {searchPageOpen && serviceFilterEnabled && <button className="text-button browse-services" onClick={() => setDialog("services")}><Layers size={17} />My services</button>}
           </div>
           {curated && <div className="curated-controls">{catalogueActions}</div>}
           {!exploreSearch && !curated && <div className="daylight-catalogue-toolbar">
@@ -1422,7 +1484,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           </div>}
         </section>}
         <section className="catalogue" aria-labelledby={guide ? undefined : "results-heading"}>
-          {!guide && !watchlistScreen && <div className={submitted ? "sr-only" : halloweenHome ? "halloween-catalogue-heading" : "catalogue-heading"}>
+          {!guide && !watchlistScreen && <div className={submitted || browsing ? "sr-only" : halloweenHome ? "halloween-catalogue-heading" : "catalogue-heading"}>
             <div>
               <h2 ref={resultHeading} id="results-heading" tabIndex={-1}>
                 {heading}
@@ -1438,37 +1500,54 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             groups={watchlistGroups} syncStatus={library.status} syncDetails={<SyncStatus {...library}/>}
             collectionName={library.collections.find(c=>c.id===activeCollection)?.name}
             collections={<PersonalCollections collections={library.collections} saved={saved} active={activeCollection} onSelect={setActiveCollection} disabled={!ready} onCreate={name=>setActiveCollection(library.createCollection(name))} onRename={library.renameCollection} onDelete={library.deleteCollection} onMember={library.collectionMember}/>}
-            filters={<>{serviceFilterEnabled && serviceControls}{watchlistTab === "saved" && <label className="watchlist-availability-filter">Availability<SelectControl value={availability} onChange={e=>setAvailability(e.target.value as AvailabilityFilter)}>{Object.entries(availabilityLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</SelectControl></label>}{filterControls}</>}
-            filtersOpen={showFilters} onFiltersOpen={setShowFilters} filtersActive={hasFilters}
+            filterButtonRef={filterButton} filters={filterControls}
+            filtersOpen={showFilters} onFiltersOpen={setShowFilters} filterCount={chips.length}
             sort={<label className="watchlist-sort">Sort by<SelectControl value={sort} onChange={e=>setSort(e.target.value)}><option value="recommended">Relevance</option><option value="newest">Newest first</option><option value="az">Title A–Z</option><option value="rating">Highest rated</option></SelectControl></label>}
             settings={<><p className="fine-print">Your saved history includes unavailable titles. Service filters show subscription and free offers only.</p><WatchlistTools automatic={library.autoAvailability} onAutomatic={library.setAutoAvailability} titles={saved} value={availability} onChange={setAvailability} onRefresh={library.refreshTitles}/></>}
             canShuffle={!specialLibrary && filtered.length>0} onShuffle={()=>openTitle(filtered[Math.floor(Math.random()*filtered.length)])}
           />}
-          {homePage&&hasFilters&&<div className="scene-home-filter"><button className="text-button" onClick={clearFilters}>Clear filters</button>{catalogueActions}</div>}
-          {!guide && !watchlistScreen && !catalogueScreen && (!discovering || halloween) && serviceFilterEnabled && !upcoming && <div className={discovering && !halloween ? "discover-services-outside" : undefined}>{serviceControls}</div>}
-          {!guide && !watchlistScreen && serviceFilterEnabled && !upcoming && (
-            <MotionDrawer open={showFilters}>{catalogueScreen && serviceControls}{discovering && !halloween && <div className="discover-services-inside">{serviceControls}</div>}{filterControls}</MotionDrawer>
-          )}
-          {!guide && !curated && !specialLibrary && !upcoming && !gaming && !homePage && searchScope!=="manga" && searchScope!=="games" && (!discovering || hasFilters) && (
-            <div className="results-bar">
-              <p role="status" aria-live="polite">
-                {discovering
-                  ? "Filtered picks"
-                  : catalogueLoading
-                    ? browsing
-                      ? "Loading catalogue…"
-                      : "Searching titles…"
-                    : view === "watchlist" && !submitted
-                      ? `Showing ${filtered.length} of ${base.length} ${watchlistTab === "saved" ? "saved titles" : "titles in this view"}`
-                    : browsing && !hasFilters
-                      ? `${filtered.length} titles · from ${serviceScope}`
-                      : `${filtered.length} ${filtered.length === 1 ? "title" : "titles"}${browsing ? ` · from ${serviceScope}` : ""}${submitted ? ` · ${searchPeople.length} ${searchPeople.length === 1 ? "person" : "people"}${library.gamingEnabled ? ` · ${gameResults.length} ${gameResults.length === 1 ? "game" : "games"}` : ""}` : browsing ? " loaded" : ""}`}
-                {hasFilters && <button onClick={clearFilters}>Clear filters</button>}
-                {browsing && browseBusy && browse.page > 0 ? " · Loading more…" : ""}
-              </p>
+          {homePage && hasFilters && <div className="scene-home-filter">{catalogueActions}</div>}
+          {!guide && !watchlistScreen && !catalogueScreen && (!discovering || halloween) && serviceFilterEnabled && !upcoming && serviceControls}
+          {!watchlistScreen && filterControls}
+          {showCatalogueFilters && hasFilters && (
+            <div className="filter-chips" role="group" aria-label="Applied filters">
+              {chips.map(chip => (
+                <button key={chip.key} type="button" aria-label={`Remove ${chip.label}`}
+                  onClick={() => updateFilters({ ...applied, ...chip.remove })}>
+                  <span>{chip.label}<X size={15} aria-hidden="true" /></span>
+                </button>
+              ))}
+              <button className="text-button" type="button" onClick={() => updateFilters(defaultFilters())}>Clear all</button>
             </div>
           )}
-          {browsing && !needsServices && (browseError || browse.message) && (
+          {!guide && !curated && !specialLibrary && !upcoming && !gaming && !homePage && searchScope!=="manga" && searchScope!=="games" && (!discovering || hasFilters) && (
+            <div className="results-bar" ref={resultBar}>
+              <p role="status" aria-live="polite">
+                {discovering ? "Filtered picks" : catalogueLoading ? (
+                  <><LoaderCircle className="spin" size={16} aria-hidden="true" />{browsing ? "Loading catalogue…" : "Searching titles…"}</>
+                ) : watchlistScreen
+                  ? `Showing ${filtered.length} of ${base.length} ${watchlistTab === "saved" ? "saved titles" : "titles in this view"}`
+                  : browsing && browseError && !browse.page ? "Results unavailable"
+                  : `${resultCount} ${resultCount === 1 ? "title" : "titles"}${browsing ? " · " + serviceScope : ""}`}
+                {submitted && searchScope === "all" && !catalogueLoading &&
+                  ` · ${searchPeople.length} ${searchPeople.length === 1 ? "person" : "people"}${library.gamingEnabled ? ` · ${gameResults.length} ${gameResults.length === 1 ? "game" : "games"}` : ""}`}
+                {browsing && browseBusy && browse.page > 0 ? " · Loading more…" : ""}
+              </p>
+              {!watchlistScreen && !discovering && !guide && (
+                <label className="catalogue-sort">
+                  <ArrowDownWideNarrow size={16} aria-hidden="true" />
+                  {sort === "recommended" && !browsing ? "Relevance" : sortLabels[sort]}
+                  <ChevronDown size={15} aria-hidden="true" />
+                  <select value={sort} aria-label="Sort by" onChange={e => { restoreScroll.current = null; setSort(e.target.value); }}>
+                    {Object.entries(sortLabels).map(([key, label]) => <option key={key} value={key}>
+                      {key === "recommended" && !browsing ? "Relevance" : label}
+                    </option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+          {browsing && !needsServices && ((browseError && filtered.length > 0) || browse.message) && (
             <div className="error-notice" role="alert">
               {browseError || browse.message}
               <button
@@ -1482,10 +1561,10 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           {searchError && !browsing && searchScope!=="manga" && searchScope!=="games" && (
             <div className="error-notice" role="alert">
               {searchError}
-              <button onClick={() => search()}>Retry</button>
+              <button onClick={() => search(undefined, submitted, false, true)}>Retry</button>
             </div>
           )}
-          <SectionBoundary section={view + (submitted ? ":search" : "")}><Suspense fallback={<p role="status">Loading this section…</p>}>
+          <SectionBoundary section={view + (submitted ? ":search" : "")}><Suspense fallback={<Skeletons count={6} label="Loading this section…" />}>
           {searchPageOpen ? (
             <div className="search-explore">
               {exploreSearch && <>
@@ -1582,7 +1661,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               onServices={() => setDialog("services")}
               {...cardActions}
             />}
-            {(searchScope==="manga"||searchScope==="all"&&!discovery&&!parseSearchIntent(submitted))&&<Suspense fallback={<p role="status">Searching manga…</p>}>
+            {(searchScope==="manga"||searchScope==="all"&&!discovery&&!parseSearchIntent(submitted))&&<Suspense fallback={<Skeletons row count={6} label="Searching manga…" />}>
               <MangaView key={submitted} searchTerm={submitted} collection={library.manga} onUpdate={library.updateManga} syncStatus={library.status} syncMessage={library.message}/>
             </Suspense>}
           </>) : specialLibrary ? (
@@ -1622,7 +1701,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               {displayedHomeSections.map((id) => (
                   <div key={id} className="home-section">
                     {id === "manga" || id === "reading" || id === "games" ? (
-                      <Suspense fallback={<p role="status">Loading your picks…</p>}><MediaShelf kind={id} collection={library.manga} onManga={library.updateManga} onViewAll={()=>{setMangaInitialTab(id==="reading"?"mine":"explore");navigate(id==="games"?"gaming":"manga");}} onGame={setGameStatus} gameCollection={library.games} platforms={library.gamingPlatforms}/></Suspense>
+                      <Suspense fallback={<Skeletons row count={6} label="Loading your picks…" />}><MediaShelf kind={id} collection={library.manga} onManga={library.updateManga} onViewAll={()=>{setMangaInitialTab(id==="reading"?"mine":"explore");navigate(id==="games"?"gaming":"manga");}} onGame={setGameStatus} gameCollection={library.games} platforms={library.gamingPlatforms}/></Suspense>
                     ) : id === "arrivals" || id === "leaving" ? (
                       <ServiceActivity formats={homeFormats}
                         mode={id === "arrivals" ? "new" : "leaving"}
@@ -1745,7 +1824,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                   browsing && browseError
                     ? loadBrowse(browseRetryPage, browseRetryPage > 1, browseKey, true)
                     : hasFilters
-                      ? clearFilters()
+                      ? updateFilters(defaultFilters())
                       : navigate("discover")
                 }
               >

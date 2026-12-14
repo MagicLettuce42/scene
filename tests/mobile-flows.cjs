@@ -156,6 +156,34 @@ if (require.main === module) (async()=>{
   await page.getByRole('dialog').waitFor({state:'hidden'});
   await mobileTab('Library');
   await page.getByRole('button',{name:'Film & TV watchlist'}).click();
+  const watchlistFilters=page.locator('button[aria-controls="watchlist-filters-panel"]');
+  const fromYear=page.getByRole('combobox',{name:'From year',exact:true});
+  const applyExtra=page.getByRole('button',{name:'Apply extra filters'});
+  await watchlistFilters.click();
+  const sheet=page.getByRole('dialog',{name:'Filters'});
+  for(const width of [320,390,768]) {
+    await page.setViewportSize({width,height:650});
+    await noOverflow(page);
+    const close=sheet.getByRole('button',{name:'Close filters'});
+    const box=await close.boundingBox(), glyph=await close.locator('svg').boundingBox();
+    assert.ok(box.width>=44 && box.height>=44);
+    for (const [axis,size] of [['x','width'],['y','height']])
+      assert.ok(Math.abs(box[axis]+box[size]/2-glyph[axis]-glyph[size]/2)<1);
+    await sheet.locator('.filters-body').evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    const applyBox=await applyExtra.boundingBox();
+    assert.ok(applyBox.y>=0 && applyBox.y+applyBox.height<=650);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await fromYear.selectOption('2020');
+  await applyExtra.click();
+  await page.locator('#watchlist-filters-panel').waitFor({state:'hidden'});
+  assert.equal(await watchlistFilters.getAttribute('aria-expanded'),'false');
+  assert.ok(await watchlistFilters.evaluate(el=>el===document.activeElement));
+  await watchlistFilters.click();
+  assert.equal(await fromYear.inputValue(),'2020');
+  await page.getByRole('button',{name:'Reset filters',exact:true}).click();
+  assert.equal(await watchlistFilters.getAttribute('aria-expanded'),'true');
+  await applyExtra.click();
   a.failLibrary=true;
   await page.getByRole('button',{name:'Remove QA Film from watchlist'}).click();
   await page.getByRole('button',{name:/Sync status:/}).click();
@@ -194,6 +222,31 @@ if (require.main === module) (async()=>{
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('scene.library.00000000-0000-4000-8000-000000000001')).pending.length===0);
   assert.equal(Object.values(a.document.entries).find(e=>e.title.name==='QA Series').progress.episodes['1']['1'],true);
   if(process.env.SCENE_QA_SCREENSHOT) await page.screenshot({path:process.env.SCENE_QA_SCREENSHOT});
+  // Hold the filtered response so the drawer must close before the results arrive.
+  let releaseBrowse;
+  const held=new Promise(resolve=>{releaseBrowse=resolve;});
+  await page.route(url=>url.pathname==='/api/browse',async route=>{
+    if(new URL(route.request().url()).searchParams.get('yearFrom')==='2020') await held;
+    await route.fulfill({json:{titles:[],genres:[],page:1,hasMore:false,capped:false,message:null}});
+  });
+  await page.setViewportSize({width:1280,height:844});
+  await page.locator('.desktop-nav').getByRole('button',{name:'Films',exact:true}).click();
+  const catalogueFilters=page.locator('button[aria-controls="catalogue-filters"]');
+  await catalogueFilters.click();
+  await fromYear.selectOption('2020');
+  const loading=page.locator('.results-bar').getByText(/Loading catalogue/);
+  try {
+    await applyExtra.click();
+    await page.locator('dialog#catalogue-filters').waitFor({state:'hidden'});
+    assert.equal(await catalogueFilters.getAttribute('aria-expanded'),'false');
+    assert.ok(await catalogueFilters.evaluate(el=>el===document.activeElement));
+    await loading.waitFor();
+    await page.locator('.catalogue .skeleton-card').first().waitFor();
+    assert.ok(await loading.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight;}));
+  } finally { releaseBrowse(); }
+  await page.locator('.results-bar').getByText(/0 titles/).waitFor();
+  assert.equal(await catalogueFilters.getAttribute('aria-expanded'),'false');
+  console.log('PASS Apply extra filters closes Watchlist and Films, retains selections and exposes loading and results.');
   console.log('PASS mobile game counts/empty filters/preference retention, 320–1440px layouts, photo select/cancel/save/change/remove/decode recovery/close interruption, account back/focus/Escape, interrupted sync/retry, watchlist undo and individual/bulk/repeated episode undo.');
   await a.context.close();
  } catch(e) { console.error('QA location',lastPage?.url()); if(lastPage) console.error('QA headings',await lastPage.locator('h1,h2,h3').allTextContents()); throw e; } finally {await browser.close();}

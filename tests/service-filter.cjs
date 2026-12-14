@@ -25,11 +25,13 @@ const library = { ...get('lib/library-state.js').projectLibrary(get('lib/library
   status: 'saved', home: { ...get('lib/home-preferences.js').defaultHome(), startView: 'discover', sections: ['personal', 'arrivals', 'leaving', 'tonight', 'popular'], hidden: [], density: 'comfortable' } };
 get('lib/use-library-sync.js').useLibrarySync = () => library;
 get('lib/auth/client.js').sceneFetch = async () => Response.json({ live: true, source: 'tmdb' });
+let waitForBrowse;
 const calls = [];
 const cache = get('lib/client-cache.js'); cache.readCache = () => null; cache.writeCache = () => {};
 cache.cachedJSON = async url => {
   calls.push(url);
   const p = new URL(url, 'https://fixture.invalid').searchParams;
+  if (p.has('yearFrom')) await waitForBrowse;
   return { titles: filterTitles(titles, { kind: p.get('kind') === 'tv' ? 'series' : p.get('kind') || 'all',
     genre: 'all', offer: 'all', provider: 'all', mine: true, selected: (p.get('services') || 'netflix,disney').split(',') }),
     people: [], page: 1, hasMore: false, capped: false, genres: [], message: null };
@@ -71,12 +73,33 @@ function nodes(value) {
 }
 const node = predicate => { const found = nodes(tree).find(predicate); assert.ok(found, 'expected UI node'); return found; };
 const scope = () => node(n => n.type === get('app/components/service-scope.js').default);
+const drawer = () => nodes(tree).find(n => n.type === get('app/components/motion-drawer.js').default);
+const service = () => node(n => n.props?.['aria-label'] === 'Service');
+const extra = () => node(n => n.type === get('app/components/extra-filters.js').default);
 async function openFilters() {
-  const button = nodes(tree).find(n => n.type === 'button' && n.props['aria-controls'] === 'catalogue-filters');
-  if (button && !button.props['aria-expanded']) { button.props.onClick(); await render(); }
+  if (drawer()) return;
+  const watchlist = nodes(tree).find(n => n.type === get('app/components/watchlist-toolbar.js').default);
+  if (watchlist) watchlist.props.onFiltersOpen(true);
+  else node(n => n.type === 'button' && n.props['aria-controls'] === 'catalogue-filters').props.onClick();
+  await render();
+  assert.ok(drawer());
+}
+async function apply() {
+  drawer().props.onApply();
+  await render();
+  assert.ok(!drawer(), 'Apply closes the sheet');
 }
 const navigate = label => node(n => n.type === get('app/components/scene-navigation.js').default).props.onNavigate(({Discover:'discover',Films:'films','TV series':'series',Upcoming:'upcoming',Watchlist:'watchlist'})[label]);
-async function choose(value) { scope().props.onChange(value); await render(); }
+async function choose(value) {
+  if (nodes(tree).some(n => n.type === get('app/components/service-scope.js').default)) {
+    scope().props.onChange(value); await render(); return;
+  }
+  await openFilters();
+  const before = calls.length;
+  service().props.onChange({target:{value}}); await render();
+  assert.equal(calls.length, before, 'editing a service does not issue a browse request');
+  await apply();
+}
 (async () => {
   try {
     await render();
@@ -138,11 +161,28 @@ async function choose(value) { scope().props.onChange(value); await render(); }
       for (const section of sections) assert.deepEqual(section.props.selected, ['netflix'], filename);
     }
     navigate('Films'); await render(); await openFilters();
-    assert.equal(scope().props.provider, 'netflix', 'navigation preserves the global selection');
+    assert.equal(service().props.value, 'netflix', 'navigation preserves the global selection');
     let request = new URL(calls.findLast(u => u.startsWith('/api/browse?')), 'https://fixture.invalid');
     assert.equal(request.searchParams.get('services'), 'netflix');
     assert.equal(request.searchParams.get('kind'), 'movie');
     assert.equal(library.selected.length, 2, 'temporary filter never changes saved services');
+    const before = calls.length;
+    extra().props.onChange({...extra().props.value, yearFrom: 2020}); await render();
+    drawer().props.onClose(); await render(); await openFilters();
+    assert.equal(extra().props.value.yearFrom, null, 'closing discards edits');
+    assert.equal(calls.length, before);
+    let release;
+    waitForBrowse = new Promise(resolve => {release = resolve;});
+    extra().props.onChange({...extra().props.value, yearFrom: 2020}); await render();
+    await apply();
+    const loading = () => nodes(tree).some(n => n.type === get('app/components/catalogue-cards.js').Skeletons);
+    assert.ok(loading(), 'the sheet closes before the server responds');
+    assert.ok(calls.at(-1).includes('yearFrom=2020'));
+    release(); await new Promise(resolve => setImmediate(resolve)); await render();
+    assert.ok(!loading() && !drawer());
+    node(n => n.props?.['aria-label'] === 'Remove From 2020').props.onClick(); await render();
+    assert.ok(!calls.at(-1).includes('yearFrom='));
+    assert.ok(calls.at(-1).includes('services=netflix'), 'a chip removes one filter');
     await choose('disney');
     request = new URL(calls.findLast(u => u.startsWith('/api/browse?')), 'https://fixture.invalid');
     assert.equal(request.searchParams.get('services'), 'disney', 'service changes refetch the catalogue');
@@ -155,7 +195,7 @@ async function choose(value) { scope().props.onChange(value); await render(); }
     node(n => n.props?.id === 'search').props.onChange({ target: { value: 'fixture' } }); await render();
     await node(n => n.type === 'form' && n.props.role === 'search').props.onSubmit({ preventDefault() {} }); await render();
     const results = node(n => n.type === get('app/components/search-results.js').default);
-    await openFilters();
+    await openFilters(); await apply();
     assert.deepEqual(results.props.selected, ['disney']);
     assert.ok(results.props.titles.length, 'search has available fixtures');
     assert.ok(results.props.titles.every(t=>t.offers.some(o=>o.key==='disney'&&['sub','free'].includes(o.type))), 'search includes only the selected service');
@@ -166,9 +206,10 @@ async function choose(value) { scope().props.onChange(value); await render(); }
     await node(n => n.type === 'form' && n.props.role === 'search').props.onSubmit({ preventDefault() {} }); await render();
     library.selected = ['netflix']; await render();
     assert.equal(new URL(searchCalls.at(-1),'https://fixture.invalid').searchParams.get('services'),'netflix','natural queries automatically rerun when selected services change');
-    assert.equal(scope().props.provider, 'mine', 'removing the filtered service resets safely');
+    await openFilters();
+    assert.equal(service().props.value, 'mine', 'removing the filtered service resets safely');
     library.selected = ['netflix', 'disney']; await choose('netflix');
-    await choose('mine'); assert.equal(scope().props.provider, 'mine');
+    await choose('mine'); await openFilters(); assert.equal(service().props.value, 'mine'); await apply();
     navigate('Watchlist'); await render();
     const Cards = get('app/components/catalogue-cards.js').TitleCard;
     assert.equal(nodes(tree).filter(n => n.type === Cards).length, library.saved.length, 'default retains all saved history');
@@ -176,8 +217,9 @@ async function choose(value) { scope().props.onChange(value); await render(); }
     const savedCards = nodes(tree).filter(n => n.type === Cards);
     assert.ok(savedCards.length > 0);
     assert.ok(savedCards.every(n => n.props.title.offers.some(o => o.key === 'netflix' && ['sub', 'free'].includes(o.type))));
-    node(n => n.type === 'button' && n.props.children === 'Clear filters').props.onClick(); await render();
-    assert.equal(scope().props.provider, 'mine', 'Clear filters also resets the service scope');
+    node(n => n.type === 'button' && n.props.children === 'Clear all').props.onClick(); await render();
+    await openFilters();
+    assert.equal(service().props.value, 'mine', 'Clear all also resets the service scope');
     sessionStorage.setItem(tabs.tabMemoryKey(account.id), JSON.stringify({ view: 'films', provider: 'invalid', tabs: {} }));
     assert.equal(tabs.readTabs(account.id).provider, 'mine', 'unknown stored services are rejected');
     if (process.argv[3]) {
