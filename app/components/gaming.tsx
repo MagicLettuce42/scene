@@ -213,7 +213,7 @@ export default function Gaming({
   return (
     <div className="gaming">
       {!upcoming && (
-        <div className="game-tabs" aria-label="Gaming views">
+        <div className="game-tabs" role="group" aria-label="Gaming views">
           {[
             ["explore", "Explore"],
             ["collection", `My games${count ? ` (${count})` : ""}`],

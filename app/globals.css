@@ -358,35 +358,10 @@ a svg {
   display: flex;
   gap: 10px;
 }
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 42px;
-  border-radius: 7px;
-  padding: 10px 17px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.button.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.button.primary:hover {
-  background: var(--accent-hover);
-}
-.button.secondary {
-  background: var(--border);
-  border: 1px solid var(--border-strong);
-}
 .button.glass {
   background: #d4e4e514;
   border: 1px solid #a9c3c332;
   backdrop-filter: blur(12px);
-}
-.button.saved {
-  color: var(--accent);
 }
 .hero-corner {
   position: absolute;
@@ -466,43 +441,11 @@ a svg {
   align-items: center;
   gap: 10px;
 }
-.filter-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  font-size: 12px;
-  padding: 10px 13px;
-  min-height: 40px;
-}
-.filter-button.active {
-  border-color: var(--accent-border);
-  color: var(--accent);
-}
 .active-dot {
   height: 5px;
   width: 5px;
   background: var(--accent);
   border-radius: 50%;
-}
-.icon-button {
-  display: grid;
-  place-items: center;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  width: 40px;
-  height: 40px;
-  border-radius: 7px;
-}
-.text-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12px;
-  padding: 9px 0;
 }
 .filter-panel {
   display: flex;
@@ -1392,11 +1335,6 @@ footer button {
   .hero-corner {
     display: none;
   }
-  .button {
-    min-height: 42px;
-    font-size: 11px;
-    padding: 10px 14px;
-  }
   .hero-buttons {
     gap: 8px;
   }
@@ -1428,10 +1366,6 @@ footer button {
     font-size: 12px;
     max-width: none;
     white-space: nowrap;
-  }
-  .filter-button {
-    font-size: 11px;
-    padding: 9px 11px;
   }
   .filter-panel {
     gap: 12px;
@@ -2158,9 +2092,7 @@ button {
   height: 44px;
 }
 .search-form button,
-.filter-button,
-.services-button,
-.button {
+.services-button {
   min-height: 44px;
 }
 .search-form button {
@@ -2790,11 +2722,6 @@ body {
 .catalogue-actions {
   gap: 8px;
 }
-.filter-button {
-  font-size: 13px;
-  font-weight: 500;
-  background: var(--surface-raised);
-}
 .compact-page .results-bar {
   margin: 7px 0 20px;
   font-size: 13px;
@@ -2888,17 +2815,9 @@ body {
 .detail-summary {
   color: var(--muted);
 }
-.button.primary:hover {
-  background: var(--accent-hover);
-}
-.button.primary,
 .skip-link {
   color: var(--on-accent);
 }
-.button.saved {
-  color: var(--accent);
-}
-.filter-button.active,
 .feedback-actions button.selected,
 .library-tabs button.active {
   color: var(--accent);
@@ -3110,12 +3029,6 @@ body {
     line-height: 1.4;
     letter-spacing: -0.5px;
   }
-  .filter-button {
-    font-size: 12px;
-    min-height: 44px;
-    padding: 9px 10px;
-    gap: 7px;
-  }
   .catalogue-actions .text-button {
     max-width: none;
     min-height: 44px;
@@ -3281,10 +3194,6 @@ body {
   }
 }
 
-.button.secondary {
-  background: var(--surface-raised);
-  border-color: var(--border-strong);
-}
 
 .service-options input {
   justify-self: end;
@@ -4156,16 +4065,11 @@ html,
 @media (hover: hover) and (pointer: fine) {
   .services-button:hover,
   .account-button:not(:disabled):hover,
-  .icon-button:not(:disabled):hover,
-  .filter-button:not(.active):hover,
-  .button.secondary:not(:disabled):hover,
   .person-result:hover {
     background: var(--surface-hover);
     border-color: var(--border-strong);
   }
-  .text-button:not(:disabled):hover,
-  .desktop-nav button:hover,
-  .game-tabs button:hover {
+  .desktop-nav button:hover {
     color: var(--accent);
   }
   .upcoming-options > summary:hover,
@@ -4358,7 +4262,6 @@ html,
 
 .people-view-tabs, .following-controls .segmented-control { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .people-view-tabs button, .following-controls .segmented-control button { min-height: 44px; flex: 1; padding: 8px 14px; border-radius: 8px; color: var(--muted); }
-.people-view-tabs button[aria-pressed="true"], .following-controls .segmented-control button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .following-person > img, .following-person > .cast-placeholder { width: 36px; height: 36px; min-width: 36px; object-fit: cover; border-radius: 50%; display: grid; place-items: center; background: var(--surface-raised); color: var(--muted); }
 .following-save { height: 44px; }
 
@@ -4368,51 +4271,7 @@ html,
 .footer-brand .scene-wordmark { width: 108px; }
 @media (max-width: 480px) { .header-inner .scene-wordmark { width: 110px; } }
 
-/* Option 2: shared floating-pill controls. */
-.button,
-.filter-button {
-  min-height: 44px;
-  border-radius: 999px;
-  padding: 11px 18px;
-  font-weight: 600;
-  line-height: 1.4;
-  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
-}
-.button { min-height: 46px; font-size: 13px; }
-.button.secondary,
-.filter-button {
-  background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
-  color: var(--text);
-  box-shadow: 0 2px 5px #00000012;
-}
-.button.primary { box-shadow: 0 3px 8px #00000018; }
-.button.saved,
-.filter-button.active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-.icon-button { width: 44px; height: 44px; border-radius: 50%; }
 .services-button { border-radius: 999px; min-height: 44px; }
-.button:disabled,
-.filter-button:disabled {
-  background: var(--surface-raised);
-  color: var(--muted);
-  border: 1px solid var(--border);
-  box-shadow: none;
-  opacity: .65;
-  cursor: not-allowed;
-}
-.button[aria-busy="true"] { cursor: progress; }
-@media (hover: hover) {
-  .button.secondary:hover:not(:disabled),
-  .filter-button:hover:not(:disabled) {
-    background: var(--surface-hover);
-    border-color: var(--accent);
-  }
-  .button.primary:hover:not(:disabled) { background: var(--accent-hover); }
-}
 .theme-options { gap: 10px; }
 .theme-option,
 .theme-option.selected {
@@ -4424,9 +4283,6 @@ html,
 }
 .theme-option.selected { box-shadow: inset 0 0 0 1px var(--accent); }
 .theme-palette { width: 30px; height: 30px; border-width: 2px; }
-@media (prefers-reduced-motion: reduce) {
-  .button, .filter-button { transition: none; }
-}
 
 /* Mobile browsing: visible service scope, compact title actions and optional extras. */
 .service-scope { margin: 16px 0; min-width: 0; }
@@ -4508,7 +4364,6 @@ html,
 .collection-heading span {color:var(--muted); font-size:12px;}
 .collection-tabs {display:flex;gap:8px;overflow-x:auto;padding:6px 0;}
 .collection-tabs button {white-space:nowrap;flex-shrink:0;}
-.collection-tabs [aria-pressed=true] {background:var(--accent);color:var(--bg);}
 .personal-collections summary {cursor:pointer;min-height:44px;padding:12px 0;}
 .personal-collections form {display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:8px 0 16px;}
 .personal-collections form label {flex:1;min-width:150px;}
@@ -4732,7 +4587,6 @@ html:not([data-theme="pearl"]):not([data-theme="daylight"]) .scene-brand-mark .s
 .screening-login .account-form { gap: 20px; }
 .screening-login .account-form label { color: #e5e3ee; font-size: 14px; }
 .screening-login .account-form input { background: #1d2334; border-color: #687187; color: #fff; }
-.screening-login .account-form .button { background: #b99ae9; color: #171321; min-height: 48px; border-radius: 24px; }
 .screening-login .account-card > .fine-print { color: #b0b9ce; }
 .featured-pick { position: relative; margin: 0 0 18px; overflow: hidden; border-radius: 14px; background: var(--surface-raised); }
 .featured-pick-open { display: block; position: relative; width: 100%; height: clamp(210px, 55vw, 330px); padding: 0; text-align: left; }
@@ -4913,20 +4767,6 @@ html:not([data-theme="pearl"]):not([data-theme="daylight"]) .scene-brand-mark .s
   min-width: 0;
 }
 .detail-actions { gap: 12px; }
-.button, .filter-button {
-  min-width: 0;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
-}
-.text-button {
-  min-height: 44px;
-  max-width: 100%;
-  line-height: 1.5;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 :is(.inline-actions, .hero-buttons, .tonight-buttons, .welcome-actions,
   .modal-footer, .profile-photo-actions, .account-data-actions, .privacy-choice-actions,
   .filter-actions, .game-card-actions) > :is(.button, .text-button) { flex-shrink: 1; }

@@ -1,0 +1,319 @@
+/* Shared controls, after the feature layouts. Cards, artwork, navigation links
+   and calendar cells keep their own dimensions. */
+:root {
+  --control-height: 44px;
+  --control-radius: 12px;
+  --control-font: "DM Sans", Arial, sans-serif;
+}
+
+body,
+.auth-introduction h2 {
+  font-family: var(--control-font);
+}
+
+.account-page .account-card h1,
+.welcome-card h1,
+.manga-view > h1,
+.legal-page h1,
+.scene-app .intro .daylight-page-heading,
+.scene-hub :is(.library-title, .calendar-header) h1 {
+  font: 900 clamp(1.625rem, 7vw, 1.9375rem)/1.13 var(--control-font);
+  letter-spacing: -.046em;
+  overflow-wrap: anywhere;
+}
+
+/* Labelled actions and links rendered as buttons. Let longer labels wrap. */
+.button,
+.filter-button,
+.scene-primary,
+.daylight-services-button,
+.watchlist-control-row button,
+.vote-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control-height);
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 15px;
+  border-radius: var(--control-radius);
+  font: 700 .875rem/1.35 var(--control-font);
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.account-page .account-form .button,
+.daylight-toolbar-actions :is(.daylight-services-button, .filter-button),
+.night-date .scene-primary,
+.friends .night-date .scene-primary {
+  border-radius: var(--control-radius);
+  font-weight: 700;
+}
+
+.button.primary,
+.scene-primary,
+.scene-app .cinema-stage .scene-primary,
+.scene-pick .scene-pick-actions button:first-child,
+.calendar-spot button,
+.double-bill .night-date .scene-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+  border-radius: var(--control-radius);
+  font-weight: 700;
+}
+
+/* Artwork actions need a visible edge on both light and dark backdrops. */
+.cinema-stage .scene-primary,
+.scene-pick-actions button:first-child,
+.calendar-spot button,
+.double-bill .night-date .scene-primary {
+  box-shadow: inset 0 0 0 1px #ffffff40;
+}
+
+.button.secondary,
+.account-page .account-form .button.secondary,
+.filter-button,
+.daylight-toolbar-actions :is(.filter-button, .daylight-services-button),
+.watchlist-control-row button,
+.friends header button,
+.vote-button,
+.guide-actions button,
+.episode-choices button,
+.feedback-actions button {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--control-radius);
+}
+
+/* Filters and multi-select actions keep their state while hovered. */
+.button.secondary:is(.saved, .selected, [aria-pressed="true"]),
+.filter-button:is(.active, [aria-pressed="true"]),
+.watchlist-control-row button[aria-expanded="true"],
+.friends header button[aria-pressed="true"],
+.vote-button[aria-pressed="true"],
+.guide-actions button[aria-pressed="true"],
+.episode-choices button[aria-pressed="true"],
+.feedback-actions button.selected {
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.text-button,
+.results-bar button,
+.error-notice button:where(:not(.button)),
+.confirm-action button,
+.access-row button,
+.guide-footer button,
+.scene-tools > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-height);
+  max-width: 100%;
+  font: 650 .875rem/1.4 var(--control-font);
+  color: var(--accent);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-underline-offset: .2em;
+}
+.text-button { padding: 8px 0; }
+.text-button[aria-pressed="true"] { text-decoration: underline; }
+.search-suggestions > .all-search-results,
+.suggestion-heading button {
+  color: var(--accent);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.error-notice button:not(.button) { color: var(--warning-text); }
+.error-notice .button { margin: 4px; text-decoration: none; }
+
+.legal-footer nav { gap: 0 24px; }
+.legal-footer nav :is(a, button),
+.daylight-shell main > footer button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  min-height: var(--control-height);
+  font: 600 .8125rem/1.4 var(--control-font);
+  color: var(--muted);
+}
+
+.icon-button,
+.calendar-controls .icon-button,
+.release-calendar-heading button,
+.calendar-panel .scene-month > button,
+.profile-month .profile-line > button,
+.recap .scene-heading > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  line-height: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+@media (min-width: 801px) {
+  .scene-app .daylight-header .desktop-nav button,
+  .scene-app .daylight-header .daylight-updates-button {
+    min-height: var(--control-height);
+    font-size: .9375rem;
+    font-weight: 700;
+    border-radius: var(--control-radius);
+  }
+  .daylight-header .desktop-nav button.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+.daylight-shell .search-form > button,
+.daylight-shell .save-button {
+  width: var(--control-height);
+  min-width: var(--control-height);
+  height: var(--control-height);
+}
+
+/* Page views share a persistent underline. In-panel choices use a filled segment. */
+:is(.game-tabs, .manga-tabs, .upcoming-sections, .updates-tabs, .watchlist-primary-tabs) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--border);
+}
+.manga-tabs { margin: 20px 0; }
+:is(.game-tabs, .manga-tabs, .upcoming-sections, .updates-tabs, .watchlist-primary-tabs) > button {
+  min-height: var(--control-height);
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px 12px;
+  font: 650 .875rem/1.35 var(--control-font);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+:is(.game-tabs, .manga-tabs, .upcoming-sections, .updates-tabs, .watchlist-primary-tabs) > button[aria-pressed="true"] {
+  color: var(--accent);
+  background: transparent;
+  border-bottom-color: currentColor;
+  font-weight: 750;
+}
+
+.scene-segments,
+.people-view-tabs.segmented-control,
+.following-controls .segmented-control,
+.daylight-type-tabs,
+.upcoming-layout-menu > .upcoming-layout {
+  border-radius: var(--control-radius);
+  background: var(--surface-raised);
+  gap: 3px;
+  padding: 4px;
+  border: 0;
+}
+:is(.scene-segments, .segmented-control, .daylight-type-tabs, .upcoming-layout) > button {
+  min-width: 0;
+  min-height: var(--control-height);
+  font-weight: 700;
+  border-radius: 9px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+:is(.scene-segments, .segmented-control, .daylight-type-tabs, .upcoming-layout) > button[aria-pressed="true"],
+.double-bill .scene-segments button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+@media (max-width: 800px) {
+  .daylight-type-tabs { flex-wrap: wrap; }
+  .scene-app .daylight-type-tabs button {
+    flex: 1 1 auto;
+    padding-inline: 5px;
+    font-size: clamp(.8125rem, 3.2vw, .875rem);
+    white-space: normal;
+  }
+}
+
+@media (max-width: 650px) {
+  :is(.game-tabs, .manga-tabs, .upcoming-sections, .updates-tabs, .watchlist-primary-tabs) > button {
+    font-size: .8125rem;
+    padding-inline: 8px;
+  }
+  .game-card-actions .button,
+  .filter-actions .button,
+  .service-scope-chips .filter-button,
+  .watchlist-control-row button,
+  .daylight-toolbar-actions :is(.daylight-services-button, .filter-button) {
+    padding-inline: 10px;
+    font-size: .8125rem;
+  }
+  .upcoming-toolbar { flex-wrap: wrap; }
+  .upcoming-toolbar .upcoming-sections { flex: 1 1 17rem; }
+  .upcoming-sections > button { flex: 1 1 auto; padding-inline: 4px; }
+  .upcoming-layout-menu { margin-left: auto; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.button.primary, .scene-primary, .scene-pick-actions button:first-child, .calendar-spot button):not(:disabled):hover {
+    background: var(--accent-hover);
+    filter: none;
+  }
+  :is(.button.secondary, .filter-button, .daylight-services-button, .watchlist-control-row button,
+      .icon-button, .vote-button, .friends header button, .guide-actions button, .episode-choices button,
+      .feedback-actions button):not(:disabled, .active, .saved, .selected, [aria-pressed="true"], [aria-expanded="true"]):hover {
+    background: var(--surface-hover);
+    border-color: var(--accent-border);
+  }
+  :is(.text-button, .results-bar button, .confirm-action button, .access-row button, .guide-footer button,
+      .scene-tools > button, footer button, .legal-footer a):not(:disabled):hover {
+    text-decoration: underline;
+  }
+}
+
+:is(.button.primary, .button.secondary, .button.account-delete-button, .filter-button, .scene-primary,
+    .daylight-services-button, .icon-button, .vote-button, .friends header button):disabled,
+.account-page .account-form .button:disabled {
+  background: var(--surface-raised);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  opacity: 1;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+:is(.button, button)[aria-busy="true"] { cursor: progress; }
+body :is(button, a, summary):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.account-pass button:focus-visible,
+.cinema-stage button:focus-visible,
+.scene-pick button:focus-visible {
+  outline-color: white;
+}
+:is(.daylight-type-tabs, .scene-segments, .segmented-control, .upcoming-layout) > button:focus-visible {
+  outline-offset: -3px;
+}
+:is(.daylight-type-tabs, .scene-segments, .segmented-control, .upcoming-layout) > button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--on-accent);
+}
+
+@media (forced-colors: active) {
+  button[aria-pressed="true"] { outline: 1px solid Highlight; outline-offset: -1px; }
+  :is(button, a, summary):focus-visible { outline: 3px solid Highlight; }
+}

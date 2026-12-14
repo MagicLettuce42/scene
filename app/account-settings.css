@@ -304,26 +304,20 @@
 @media (min-width: 801px) {
   .daylight-header .header-actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
   .daylight-header .daylight-updates-button {
     min-width: 0;
     margin-bottom: 0;
-    padding-inline: 4px 0;
-    gap: 4px;
-    font-size: 14px;
+    padding-inline: 15px;
+    gap: 14px;
+    font-size: 15px;
   }
-  .daylight-header .daylight-updates-button > svg { width: 21px; }
-  .daylight-header .daylight-updates-button b { padding-inline: 3px; font-size: 10px; }
-  .daylight-header .daylight-settings {
-    grid-column: 2;
-    justify-content: center;
-    min-height: 44px;
-    color: var(--muted);
-  }
-  .daylight-header .daylight-settings:hover { color: var(--accent); }
-  .scene-app .daylight-header .daylight-settings > .profile-avatar { display: none; }
+  .daylight-header .daylight-updates-button > svg { width: 23px; }
+  .daylight-header .daylight-updates-button b { margin-left: auto; }
+  /* The desktop profile card opens the account menu. Phones keep the avatar shortcut. */
+  .daylight-header .daylight-settings { display: none; }
   .daylight-header .account-pass {
     grid-column: 1 / -1;
     min-width: 0;
@@ -543,20 +537,6 @@
 .account-modal .account-detail .service-options input {
   width: 19px;
   height: 19px;
-}
-.account-detail .button:is(.secondary, .primary) {
-  border: 0;
-  box-shadow: none;
-  border-radius: 13px;
-  min-height: 44px;
-  padding: 11px 15px;
-  font-size: 14px;
-  font-weight: 660;
-  white-space: normal;
-}
-.account-detail .button.secondary:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 .account-detail .profile-photo-editor {
   background: var(--surface);

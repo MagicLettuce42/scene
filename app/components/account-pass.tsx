@@ -30,6 +30,7 @@ export default function AccountPass({
         type="button"
         id={profileLinkId}
         className="account-profile-link"
+        title={profileLinkId ? undefined : "Edit profile and manage account settings"}
         aria-current={current ? "page" : undefined}
         onClick={onProfile}
         disabled={disabled}

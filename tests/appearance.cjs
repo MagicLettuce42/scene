@@ -27,26 +27,44 @@ assert.equal(projectLibrary(save(warm, [{ type: "theme", value: id }])).theme, i
 assert.equal(projectLibrary(fresh).theme, defaultTheme);
 assert.equal(validate([{ type: "theme", value: "not-a-theme" }]), null);
 
-const css = fs.readFileSync(path.join(__dirname, "../app/themes.css"), "utf8");
-const block = css.split(`[data-theme="${id}"] {`)[1].split("}")[0];
-const colours = Object.fromEntries([...block.matchAll(/--([a-z-]+): (#[a-f0-9]{6});/g)].map(([, k, v]) => [k, v]));
-assert.equal(colours.bg, theme.background);
-assert.equal(colours.accent, theme.accent);
-function luminance(key) {
-  const [r, g, b] = colours[key].slice(1).match(/../g).map((hex) => {
+// Read the palette overrides in layout order. Daylight and Midnight have
+// additional declarations after themes.css, including shorthand hex colours.
+const css = ["themes", "daylight", "scene", "collection"].map(name =>
+  fs.readFileSync(path.join(__dirname, "../app", name + ".css"), "utf8")
+).join("\n");
+function palette(name) {
+  const colours = {};
+  const blocks = new RegExp('\\[data-theme="' + name + '"\\](?:,[^{]*)?\\s*\\{([^{}]*)\\}', "g");
+  for (const [, body] of css.matchAll(blocks)) {
+    for (const [, key, value] of body.matchAll(/--([a-z-]+):\s*(#[a-f0-9]{3,8})\s*;/gi)) {
+      colours[key] = value.length === 4 ? value.replace(/[a-f0-9]/gi, "$&$&") : value;
+    }
+  }
+  return colours;
+}
+function luminance(colour) {
+  const [r, g, b] = colour.slice(1).match(/../g).map((hex) => {
     const c = parseInt(hex, 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-function contrast(fg, bg, minimum = 4.5) {
-  const a = luminance(fg), b = luminance(bg);
-  assert.ok((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= minimum, fg + " on " + bg);
+for (const current of themes) {
+  const colours = palette(current.id);
+  assert.equal(colours.bg, current.background, current.id);
+  assert.equal(colours.accent, current.accent, current.id);
+  function contrast(fg, bg, minimum = 4.5) {
+    const a = luminance(colours[fg]), b = luminance(colours[bg]);
+    assert.ok((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= minimum,
+      current.id + " " + fg + " on " + bg);
+  }
+  for (const bg of ["bg", "surface", "surface-raised", "surface-hover", "accent-soft"]) {
+    for (const fg of ["text", "muted", "accent"]) contrast(fg, bg);
+    if (current.id === id) contrast("border-strong", bg, 3);
+  }
+  for (const bg of ["accent", "accent-hover"]) contrast("on-accent", bg);
+  if (current.id === id) {
+    for (const kind of ["success", "warning", "notice"]) contrast(kind + "-text", kind + "-bg");
+  }
 }
-for (const bg of ["bg", "surface", "surface-raised", "surface-hover", "accent-soft"]) {
-  for (const fg of ["text", "muted", "accent"]) contrast(fg, bg);
-  contrast("border-strong", bg, 3);
-}
-for (const bg of ["accent", "accent-hover"]) contrast("on-accent", bg);
-for (const kind of ["success", "warning", "notice"]) contrast(kind + "-text", kind + "-bg");
-console.log("PASS Electric Yellow selection, sync validation, reload, defaults and palette contrast.");
+console.log("PASS Electric Yellow selection, sync validation, reload, defaults and control contrast across all themes.");
