@@ -1,0 +1,259 @@
+/* Use the Scene wordmark's palette only while the public sign-in screen is shown. */
+.account-page.scene-entry {
+  --edge: clamp(24px, 5.5vw, 95px);
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(420px, 45fr);
+  align-items: center;
+  min-height: max(690px, calc(100svh - 76px));
+  max-width: 1680px;
+  margin: auto;
+  padding: 0;
+  color: var(--text);
+  background: var(--bg);
+}
+.entry-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: center;
+  height: clamp(680px, calc(100svh - 76px), 940px);
+  padding: clamp(46px, 7.6svh, 84px) 0 clamp(42px, 7svh, 76px) var(--edge);
+  overflow: hidden;
+}
+.entry-stage .scene-brand-mark.scene-acid { width: clamp(196px, 18vw, 310px); }
+.entry-panorama {
+  position: absolute;
+  z-index: -1;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 110%;
+  aspect-ratio: 2;
+  mask-image: linear-gradient(90deg, #000 76%, transparent 96%);
+}
+.entry-panorama img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.entry-panorama::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--bg), transparent 27%, transparent 59%, var(--bg) 97%);
+}
+.entry-caption p {
+  margin: 0;
+  font-size: clamp(3rem, 5.3vw, 5.7rem);
+  line-height: .99;
+  font-weight: 900;
+  letter-spacing: -.06em;
+  text-wrap: balance;
+}
+.entry-caption em {
+  display: inline-block;
+  color: var(--accent);
+  font-style: normal;
+  transform: skew(-11deg);
+  transform-origin: bottom left;
+}
+.entry-caption ul, .entry-caption li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(.875rem, 1.16vw, 1.125rem);
+  font-weight: 600;
+  list-style: none;
+  color: var(--muted);
+}
+.entry-caption ul { margin: 30px 0 0; padding: 0; gap: clamp(16px, 2vw, 36px); flex-wrap: wrap; }
+.entry-caption svg { width: 1.36em; height: 1.36em; color: var(--text); stroke-width: 1.8; }
+.scene-entry .account-card {
+  min-width: 0;
+  width: min(420px, calc(100% - 72px));
+  margin: 42px auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-align: left;
+}
+.account-page .entry-password { display: grid; min-width: 0; gap: 9px; }
+.scene-entry .account-form { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.scene-entry .account-form label, .scene-entry .entry-password-label {
+  min-width: 0;
+  font-weight: 700;
+  font-size: .9375rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+.scene-entry .entry-password-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.scene-entry .entry-password-label a {
+  font-size: .875rem;
+  padding-block: 10px;
+  margin-block: -10px;
+  color: var(--accent);
+}
+.scene-entry .account-card a { text-decoration: none; }
+.scene-entry .account-card a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.scene-entry :is(.entry-email, .password-field) { display: block; position: relative; min-width: 0; }
+.scene-entry :is(.entry-email, .password-field) > svg {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.scene-entry .account-form :is(.entry-email, .password-field) input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 12px 14px 12px 48px;
+  border: 1px solid #5b6975;
+  border-radius: 13px;
+  background: var(--surface);
+  font: 500 max(16px, 1rem)/1.4 var(--control-font);
+  color: var(--text);
+}
+.scene-entry .account-form .password-field input { padding-right: 52px; }
+.scene-entry .account-form input::placeholder { color: #9baab6; opacity: 1; }
+.scene-entry .account-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.scene-entry .account-form .password-toggle {
+  background: transparent;
+  color: var(--muted);
+  margin: 0;
+  right: 5px;
+  border: 0;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.scene-entry .account-form .password-toggle:hover { color: var(--text); }
+.scene-entry .account-form .button.primary, .scene-entry .passkey-signin .button.secondary {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  border-radius: 13px;
+  line-height: 1.35;
+  font-weight: 750;
+  font-size: 1rem;
+  letter-spacing: -.015em;
+}
+.scene-entry .account-form .button.primary {
+  margin: 4px 0 0;
+  border: 0;
+  font-weight: 850;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.scene-entry .account-form .button.primary:enabled:hover { background: var(--accent-hover); }
+.scene-entry .passkey-signin .button.secondary { color: var(--text); border: 1px solid var(--border); background: var(--surface-raised); }
+.scene-entry .passkey-signin .button.secondary:enabled:hover { background: var(--surface-hover); }
+.scene-entry .account-card .button:disabled { opacity: .55; cursor: default; }
+.scene-entry .passkey-signin { margin-top: 0; }
+.scene-entry .passkey-signin::before {
+  content: "or";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 62px;
+  font: 500 .875rem/1 var(--control-font);
+  color: var(--muted);
+  background: linear-gradient(var(--border),var(--border)) left center / calc(50% - 24px) 1px no-repeat,
+              linear-gradient(var(--border),var(--border)) right center / calc(50% - 24px) 1px no-repeat;
+}
+.scene-entry .passkey-signin .fine-print {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.scene-entry .account-card .account-help {
+  color: var(--muted);
+  font-size: .9375rem;
+  text-align: center;
+  margin: 20px 0 0;
+}
+.scene-entry .account-help a.text-button { display: inline-flex; padding: 0 0 0 2px; font-size: inherit; color: var(--accent); font-weight: 750; }
+body:has(.scene-entry) { background: #090e12; }
+body:has(.scene-entry) .legal-footer {
+  color: #98a8b5;
+  background: #090e12;
+  border-top: 1px solid #222c33;
+  max-width: none;
+  font-size: .8125rem;
+  padding: 15px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+body:has(.scene-entry) .legal-footer nav { gap: 0 26px; align-items: center; }
+body:has(.scene-entry) .legal-footer :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  text-decoration: none;
+  color: inherit;
+}
+body:has(.scene-entry) .legal-footer :is(a, button):hover { color: white; text-decoration: underline; }
+@media (max-width: 900px) {
+  .account-page.scene-entry { display: flex; flex-direction: column; justify-content: flex-start; min-height: calc(100svh - 113px - env(safe-area-inset-bottom, 0px)); }
+  .entry-stage {
+    height: clamp(184px, 60vw, 322px);
+    flex: none;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 0 4px;
+  }
+  .entry-caption { display: none; }
+  .entry-panorama {
+    width: min(110%, 600px);
+    top: 0;
+    transform: translateX(-50%);
+    mask-image: none;
+  }
+  .entry-panorama::after { background: linear-gradient(transparent 58%, var(--bg) 97%); }
+  .entry-stage .scene-brand-mark.scene-acid { width: clamp(178px, 55vw, 246px); }
+  .scene-entry .account-card { width: min(420px, calc(100% - 48px)); margin: 30px auto 32px; }
+  .scene-entry .account-form { gap: 18px; }
+  .scene-entry .account-form :is(.entry-email, .password-field) input,
+  .scene-entry .account-form .button.primary, .scene-entry .passkey-signin .button.secondary { min-height: 52px; }
+  .scene-entry .passkey-signin::before { height: 56px; }
+  .scene-entry .account-card .account-help { margin-top: 14px; }
+  body:has(.scene-entry) .legal-footer { font-size: .75rem; padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.scene-entry) .legal-footer nav { gap: 0 18px; }
+}
+@media (min-width: 585px) and (max-width: 900px) {
+  .entry-panorama { mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); }
+}
+@media (max-width: 359px), (max-height: 690px) and (max-width: 900px) {
+  .entry-stage { height: 174px; }
+  .entry-stage .scene-brand-mark.scene-acid { width: 173px; }
+  .entry-panorama { top: -10px; width: min(107%, 366px); }
+  .scene-entry .account-card { margin-top: 21px; width: min(420px, calc(100% - 36px)); }
+  .scene-entry .account-form { gap: 14px; }
+  .scene-entry .passkey-signin::before { height: 46px; }
+}
+@media (forced-colors: active) {
+  .scene-entry .account-form .button.primary { border: 1px solid ButtonText; }
+}
