@@ -90,6 +90,26 @@ if (require.main === module) (async()=>{
   await p.getByText('New to Scene?',{exact:false}).waitFor();
   await p.goBack(); await p.getByRole('heading',{name:'Create your Scene account.'}).waitFor();
   await p.goForward(); await p.getByText('New to Scene?',{exact:false}).waitFor();
+  const entry = p.locator('main.scene-entry');
+  await entry.getByRole('heading', { name: 'Sign in to Scene' }).waitFor();
+  assert.equal(await entry.locator('.account-intro').count(), 0);
+  assert.equal(await entry.getByLabel('Email address').getAttribute('autocomplete'), 'username');
+  const password = entry.getByLabel('Password', { exact: true });
+  assert.equal(await password.getAttribute('autocomplete'), 'current-password');
+  await entry.getByRole('button', { name: 'Show password', exact: true }).click();
+  assert.equal(await password.getAttribute('type'), 'text');
+  await entry.getByRole('button', { name: 'Hide password', exact: true }).click();
+  assert.equal(await password.getAttribute('type'), 'password');
+  assert.equal(await entry.getByRole('link', { name: 'Forgot password?' }).getAttribute('href'), '/reset-password');
+  await entry.locator('.entry-panorama img').evaluate(img => img.decode());
+  for (const width of [320, 390, 900, 1024, 1440]) {
+    await p.setViewportSize({ width, height: 844 });
+    await noOverflow(p);
+    const art = await entry.locator('.entry-stage').boundingBox();
+    const form = await entry.locator('.account-form').boundingBox();
+    assert.ok(width <= 900 ? art.y + art.height <= form.y : art.x + art.width <= form.x);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(origin+'/?code=fixture-expired');
   await p.getByText('This link could not sign you in automatically.',{exact:false}).waitFor();
   assert.equal(new URL(p.url()).searchParams.has('code'),false);
