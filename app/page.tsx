@@ -130,7 +130,7 @@ import {
   Layers,
 } from "lucide-react";
 import {
-  titles, servicesForRegion, titleForRegion,
+  titles, servicesForRegion, titleForRegion, titleEndpoint,
   services,
   availabilityUrl,
   filterTitles,
@@ -139,28 +139,6 @@ import {
   type Title,
   type Offer,
 } from "../lib/catalogue";
-function titleEndpoint(t: Title, direct = false) {
-  const id = t.id.startsWith("arrival-")
-    ? t.id
-    : t.tmdbId
-      ? `tmdb-${t.kind === "movie" ? "movie" : "tv"}-${t.tmdbId}`
-      : t.id;
-  const p = new URLSearchParams();
-  if (/^(wm|tv)-/.test(id)) {
-    p.set("name", t.name);
-    p.set("kind", t.kind);
-    if (t.year) p.set("year", String(t.year));
-    if (t.imdbId) p.set("imdb", t.imdbId);
-  }
-  if (
-    t.kind === "movie" &&
-    t.upcomingRelease &&
-    (t.upcomingRelease.kind === "cinema" || t.upcomingRelease.kind === "digital")
-  )
-    p.set("releaseFormat", t.upcomingRelease.kind);
-  if (direct) p.set("direct", "1");
-  return `/api/title/${encodeURIComponent(id)}?${p}`;
-}
 type BrowsePage = {
   key: string;
   titles: Title[];
@@ -911,14 +889,15 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     setDirectOffers(null);
     setDirectBusy(false);
     setDirectMessage("");
-    setDetail(t);
+    const endpoint = titleEndpoint(t);
+    const backdrop = !t.backdrop && readCache<{ title: Title }>(endpoint)?.title?.backdrop;
+    setDetail(backdrop ? { ...t, backdrop } : t);
     setDetailError("");
     setDialog("title");
     if (!refresh && modal.current) modal.current.scrollTop = 0;
     setDetailBusy(true);
     const seq = ++detailRequest.current;
     try {
-      const endpoint = titleEndpoint(t);
       // Always revalidate when opened, including saved titles and cached search
       // results. The server deduplicates requests and reuses data under a minute old.
       const v = await cachedJSON<{ title: Title }>(`${endpoint}&refresh=1`, undefined, true);

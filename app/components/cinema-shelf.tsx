@@ -2,19 +2,51 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, SlidersHorizontal, Play, BookOpen, Gamepad2 } from "lucide-react";
+import { titleEndpoint, type Title } from "../../lib/catalogue";
+import { cachedJSON } from "../../lib/client-cache";
 import type { ShelfItem } from "../../lib/scene-shelf";
 import { Cover } from "./scene-items";
 
 const labels = { movie: "Film", series: "TV series", manga: "Manga", game: "Game" };
 
+// Older saved titles may only have a poster. Resolve just the active card, without
+// opening the details dialog or writing a refresh to the user's library.
+function useShelfBackdrop(item: ShelfItem) {
+  const title = "title" in item ? item.title : null;
+  const url = title && item.group === "Saved" && !title.backdrop ? titleEndpoint(title) : "";
+  const [result, setResult] = useState<{ url: string; backdrop: string | null }>();
+  useEffect(() => {
+    if (!url) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      controller.abort();
+      setResult({ url, backdrop: null });
+    }, 5000);
+    cachedJSON<{ title: Title }>(url, controller.signal)
+      .then(({ title }) => {
+        if (!controller.signal.aborted) setResult({ url, backdrop: title.backdrop || null });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ url, backdrop: null });
+      })
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [url]);
+  return {
+    backdrop: title?.backdrop || (result?.url === url ? result.backdrop : null),
+    pending: !!url && result?.url !== url,
+  };
+}
+
 function Artwork({ item }: { item: ShelfItem }) {
   const [failed, setFailed] = useState<string[]>([]);
+  const { backdrop, pending } = useShelfBackdrop(item);
   const poster =
     "title" in item ? item.title.poster : item.format === "game" ? item.game.image : item.manga.poster;
-  const wide =
-    "title" in item && item.title.backdrop && !failed.includes(item.title.backdrop)
-      ? item.title.backdrop
-      : null;
+  const wide = backdrop && !failed.includes(backdrop) ? backdrop : null;
   const src = wide || (poster && !failed.includes(poster) ? poster : null);
   return (
     <>
@@ -33,9 +65,10 @@ function Artwork({ item }: { item: ShelfItem }) {
           className="cinema-still"
           referrerPolicy="no-referrer"
           src={wide}
+          fetchPriority="high"
           onError={() => setFailed((prev) => [...prev, wide])}
         />
-      ) : (
+      ) : !pending && (
         <span className="cinema-poster">
           <Cover item={item} priority />
         </span>
