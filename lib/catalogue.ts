@@ -70,6 +70,28 @@ export function titleForRegion(t: Title, region: Region): Title {
   if (resolveRegion(t.availabilityRegion) === region) return t;
   return { ...t, availabilityRegion: region, offers: [], checked: undefined, live: false, availabilitySource: undefined, upcomingRelease: t.upcomingRelease?.region === "original" ? t.upcomingRelease : undefined };
 }
+export function titleEndpoint(t: Title, direct = false) {
+  const id = t.id.startsWith("arrival-")
+    ? t.id
+    : t.tmdbId
+      ? `tmdb-${t.kind === "movie" ? "movie" : "tv"}-${t.tmdbId}`
+      : t.id;
+  const p = new URLSearchParams();
+  if (/^(wm|tv)-/.test(id)) {
+    p.set("name", t.name);
+    p.set("kind", t.kind);
+    if (t.year) p.set("year", String(t.year));
+    if (t.imdbId) p.set("imdb", t.imdbId);
+  }
+  if (
+    t.kind === "movie" &&
+    t.upcomingRelease &&
+    (t.upcomingRelease.kind === "cinema" || t.upcomingRelease.kind === "digital")
+  )
+    p.set("releaseFormat", t.upcomingRelease.kind);
+  if (direct) p.set("direct", "1");
+  return `/api/title/${encodeURIComponent(id)}?${p}`;
+}
 export function serviceKey(name: string) {
   const s = name.trim().toLowerCase();
   if (s === "channel 4" || s === "all 4") return "channel4";

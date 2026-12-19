@@ -151,6 +151,30 @@ const ops = [
     await profile.waitFor({ state: "hidden" });
     await p.locator(".title-modal[open]").waitFor();
     await checkPhoneClose(b("Close dialog"));
+    // A saved title without a backdrop should fill the home card before any tap.
+    const shelf = await fixture(browser, true);
+    const savedSeries = { ...series, backdrop: null, checked: new Date().toISOString() };
+    shelf.document = applyOperations(emptyLibrary(), [
+      { type: "onboard", value: true },
+      { type: "title", title: savedSeries, fields: { saved: true } },
+    ]);
+    const wide = origin + "/fixture-still.svg";
+    await shelf.page.route(wide, (route) => route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="780" height="439"><rect width="780" height="439" fill="teal"/></svg>',
+    }));
+    await shelf.page.route((url) => url.pathname === "/api/title/tmdb-tv-1", (route) =>
+      route.fulfill({ json: { title: { ...savedSeries, backdrop: wide } } }));
+    await shelf.page.goto(origin);
+    const art = shelf.page.locator('.cinema-shelf[aria-label="From your library"] .cinema-art');
+    const still = art.locator(".cinema-still");
+    await still.waitFor();
+    assert.equal(await still.getAttribute("src"), wide);
+    await still.evaluate((image) => image.decode());
+    assert.equal(await art.locator(".cinema-poster").count(), 0);
+    assert.equal(await shelf.page.locator(".title-modal[open]").count(), 0);
+    assert.equal(shelf.document.entries[titleKey(savedSeries)].title.backdrop, null);
+    await shelf.context.close();
     const empty = await fixture(browser, true);
     empty.document = applyOperations(emptyLibrary(), [
       { type: "onboard", value: true },
