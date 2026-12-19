@@ -1,4 +1,5 @@
 "use client";
+import { GameGuideButton } from "./game-guide-access";
 import GameArtwork from "./game-artwork";
 import { ArrowUpRight, Bookmark } from "lucide-react";
 import { gamePlatformLabels, gameReleaseLabel, gameStatuses, type Game } from "../../lib/gaming-state";
@@ -58,6 +59,7 @@ export default function GameSearchCard({
         {gameReleaseLabel(game, londonDate())}
         {status ? ` · ${gameStatuses.find((s) => s.id === status)?.label}` : ""}
       </p>
+      <GameGuideButton game={game} />
     </article>
   );
 }

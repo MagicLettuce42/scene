@@ -1,4 +1,5 @@
 "use client";
+import { GameGuideButton, GameGuideShelf } from "./game-guide-access";
 import SelectControl from "./select-control";
 import { useRef, useState } from "react";
 import GameArtwork from "./game-artwork";
@@ -56,6 +57,7 @@ function GameCard({ game, collection, onStatus }: GameActions & { game: Game }) 
         </p>
         <p className="game-description">{game.summary}</p>
         <div className="game-card-actions">
+          <GameGuideButton game={game} />
           {status ? (
             <label>
               <span className="sr-only">Status for {game.name}</span>
@@ -153,12 +155,13 @@ export default function Gaming({
   details = {},
   ...actions
 }: GamingProps & { upcoming?: boolean; calendar?: boolean }) {
-  const [browseTab, setTab] = useState<"explore" | "collection">("explore"),
+  const [browseTab, setTab] = useState<"explore" | "collection" | "guides">("explore"),
     [platform, setPlatform] = useState<GameFilters["platform"]>("mine"),
     [genre, setGenre] = useState("all"),
     [status, setStatus] = useState<GameFilters["status"]>("all");
   const options = useRef<HTMLDetailsElement>(null);
-  const tab = upcoming ? "upcoming" : browseTab;
+  const showGuides = !upcoming && browseTab === "guides";
+  const tab = upcoming ? "upcoming" : browseTab === "guides" ? "explore" : browseTab;
   const [page, setPage] = useState({ key: "", count: 12 });
   const items = filterGames(
       { tab, platform, genre, status: tab === "collection" ? status : "all" },
@@ -210,25 +213,28 @@ export default function Gaming({
     setPlatform("mine");
     onPlatform(id, enabled);
   }
+  const tabs = !upcoming && (
+    <div className="game-tabs" role="group" aria-label="Gaming views">
+      {[
+        ["explore", "Explore"],
+        ["guides", "Guides"],
+        ["collection", `My games${count ? ` (${count})` : ""}`],
+      ].map(([key, label]) => (
+        <button
+          key={key}
+          className={browseTab === key ? "active" : ""}
+          aria-pressed={browseTab === key}
+          onClick={() => setTab(key as typeof browseTab)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  if (showGuides) return <div className="gaming">{tabs}<GameGuideShelf /></div>;
   return (
     <div className="gaming">
-      {!upcoming && (
-        <div className="game-tabs" role="group" aria-label="Gaming views">
-          {[
-            ["explore", "Explore"],
-            ["collection", `My games${count ? ` (${count})` : ""}`],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              className={tab === key ? "active" : ""}
-              aria-pressed={tab === key}
-              onClick={() => setTab(key as "explore" | "collection")}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      {tabs}
       <details ref={options} className="game-options">
         <summary>
           <SlidersHorizontal size={18} aria-hidden="true" />

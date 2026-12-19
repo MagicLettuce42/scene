@@ -15,6 +15,7 @@ import "./evening-planner.css";
 import "./controls.css";
 import "./browse-filters.css";
 import "./sign-in.css";
+import "./game-guide.css";
 import AppInstallProvider from "./components/app-install-provider";
 import BrowserTheme from "./components/browser-theme";
 import AppUpdateProvider from "./components/app-updates";
