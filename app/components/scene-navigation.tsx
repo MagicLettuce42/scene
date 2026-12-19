@@ -15,7 +15,7 @@ import {
   ListVideo,
 } from "lucide-react";
 import type { View } from "../../lib/tab-memory";
-import SceneWordmark from "./scene-wordmark";
+import SceneHomeButton from "./scene-home-button";
 import ProfileAvatar from "./profile-avatar";
 import AccountPass, { type AccountIdentity } from "./account-pass";
 
@@ -103,9 +103,7 @@ export default function SceneNavigation(props: SceneNavigationProps) {
     <>
       <header className="site-header daylight-header">
         <div className="header-inner">
-          <button className="brand" onClick={() => props.onSurface(null)} aria-label="Scene home">
-            <SceneWordmark decorative />
-          </button>
+          <SceneHomeButton onHome={() => props.onSurface(null)} />
           <nav className="desktop-nav" aria-label="Main navigation">
             {links}
             <BrowseLinks {...props} />
