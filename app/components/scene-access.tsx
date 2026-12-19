@@ -273,7 +273,7 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
   return (
     <main id="main" tabIndex={-1} data-theme={signIn ? "electric-yellow" : undefined}
       className={signIn ? "account-page scene-entry" : `account-page daylight-auth ${halloween ? "seasonal-login" : "screening-login"}`}>
-      {signIn ? <SignInArt /> : (
+      {signIn ? <SignInArt enabled={!loading} /> : (
         <>
           {!halloween && <SceneMotion entrance />}
           <div className="account-brand"><SceneWordmark /></div>
