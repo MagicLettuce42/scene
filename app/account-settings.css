@@ -559,28 +559,6 @@
   cursor: pointer;
   font-weight: 620;
 }
-.account-detail .theme-options {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
-}
-.account-detail .theme-option {
-  border-radius: 15px;
-  padding: 12px;
-  min-height: 64px;
-}
-.account-detail .theme-option.selected {
-  box-shadow: none;
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.account-detail .theme-palette {
-  flex: none;
-}
-.account-detail .theme-label small {
-  font-size: 12px;
-  line-height: 1.35;
-}
 .account-detail .account-settings-body :is(.seasonal-setting, .spoiler-setting) {
   padding: 12px 0;
   gap: 12px;
@@ -614,7 +592,7 @@
   color: var(--muted);
 }
 .account-detail .account-settings-body .theme-picker {
-  margin-top: 20px;
+  margin-bottom: 20px;
 }
 .account-detail .account-settings-body .gaming-settings h3:first-child {
   display: none;

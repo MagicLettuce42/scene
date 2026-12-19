@@ -210,6 +210,11 @@ export default function AccountPanel({
           status: themes.find((t) => t.id === effectiveTheme(theme, seasonal))?.name,
           content: (
             <>
+              <ThemePicker
+                value={theme}
+                onChange={onThemeChange}
+                description="Changes apply across your devices."
+              />
               <label className="seasonal-setting">
                 <input
                   type="checkbox"
@@ -222,11 +227,6 @@ export default function AccountPanel({
                 </span>
               </label>
               {viewingSettings}
-              <ThemePicker
-                value={theme}
-                onChange={onThemeChange}
-                description="Changes apply across your devices."
-              />
               <HomeSettings
                 embedded
                 gamingEnabled={gaming.gamingEnabled}

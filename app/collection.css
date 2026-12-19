@@ -1,32 +1,5 @@
-/* The muted greens in Midnight follow the same hierarchy as Daylight. */
-:root[data-theme="midnight"],
-[data-theme="midnight"] .scene-app {
-  --bg: #091522;
-  --surface: #102133;
-  --surface-raised: #192e41;
-  --surface-hover: #183a43;
-  --text: #f2f8fc;
-  --muted: #b1c1d0;
-  --accent: #72ebcd;
-  --accent-hover: #9ef5df;
-  --accent-soft: #133b40;
-  --accent-border: #387b77;
-  --border: #263d51;
-  --border-strong: #637f94;
-  --focus-ring: #72ebcd44;
-  --notice-text: #c3f7eb;
-  --notice-border: #397f79;
-  --notice-bg: #153b42;
-}
-[data-theme="midnight"] .scene-home-page {
-  background: radial-gradient(ellipse 85% 500px at 45% 0, #10414488, transparent);
-}
-[data-theme="midnight"] .daylight-header.site-header {
-  background: #091522;
-}
-[data-theme="midnight"] .scene-primary {
-  background: var(--accent);
-  color: #082336;
+.scene-home-page {
+  background: radial-gradient(ellipse 85% 490px at 50% 0, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
 }
 .scene-hub .scene-pick {
   height: auto;

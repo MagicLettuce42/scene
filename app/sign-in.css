@@ -1,3 +1,82 @@
+/* The initial session check finishes as soon as the account responds. */
+.scene-launch {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding: max(48svh, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+}
+.scene-launch .launch-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 66svh;
+  background:
+    linear-gradient(transparent 35%, rgb(9 14 18 / 16%) 50%, rgb(9 14 18 / 85%) 78%, var(--bg) 99%),
+    radial-gradient(ellipse 70% 90% at 50% 48%, transparent 25%, var(--bg) 100%),
+    url("/branding/scene-cinema.webp") center / cover no-repeat;
+}
+.scene-launch h1 {
+  position: relative;
+  width: min(100%, 360px, 42svh);
+  margin: 0;
+  line-height: 0;
+}
+.scene-launch .scene-brand-mark.scene-acid { width: 100%; }
+.scene-launch [role="status"] {
+  margin: clamp(22px, 3.5svh, 40px) 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.launch-track {
+  width: clamp(108px, 16vw, 155px);
+  height: 4px;
+  transform: skewX(-25deg);
+  background: #2a343a;
+  overflow: hidden;
+}
+.launch-track::before {
+  content: "";
+  display: block;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent) 55% 78%, transparent 78% 83%, var(--accent) 83% 91%, transparent 91% 96%, #00f4ff 96%);
+  transform: translateX(50%);
+}
+.launch-message {
+  color: var(--muted);
+  font-size: .9375rem;
+  font-weight: 540;
+}
+@media (max-aspect-ratio: 1/1) {
+  .scene-launch { padding-top: 49svh; }
+  .scene-launch h1 { width: min(72vw, 360px); }
+  .scene-launch .launch-art {
+    height: min(86vw, 57svh);
+    top: max(0px, 57svh - 86vw);
+    background-size: 100% 100%, 100% 100%, cover;
+    background-position: center, center, 45% center;
+    mask-image: linear-gradient(transparent, #000 25%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launch-track::before { animation: launch-light 1.25s cubic-bezier(.4,.25,.6,.75) -.47s infinite; }
+  .launch-message { animation: launch-status .25s 1.6s both; }
+}
+@keyframes launch-light {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(205%); }
+}
+@keyframes launch-status { from { opacity: 0; } to { opacity: 1; } }
+
 /* Use the Scene wordmark's palette only while the public sign-in screen is shown. */
 .account-page.scene-entry {
   --edge: clamp(24px, 5.5vw, 95px);
@@ -216,8 +295,8 @@
   margin: 20px 0 0;
 }
 .scene-entry .account-help a.text-button { display: inline-flex; padding: 0 0 0 2px; font-size: inherit; color: var(--accent); font-weight: 750; }
-body:has(.scene-entry) { background: #090e12; }
-body:has(.scene-entry) .legal-footer {
+body:has(.scene-entry, .scene-launch) { background: #090e12; }
+body:has(.scene-entry, .scene-launch) .legal-footer {
   color: #98a8b5;
   background: #090e12;
   border-top: 1px solid #222c33;

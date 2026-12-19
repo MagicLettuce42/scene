@@ -1,22 +1,3 @@
-/* Shared colour tokens keep all existing account themes usable. */
-[data-theme="daylight"] {
-  --text: #061f36;
-  --muted: #526474;
-  --accent: #007a73;
-  --accent-hover: #005e59;
-  --accent-soft: #ddf6f0;
-  --accent-border: #7cc7ba;
-  --border: #dce3e6;
-  --border-strong: #7b8f99;
-  --surface-hover: #eaf6f5;
-  --surface-raised: #eef2f2;
-  --focus-ring: #007a7333;
-  --notice-bg: #e2f6f0;
-  --notice-border: #9ed5ca;
-  --notice-text: #064c4f;
-  --scene-ink: #063652;
-  --scene-paper: #fff;
-}
 body {
   font-family: "DM Sans", Arial, sans-serif;
 }
@@ -109,10 +90,12 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .scene-home-logo[data-play] {
     --start: 0s;
+    --shine-delay: calc(var(--start) + .38s);
     animation: scene-logo-turn 1.2s var(--start);
   }
   .scene-home-logo[data-play="entry"] { --start: .42s; }
   .scene-home-logo[data-play]::before,
+  .scene-launch .launch-shine,
   .scene-home-logo[data-play] .scene-home-shine {
     position: absolute;
     inset: 0;
@@ -124,19 +107,21 @@ body {
     opacity: 0;
     animation: scene-logo-edge .78s var(--start);
   }
+  .scene-launch .launch-shine,
   .scene-home-logo[data-play] .scene-home-shine {
     -webkit-mask: url("/branding/scene-acid.svg") center / contain no-repeat;
     mask: url("/branding/scene-acid.svg") center / contain no-repeat;
     mask-mode: luminance;
     overflow: hidden;
   }
+  .scene-launch .launch-shine::after,
   .scene-home-logo[data-play] .scene-home-shine::after {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(114deg, transparent 31%, #00f4fff0 43%, #fff 49%, #ffffec 55%, transparent 69%);
     transform: translateX(-80%);
-    animation: scene-logo-light .82s ease-in-out calc(var(--start) + .38s);
+    animation: scene-logo-light .82s ease-in-out var(--shine-delay, .1s);
   }
 }
 @keyframes scene-logo-turn {
@@ -704,9 +689,6 @@ body:has(.scene-sheet[open]) {
   }
 }
 @media (max-width: 800px) {
-  [data-theme="daylight"] .scene-home-page {
-    background: url("/branding/mint.webp") no-repeat center 0 / 100% min(135vw, 560px);
-  }
   /* Give iOS a solid top edge, and keep focused content clear of the bar.
      The outer .site-header already accounts for the status bar inset. */
   html:has(.scene-app > .daylight-header) {
