@@ -353,7 +353,7 @@ function ProgressTools({ guide, progress, save, data, atlas, resetView }: Props 
     const a = document.createElement("a");
     a.href = url;
     a.download = "Scene-" + guide.id + "-progress.json";
-    document.body.append(a);
+    document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
