@@ -207,7 +207,7 @@ if (require.main === module) (async()=>{
   a.failLibrary=true;
   await page.getByRole('button',{name:'Remove QA Film from watchlist'}).click();
   await page.getByRole('button',{name:/Sync status:/}).click();
-  await page.getByText('Fixture offline',{exact:false}).waitFor();
+  await page.locator('#watchlist-sync-panel').getByText('Fixture offline',{exact:false}).waitFor();
   await page.keyboard.press('Escape');
   await page.locator('.toast').getByRole('button',{name:'Undo',exact:true}).click();
   await page.getByRole('button',{name:'Remove QA Film from watchlist'}).waitFor();
