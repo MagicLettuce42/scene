@@ -1880,7 +1880,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         <footer>
           <span className="footer-brand"><SceneWordmark /></span>
           <p>
-            Your search starts here. Playback stays with the provider.
+            <span className="footer-tagline">Your search starts here. Playback stays with the provider.</span>
             <a
               className="footer-attribution"
               href={`https://www.justwatch.com/${country.guide}`}
@@ -1890,8 +1890,10 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               Availability by JustWatch <ArrowUpRight size={11} />
             </a>
           </p>
-          <button onClick={() => setDialog("about")}>About & data sources</button>
-          <button onClick={() => setDialog("feedback")}>Feedback</button>
+          <div className="footer-actions">
+            <button onClick={() => setDialog("about")}>About & data sources</button>
+            <button onClick={() => setDialog("feedback")}>Feedback</button>
+          </div>
           <span className="footer-region">
             <Globe2 size={14} /> {country.short}
           </span>

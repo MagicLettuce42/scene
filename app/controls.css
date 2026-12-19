@@ -145,6 +145,87 @@ body,
   color: var(--muted);
 }
 
+.footer-actions { display: contents; }
+
+@media (max-width: 800px) {
+  /* Only the legal links at the end of the page need clearance for the fixed navigation. */
+  .daylight-shell.scene-app { min-height: 0; }
+  .scene-app main.page.compact-page { padding-bottom: 0; }
+  .scene-app main.page.compact-page > footer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand credit country"
+      "tagline tagline tagline"
+      "actions actions actions";
+    align-items: center;
+    margin-top: 20px;
+    padding: 6px 0 3px;
+    gap: 0 12px;
+  }
+  .scene-app .footer-brand { grid-area: brand; }
+  .scene-app .footer-brand .scene-brand-mark.scene-acid { width: clamp(72px, 23vw, 96px); }
+  .scene-app .footer-region {
+    grid-area: country;
+    gap: 5px;
+    margin: 0;
+    font-size: .75rem;
+    line-height: 1.4;
+  }
+  .scene-app main > footer > p { display: contents; }
+  .scene-app .footer-attribution {
+    grid-area: credit;
+    justify-self: end;
+    min-height: var(--control-height);
+    margin: 0;
+    font: 600 .75rem/1.3 var(--control-font);
+    text-align: right;
+  }
+  .scene-app .footer-tagline {
+    grid-area: tagline;
+    font: 500 .75rem/1.5 var(--control-font);
+    text-wrap: pretty;
+  }
+  .scene-app .footer-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 24px;
+  }
+  .scene-app .footer-actions button {
+    margin: 0;
+    color: var(--text);
+    font-weight: 650;
+  }
+  body:has(.daylight-shell.scene-app) > .legal-footer {
+    display: block;
+    margin: 0;
+    padding: 4px 12px calc(68px + var(--scene-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  }
+  body:has(.daylight-shell.scene-app) > .legal-footer nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 6px;
+    max-width: 580px;
+    margin: auto;
+  }
+  body:has(.daylight-shell.scene-app) > .legal-footer nav :is(a, button) {
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    margin: 0;
+    padding: 2px 0;
+    min-height: var(--control-height);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 600 .75rem/1.32 var(--control-font);
+  }
+}
+@media (max-width: 356px) {
+  .scene-app main.page.compact-page > footer { column-gap: 7px; }
+  body:has(.daylight-shell.scene-app) > .legal-footer nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .icon-button,
 .calendar-controls .icon-button,
 .release-calendar-heading button,
