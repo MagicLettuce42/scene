@@ -11,49 +11,63 @@ async function check(browser, width, reduced) {
   const nav = page.locator(mobile ? '.mobile-nav' : '.desktop-nav');
   const settled = () => page.waitForFunction(() => {
     const mark = document.querySelector('.scene-home-logo');
-    return getComputedStyle(mark).transform === 'none' && getComputedStyle(mark.querySelector('img')).filter === 'none';
+    return getComputedStyle(mark).transform === 'none' && !mark.getAnimations({ subtree: true }).length;
   });
   try {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
-    // Observe from first render, even if the rest of the dashboard is slow.
+    // Check what happens to the rendered wordmark, including the initial load.
     await page.addInitScript(() => {
-      window.sawTurn = false;
-      new MutationObserver(changes => {
-        if (changes.some(c => c.target.matches('.scene-home-logo') && c.target.style.transform)) window.sawTurn = true;
-      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
+      window.turns = 0;
+      document.addEventListener('animationstart', event => {
+        if (event.animationName !== 'scene-logo-turn') return;
+        const mark = event.target;
+        function measure() {
+          if (!mark.isConnected) return;
+          if (mark.getBoundingClientRect().width < mark.offsetWidth * .95) window.turns++;
+          else if (mark.getAnimations().length) requestAnimationFrame(measure);
+        }
+        requestAnimationFrame(measure);
+      });
     });
     await page.goto(origin);
     await nav.waitFor();
     const consent = page.getByRole('button', { name: 'Essential only' });
     if (await consent.isVisible()) await consent.click();
     await logo.locator('img').evaluate(el => el.decode());
-    if (!reduced) await page.waitForFunction(() => window.sawTurn);
+    await home.locator('[data-play="entry"]').waitFor();
+    if (!reduced) await page.waitForFunction(() => window.turns === 1);
     await settled();
     const area = await home.boundingBox();
     assert.ok(area.height >= 44);
     assert.equal(await page.locator('.scene-home-logo').count(), 1);
-    if (!reduced) assert.ok(await logo.locator('svg use').evaluate(el => el.getBBox().width > 0));
+    // Tapping while already home must replay even if the route does not change.
+    if (mobile) await home.tap();
+    else await home.click();
+    if (!reduced) await page.waitForFunction(() => window.turns === 2);
+    assert.deepEqual(await home.boundingBox(), area);
+    await settled();
     await nav.getByRole('button', { name: 'Library', exact: true }).click();
     if (mobile) await home.tap();
     else await home.press('Enter');
     await nav.locator('[aria-current="page"]').getByText('Home', { exact: true }).waitFor();
     if (!reduced) {
-      await page.waitForFunction(() => document.querySelector('.scene-home-logo').style.transform);
+      await page.waitForFunction(() => window.turns === 3);
       assert.deepEqual(await home.boundingBox(), area);
       await home.click();
+      await page.waitForFunction(() => window.turns === 4);
       await page.waitForFunction(() => {
-        const gradient = document.querySelector('.scene-home-logo linearGradient');
-        const x = gradient.gradientTransform.baseVal.getItem(0).matrix.e;
-        return x > 0 && x < 1000;
+        const light = document.querySelector('.scene-home-shine');
+        return getComputedStyle(light, '::after').animationName === 'scene-logo-light' &&
+          getComputedStyle(light).maskImage.includes('scene-acid.svg');
       });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await settled();
     } else {
-      assert.equal(await page.evaluate(() => window.sawTurn), false);
+      assert.equal(await page.evaluate(() => window.turns), 0);
     }
-    assert.equal(await logo.locator('svg').isVisible(), false);
-    assert.ok(await logo.locator('img').isVisible());
+    assert.equal(await logo.locator('img').isVisible(), true);
+    assert.equal(await logo.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
     await noOverflow(page);
   } finally {
     await context.close();
@@ -71,7 +85,7 @@ async function check(browser, width, reduced) {
     await signedOut.page.getByLabel('Email address').waitFor();
     assert.equal(await signedOut.page.locator('.scene-home-logo').count(), 0);
     await signedOut.context.close();
-    console.log('PASS signed-in logo entrance, Home tap and keyboard replay, reduced motion and sign-in isolation.');
+    console.log('PASS visible logo turn, Home tap and keyboard replay, reduced motion and sign-in isolation.');
   } finally {
     await browser.close();
   }

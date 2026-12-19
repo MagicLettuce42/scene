@@ -105,14 +105,58 @@ body {
   max-width: 100%;
   pointer-events: none;
 }
-.daylight-header .scene-home-logo > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+/* Let the browser run the turn and highlight even while the library renders. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-home-logo[data-play] {
+    --start: 0s;
+    animation: scene-logo-turn 1.2s var(--start);
+  }
+  .scene-home-logo[data-play="entry"] { --start: .42s; }
+  .scene-home-logo[data-play]::before,
+  .scene-home-logo[data-play] .scene-home-shine {
+    position: absolute;
+    inset: 0;
+  }
+  .scene-home-logo[data-play]::before {
+    content: "";
+    background: url("/branding/scene-acid.svg") center / contain no-repeat;
+    filter: drop-shadow(-1px 1px 0 #a2ffff) drop-shadow(-2px 1px 0 #087987) drop-shadow(-2px 1px 0 #073748);
+    opacity: 0;
+    animation: scene-logo-edge .78s var(--start);
+  }
+  .scene-home-logo[data-play] .scene-home-shine {
+    -webkit-mask: url("/branding/scene-acid.svg") center / contain no-repeat;
+    mask: url("/branding/scene-acid.svg") center / contain no-repeat;
+    mask-mode: luminance;
+    overflow: hidden;
+  }
+  .scene-home-logo[data-play] .scene-home-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(114deg, transparent 31%, #00f4fff0 43%, #fff 49%, #ffffec 55%, transparent 69%);
+    transform: translateX(-80%);
+    animation: scene-logo-light .82s ease-in-out calc(var(--start) + .38s);
+  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .scene-home-logo > svg { display: none; }
+@keyframes scene-logo-turn {
+  0% {
+    transform: perspective(340px) rotateZ(0) rotateY(0) rotateX(0) scale(1);
+    animation-timing-function: cubic-bezier(.55,0,.25,1);
+  }
+  25%, 36% {
+    transform: perspective(340px) rotateZ(-5deg) rotateY(49deg) rotateX(9deg) scale(1.08);
+    animation-timing-function: cubic-bezier(.2,.76,.23,1.16);
+  }
+  100% { transform: none; }
+}
+@keyframes scene-logo-edge {
+  0%, 100% { opacity: 0; }
+  35%, 55% { opacity: 1; }
+}
+@keyframes scene-logo-light {
+  from { transform: translateX(-80%); }
+  to { transform: translateX(80%); }
 }
 .account-brand .scene-brand-mark.scene-acid {
   width: clamp(196px, 56vw, 240px);
