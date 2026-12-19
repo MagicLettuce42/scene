@@ -27,8 +27,7 @@ assert.equal(projectLibrary(save(warm, [{ type: "theme", value: id }])).theme, i
 assert.equal(projectLibrary(fresh).theme, defaultTheme);
 assert.equal(validate([{ type: "theme", value: "not-a-theme" }]), null);
 
-// Read the palette overrides in layout order. Daylight and Midnight have
-// additional declarations after themes.css, including shorthand hex colours.
+// Read in layout order to catch any conflicting overrides in later stylesheets.
 const css = ["themes", "daylight", "scene", "collection"].map(name =>
   fs.readFileSync(path.join(__dirname, "../app", name + ".css"), "utf8")
 ).join("\n");
@@ -60,11 +59,9 @@ for (const current of themes) {
   }
   for (const bg of ["bg", "surface", "surface-raised", "surface-hover", "accent-soft"]) {
     for (const fg of ["text", "muted", "accent"]) contrast(fg, bg);
-    if (current.id === id) contrast("border-strong", bg, 3);
+    contrast("border-strong", bg, 3);
   }
   for (const bg of ["accent", "accent-hover"]) contrast("on-accent", bg);
-  if (current.id === id) {
-    for (const kind of ["success", "warning", "notice"]) contrast(kind + "-text", kind + "-bg");
-  }
+  for (const kind of ["success", "warning", "notice"]) contrast(kind + "-text", kind + "-bg");
 }
 console.log("PASS Electric Yellow selection, sync validation, reload, defaults and control contrast across all themes.");

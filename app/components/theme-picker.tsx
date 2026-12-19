@@ -2,6 +2,8 @@
 import { useId } from "react";
 import { Check } from "lucide-react";
 import { themes, type ThemeId } from "../../lib/themes";
+import ThemeArt from "./theme-art";
+
 export default function ThemePicker({
   value,
   onChange,
@@ -13,13 +15,12 @@ export default function ThemePicker({
 }) {
   const id = useId();
   return (
-    <fieldset className="theme-picker">
+    <fieldset className="theme-picker" aria-describedby={`${id}-help`}>
       <legend>Your theme</legend>
       <p className="fine-print" id={`${id}-help`}>
-        {description ||
-          "Make Scene feel like you. Your choice saves to your account and follows you across devices."}
+        {description || "Your theme follows you across devices."}
       </p>
-      <div className="theme-options" aria-describedby={`${id}-help`}>
+      <div className="theme-options">
         {themes.map((theme) => (
           <label key={theme.id} className={`theme-option ${value === theme.id ? "selected" : ""}`}>
             <input
@@ -29,16 +30,11 @@ export default function ThemePicker({
               checked={value === theme.id}
               onChange={() => onChange(theme.id)}
             />
-            <span
-              className="theme-palette"
-              aria-hidden="true"
-              style={{ background: theme.accent, borderColor: theme.accent, color: theme.background }}
-            >
-              <Check size={20} style={{ visibility: value === theme.id ? "visible" : "hidden" }} />
-            </span>
-            <span className="theme-label">
+            <span className="theme-sample" data-theme={theme.id}>
+              <ThemeArt id={theme.id} />
               <strong>{theme.name}</strong>
-              <small>{theme.description}</small>
+              <span className="sr-only">{theme.description}</span>
+              {value === theme.id && <span className="theme-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>}
             </span>
           </label>
         ))}

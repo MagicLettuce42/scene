@@ -92,14 +92,11 @@ export default function Welcome({
             </p>
           </>
         ) : step === 1 ? (
-          <>
-            <p className="modal-intro">Choose a look that feels like you. Everyone gets their own theme.</p>
-            <ThemePicker
-              value={palette}
-              onChange={setPalette}
-              description="Preview a theme now. We’ll save it when you start browsing."
-            />
-          </>
+          <ThemePicker
+            value={palette}
+            onChange={setPalette}
+            description="Preview a theme now. We’ll save it when you start browsing."
+          />
         ) : (
           <>
             <p className="modal-intro">

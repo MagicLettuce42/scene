@@ -270,6 +270,20 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
         </section>
       </main>
     );
+  if (loading && signIn)
+    return (
+      <main id="main" tabIndex={-1} data-theme="electric-yellow" className="scene-launch">
+        <div className="launch-art" aria-hidden="true" />
+        <h1>
+          <SceneWordmark />
+          <span className="launch-shine" aria-hidden="true" />
+        </h1>
+        <p role="status">
+          <span className="launch-track" aria-hidden="true" />
+          <span className="launch-message">Checking your account…</span>
+        </p>
+      </main>
+    );
   return (
     <main id="main" tabIndex={-1} data-theme={signIn ? "electric-yellow" : undefined}
       className={signIn ? "account-page scene-entry" : `account-page daylight-auth ${halloween ? "seasonal-login" : "screening-login"}`}>
