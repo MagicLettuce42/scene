@@ -9,6 +9,7 @@ import {newCollectionId} from "./collections";
 import type { FilterPreset, RecommendationMode } from "./filter-presets";
 import type { Person } from "./people";
 import type { PersonPreferences } from "./people-following";
+import type { Guide, GuideProgress } from "./game-guides";
 import { isRemoteGameId, type GamePlatform, type GameStatus, type Game } from "./gaming-state";
 import { useEffect, useRef, useState } from "react";
 import { services, sameTitle, type Title } from "./catalogue";
@@ -320,6 +321,8 @@ export function useLibrarySync(account: Account) {
     },
     addFavourites: (titles: Title[]) => enqueue(titles.map(title => ({ type: "title" as const, title, fields: { liked: true, hidden: false } }))),
     setAvatar: (value: string | null) => enqueue([{ type: "avatar", value }]),
+    setGuideProgress: (guide: Guide["id"], values: GuideProgress, replace = false) =>
+      enqueue([{ type: "guide-progress", guide, values, replace }]),
     setGaming: (value: boolean) => enqueue([{ type: "gaming", value }]),
     setGamePlatform: (key: GamePlatform, value: boolean) => enqueue([{ type: "game-platform", key, value }]),
     setGameStatus: (id: string, value: GameStatus | null, game?: Game) => {

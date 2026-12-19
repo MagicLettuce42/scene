@@ -1,4 +1,5 @@
 "use client";
+import { GameGuideProvider } from "./components/game-guide-access";
 import { setClientRegion } from "../lib/region-client";
 import { regionInfo, type Region } from "../lib/region";
 import RegionSelect from "./components/region-select";
@@ -200,14 +201,16 @@ function RegionalCatalogue() {
   }, [account.id, library.loaded, library.region, library.autoAvailability]);
   return (
     <RemindersProvider key={account.id + ":" + library.region}>
-      <Catalogue library={library} regionDestination={regionDestination}
-        onRegionChange={(value, destination = "services") => {
-          if (value !== library.region) {
-            setRegionDestination(destination);
-            library.setRegion(value);
-          }
-        }}
-      />
+      <GameGuideProvider library={library}>
+        <Catalogue library={library} regionDestination={regionDestination}
+          onRegionChange={(value, destination = "services") => {
+            if (value !== library.region) {
+              setRegionDestination(destination);
+              library.setRegion(value);
+            }
+          }}
+        />
+      </GameGuideProvider>
     </RemindersProvider>
   );
 }

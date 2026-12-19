@@ -647,6 +647,7 @@
   },
   {
     "id": "gta-vi",
+    "aliases": ["GTA VI", "GTA 6", "GTA6", "Grand Theft Auto 6"],
     "name": "Grand Theft Auto VI",
     "summary": "Jason and Lucia’s story unfolds across Vice City and the state of Leonida.",
     "genre": "Action & adventure",
@@ -654,11 +655,11 @@
       "ps5",
       "xbox"
     ],
-    "released": false,
+    "released": true,
     "date": "2026-11-19",
     "sourceUrl": "https://www.rockstargames.com/VI",
     "image": "/games/gta-vi.webp",
-    "checked": "2026-10-18",
+    "checked": "2026-12-19",
     "imageLayout": "wide"
   },
   {

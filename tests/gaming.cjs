@@ -112,9 +112,16 @@ async function save(id,revision,operations){const response=await api.POST(reques
  const rebased=await save('gaming-other-device',conflict.body.revision,[{type:'game-platform',key:'pc',value:true}]);assert.equal(rebased.status,200);assert.equal(rebased.body.document.games['astro-bot'],'playing');assert.deepEqual(state.projectLibrary(rebased.body.document).gamingPlatforms,['ps5','pc']);
  const retry=await save('gaming-other-device',0,[{type:'game-platform',key:'pc',value:true}]);assert.equal(retry.body.revision,3);
  const disabled=await save('gaming-alice-disable',3,[{type:'gaming',value:false}]);assert.equal(disabled.status,200);assert.equal(disabled.body.document.games['astro-bot'],'playing');
- identity='bob';const b=await (await api.GET(request())).json();assert.equal(b.userId,'bob');assert.equal(state.projectLibrary(b.document).gamingEnabled,false);assert.deepEqual(state.projectLibrary(b.document).games,{});
+ const guideChange=values=>({type:'guide-progress',guide:'gta-vi',values});
+ const tick=await save('guide-alice-mission',4,[guideChange({m1:1})]);assert.equal(tick.status,200);
+ const stale=await save('guide-alice-elsewhere',4,[guideChange({l1:1})]);assert.equal(stale.status,409);
+ const replay=await save('guide-alice-elsewhere',5,[guideChange({l1:1})]);assert.equal(replay.status,200);
+ assert.deepEqual(replay.body.document.gameGuides['gta-vi'],{m1:1,l1:1});
+ const repeat=await save('guide-alice-elsewhere',5,[guideChange({l1:1})]);assert.equal(repeat.body.revision,6);
+ const invalid=await save('guide-alice-invalid',6,[guideChange({m92:1})]);assert.equal(invalid.status,400);
+ identity='bob';const b=await (await api.GET(request())).json();assert.equal(b.userId,'bob');assert.deepEqual(state.projectLibrary(b.document).gameGuides,{});assert.equal(state.projectLibrary(b.document).gamingEnabled,false);assert.deepEqual(state.projectLibrary(b.document).games,{});
  await save('gaming-bob-private',0,[{type:'gaming',value:true},{type:'game-status',id:'astro-bot',value:'finished'}]);
- identity='alice';const restored=await (await api.GET(request())).json();assert.equal(state.projectLibrary(restored.document).gamingEnabled,false);assert.equal(restored.document.games['astro-bot'],'playing');
+ identity='alice';const restored=await (await api.GET(request())).json();assert.equal(state.projectLibrary(restored.document).gamingEnabled,false);assert.equal(restored.document.games['astro-bot'],'playing');assert.deepEqual(restored.document.gameGuides['gta-vi'],{m1:1,l1:1});
  identity=null;assert.equal((await api.GET(request())).status,401);assert.equal((await api.POST(request({id:'gaming-bad-user',revision:0,operations:ops}))).status,401);
  console.log('PASS: Gaming defaults, disable/re-enable retention, account isolation, API validation, conflict rebase, idempotent retry, platforms, search gating, release dates and SSR controls.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

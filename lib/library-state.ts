@@ -1,3 +1,4 @@
+import { applyGuideChange, cleanGuideLibrary, guides, validProgress, type GuideChange, type GuideLibrary } from "./game-guides";
 import {activityChanges,readHistory,validStamp,type Moment} from "./activity-history";
 import { cleanCost, readCosts, type ServiceCost, type ServiceCosts } from "./subscriptions";
 import { isRegion, resolveRegion, type Region } from "./region";
@@ -44,6 +45,7 @@ export type LibraryDocument = {
   history?: Moment[];
   manga?: MangaCollection;
   games?: GameCollection;
+  gameGuides?: GuideLibrary;
   gameDetails?: Record<string, Game>;
   preferences?: {
     region?: Region;
@@ -68,6 +70,7 @@ export type LibraryDocument = {
 };
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
+  | GuideChange
   | { type:"history"; action:"pause"|"resume"|"clear" }
   | { type: "service-cost"; region: Region; key: string; value: ServiceCost | null }
   | { type: "plan"; key: string; date: string | null }
@@ -125,6 +128,7 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
   const doc = {
     manga: cleanMangaCollection(source.manga),
     games: cleanGameCollection(source.games),
+    gameGuides: cleanGuideLibrary(source.gameGuides),
     gameDetails: cleanGameSnapshots(source.gameDetails),
     entries: Object.assign(Object.create(null), source.entries) as Record<string, LibraryEntry>,
     services: { ...source.services },
@@ -196,6 +200,10 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
     if (op.type === "avatar") {
       if (op.value !== null && !validProfilePhoto(op.value)) throw Error("Invalid profile photo.");
       doc.preferences.avatar = op.value;
+      continue;
+    }
+    if (op.type === "guide-progress") {
+      doc.gameGuides = applyGuideChange(doc.gameGuides, op);
       continue;
     }
     if (op.type === "gaming") {
@@ -326,6 +334,7 @@ export function projectLibrary(doc: LibraryDocument) {
       .map((p) => p.id),
     manga: cleanMangaCollection(doc.manga),
     games: cleanGameCollection(doc.games),
+    gameGuides: cleanGuideLibrary(doc.gameGuides),
     gameDetails: cleanGameSnapshots(doc.gameDetails),
     autoAvailability: doc.preferences?.autoAvailability !== false,
     seasonal: doc.preferences?.seasonal !== false,
@@ -502,6 +511,13 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
     if (op?.type === "avatar") {
       if (op.value !== null && !validProfilePhoto(op.value)) return null;
       operations.push({ type: "avatar", value: op.value });
+      continue;
+    }
+    if (op?.type === "guide-progress") {
+      const guide = guides.find(g => g.id === op.guide);
+      if (!guide || !validProgress(guide, op.values) ||
+          (op.replace !== undefined && typeof op.replace !== "boolean")) return null;
+      operations.push({ type: "guide-progress", guide: guide.id, values: op.values, replace: op.replace === true });
       continue;
     }
     if (op?.type === "gaming") {
