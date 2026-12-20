@@ -1,4 +1,5 @@
 "use client";
+import ProgressNotes, { type NoteHandle } from "./components/progress-notes";
 import { MediaDetailsProvider } from "./components/media-details";
 import { GameGuideProvider } from "./components/game-guide-access";
 import { setClientRegion } from "../lib/region-client";
@@ -364,6 +365,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   const startApplied = useRef(false),
     userNavigated = useRef(false);
   const browseAbort = useRef<AbortController | null>(null);
+  const seriesNotes = useRef<NoteHandle>(null);
   const modal = useRef<HTMLDialogElement>(null),
     searchInput = useRef<HTMLInputElement>(null),
     searchAbort = useRef<AbortController | null>(null),
@@ -2201,6 +2203,10 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                   <ReleaseBadge release={detail.upcomingRelease} detail />
                   <ReminderButton title={detail} />
                   {detail.kind === "series" && (
+                    <ProgressNotes ref={seriesNotes} library={library}
+                      target={{ kind: "episode", id: titleKey(detail), progress: detailProgress }} />
+                  )}
+                  {detail.kind === "series" && (
                     <details className="film-section film-episodes">
                       <summary className="film-line">
                         <Tv />
@@ -2213,6 +2219,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                         progress={detailProgress}
                       />
                       <EpisodeTracker
+                        onNote={(season, episode) => seriesNotes.current?.episode(season, episode)}
                         spoilerFree={library.spoilerFree}
                         onSpoilerFreeChange={library.setSpoilerFree}
                         key={"episodes-" + (detail.tmdbId || detail.id)}

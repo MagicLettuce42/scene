@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 20 December 2026** against [main at 1373d69](https://github.com/MagicLettuce42/scene/commit/1373d69310d605b7736466a85d7f402aee283ec3).
+**Reviewed 20 December 2026** against [main at d0559ca](https://github.com/MagicLettuce42/scene/commit/d0559cab4ae3f724cb875f3543dcd2a91cf5d4ea).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**Current focus** is [Watchlist Rescue](#2-rediscover-the-library). Review the 90-day cut-off, the separate undated list and how Plan, Snooze and Remove work with Undo. [Scene Swipe](#shelved--scene-swipe) is on hold.
+**Current focus** is [Where Was I?](#3-pick-up-where-you-left-off). Check episode, game and chapter notes on return, including with spoiler protection on. [Scene Swipe](#shelved--scene-swipe) is on hold.
 
 ## What we can build on
 
@@ -30,13 +30,13 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 ## 2. Rediscover the library
 
 - [x] **Smart Collections.** [Private, automatically updating collections](https://github.com/MagicLettuce42/scene/pull/22) are live on mobile and desktop in release `4c368cf2`. Save filters and see why each title matches. Manual collections remain separate.
-- [ ] **Watchlist Rescue · In review.** In Library → Saved, [revisit titles](app/components/watchlist-rescue.tsx) saved at least 90 days ago, oldest first. Keep [undated saves](lib/watchlist-rescue.ts) separate. Plan a date, snooze for 30 days or remove a suggestion from Saved. Each action supports Undo.
+- [x] **Watchlist Rescue.** [Library → Saved](https://github.com/MagicLettuce42/scene/pull/23) is live on mobile and desktop in release `9f7e2dd7`. Revisit titles saved at least 90 days ago or browse undated saves separately. Plan a date, snooze for 30 days or remove a title from Saved. Each action supports Undo.
 
 **Ready when** marking a film watched removes it from both suggestions without changing a manual collection. Check that another device reflects the change, Undo restores the original save date and a streaming availability check never changes it.
 
 ## 3. Pick up where you left off
 
-- [ ] **Where Was I? · Medium.** Extend private title notes to a specific episode, game checkpoint or manga chapter. Show the right note on return, respect spoiler settings and keep notes out of shared lists.
+- [ ] **Where Was I? · In review.** Save [private notes](app/components/progress-notes.tsx) for individual episodes, named game checkpoints and manga chapters. Revisit them in Library or on the title page. Spoiler-free mode hides note text and checkpoint names until revealed. Shared lists exclude these notes.
 - [ ] **Gaming Progress · Medium.** Add hours played, percentage complete and the platform used per game. Surface existing guide achievements where available. Keep the current Play later, Playing and Finished statuses usable on their own.
 - [ ] **Entertainment Goals · Medium.** Set optional yearly targets for films watched, series finished, games completed and manga chapters read. [Activity history](lib/activity-history.ts) counts episodes, so record series completions separately. Respect paused or cleared history and reverse counts on Undo.
 

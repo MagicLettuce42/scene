@@ -1,3 +1,4 @@
+import { applyProgressNote, cleanNoteChange, readProgressNotes, type NoteChange, type ProgressNote } from "./progress-notes";
 import { validCalendarDate } from "./episode-calendar";
 import type { SaveRecords } from "./watchlist-rescue";
 import { applyGuideChange, cleanGuideLibrary, guides, validProgress, type GuideChange, type GuideLibrary } from "./game-guides";
@@ -58,6 +59,7 @@ export type LibraryDocument = {
     recommendationMode?: RecommendationMode;
     sharePerformance?: boolean;
     spoilerFree?: boolean;
+    progressNotes?: ProgressNote[];
     avatar?: string | null;
     gaming?: boolean;
     gamePlatforms?: Partial<Record<GamePlatform, boolean>>;
@@ -74,6 +76,7 @@ export type LibraryDocument = {
 };
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
+  | NoteChange
   | GuideChange
   | { type:"history"; action:"pause"|"resume"|"clear" }
   | { type: "service-cost"; region: Region; key: string; value: ServiceCost | null }
@@ -263,6 +266,10 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       continue;
     }
     if (op.type === "recommendation-mode") { doc.preferences.recommendationMode = op.value; continue; }
+    if (op.type === "progress-note") {
+      doc.preferences.progressNotes = applyProgressNote(doc.preferences.progressNotes, op);
+      continue;
+    }
     if (op.type === "spoiler-free") { doc.preferences.spoilerFree = op.value; continue; }
     if (op.type === "share-performance") { doc.preferences.sharePerformance = op.value; continue; }
     if (op.type === "avatar") {
@@ -406,6 +413,7 @@ export function projectLibrary(doc: LibraryDocument) {
     recommendationMode: isRecommendationMode(doc.preferences?.recommendationMode) ? doc.preferences!.recommendationMode! : "balanced" as RecommendationMode,
     sharePerformance: doc.preferences?.sharePerformance === true,
     spoilerFree: doc.preferences?.spoilerFree === true,
+    progressNotes: readProgressNotes(doc.preferences?.progressNotes),
     avatar: validProfilePhoto(doc.preferences?.avatar) ? doc.preferences!.avatar! : null,
     gamingEnabled: doc.preferences?.gaming === true,
     gamingPlatforms: gamePlatforms
@@ -585,6 +593,12 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
     if (op?.type === "recommendation-mode") {
       if (!isRecommendationMode(op.value)) return null;
       operations.push({ type: "recommendation-mode", value: op.value }); continue;
+    }
+    if (op?.type === "progress-note") {
+      const change = cleanNoteChange(op);
+      if (!change) return null;
+      operations.push(change);
+      continue;
     }
     if (op?.type === "spoiler-free") {
       if (typeof op.value !== "boolean") return null;

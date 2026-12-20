@@ -8,10 +8,11 @@ import { londonDate } from "../../lib/episode-calendar";
 import type { useLibrarySync } from "../../lib/use-library-sync";
 import GameArtwork from "./game-artwork";
 import { GameGuideButton } from "./game-guide-access";
+import ProgressNotes, { type NotesLibrary } from "./progress-notes";
 import TitleSynopsis from "./title-synopsis";
 
 type Item = Game | Manga;
-type Library = Pick<ReturnType<typeof useLibrarySync>, "games" | "manga" | "setGameStatus" | "updateManga" | "spoilerFree">;
+type Library = NotesLibrary & Pick<ReturnType<typeof useLibrarySync>, "games" | "manga" | "setGameStatus" | "updateManga">;
 const OpenDetails = createContext<((item: Item) => void) | null>(null);
 
 function source(item: Item) {
@@ -130,6 +131,9 @@ function MediaDialog({ item, library, close }: { item: Item; library: Library; c
             </ul>
           )}
           {progress && <p className="media-progress" role="status">{countLabel(progress.chapters, "chapter")} · {countLabel(progress.volumes, "volume")} read</p>}
+          <ProgressNotes library={library} target={game
+            ? { kind: "game", id: item.id }
+            : { kind: "chapter", id: item.id, read: progress ? progress.chapters : 0 }} />
           <TitleSynopsis hidden={library.spoilerFree} text={item.summary || ""} />
           <a className="media-source" href={source(item)} target="_blank" rel="noopener noreferrer">
             {game ? item.source === "igdb" ? "View on IGDB" : "Official game page" : "View on Kitsu"}

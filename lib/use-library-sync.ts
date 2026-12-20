@@ -5,6 +5,7 @@ import type {Manga,MangaProgress} from "./manga-state";
 import { canSchedule, type Change } from "./evening-plans";
 import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
+import { cleanNoteChange, type NotePoint } from "./progress-notes";
 import type { ShelfItem } from "./scene-shelf";
 import type { SmartRules } from "./smart-collections";
 import {newCollectionId} from "./collections";
@@ -311,6 +312,10 @@ export function useLibrarySync(account: Account) {
     collectionMember: (id:string,key:string,value:boolean) => enqueue([{type:"collection-member",id,key,value}]),
     setFilterPreset: (id: string, value: FilterPreset | null) => enqueue([{ type: "filter-preset", id, value }]),
     setRecommendationMode: (value: RecommendationMode) => enqueue([{ type: "recommendation-mode", value }]),
+    setProgressNote: (point: NotePoint, text: string | null) => {
+      const change = cleanNoteChange({ point, text });
+      return !!change && enqueue([change]);
+    },
     setSpoilerFree: (value: boolean) => enqueue([{ type: "spoiler-free", value }]),
     setSharePerformance: (value: boolean) => enqueue([{ type: "share-performance", value }]),
     controlHistory:(action:"clear"|"pause"|"resume")=>enqueue([{type:"history",action}]),
