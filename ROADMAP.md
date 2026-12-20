@@ -1,12 +1,10 @@
 # Scene roadmap
 
-**Reviewed 19 December 2026** against [main at 047012d](https://github.com/MagicLettuce42/scene/commit/047012d7d273e2b8c2457aba361b9a38345c33e0). The baseline below reflects merged code. Deployment status is unverified.
+**Updated 20 December 2026.** The account redesign and title details are live on [release 54dd56d8](https://github.com/MagicLettuce42/scene/commit/d518cc05447771a0f3a06b1ab93fc132c877d66d). Scene Swipe is a separate preview.
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**The first design task** is to try [Scene Swipe](#2-scene-swipe) on a phone and a desktop with sample titles. Test the gestures and buttons before connecting anyone’s library.
-
-**The first release** should finish the electric yellow account screens and title details. Swipe can reuse the finished details view.
+**Next step** — Try [Scene Swipe](#2-scene-swipe) at `/swipe-preview` on the preview build. Its sample UK catalogue and session history are separate from members’ libraries.
 
 ## What we can build on
 
@@ -19,8 +17,8 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 
 ## 1. Finish the visual redesign
 
-- [ ] **Sign-up and password reset.** Carry the sign-in artwork, wordmark and form styling through [registration](app/components/scene-access.tsx), verification, [recovery](app/reset-password/page.tsx) and success. Check expired links, validation and the phone keyboard.
-- [ ] **Title details.** Give the backdrop more room. Keep the title, runtime, availability and primary action legible together. Prioritise Save and Where to watch for films, and Resume or Track for series. Use the same hierarchy for Play later and Want to read on game and manga details. Keep spoiler controls and the poster fallback.
+- [x] **Sign-up and password reset.** Carry the sign-in artwork, wordmark and form styling through [registration](app/components/scene-access.tsx), verification, [recovery](app/reset-password/page.tsx) and success. Check expired links, validation and the phone keyboard.
+- [x] **Title details.** Give the backdrop more room. Keep the title, runtime, availability and primary action legible together. Prioritise Save and Where to watch for films, and Resume or Track for series. Use the same hierarchy for Play later and Want to read on game and manga details. Keep spoiler controls and the poster fallback.
 - [ ] **Mobile navigation and motion.** Give the selected icon a short lift. Keep labels, tap targets, focus and scroll position steady when switching sections. Check rapid taps and Back.
 - [ ] **Game artwork.** Audit [GameArtwork](app/components/game-artwork.tsx) across Search, Home and Library. Keep covers edge to edge, protect off-centre lettering and show the game name when art fails.
 - [ ] **Empty and loading states.** Pair a Scene illustration with one useful action in an empty library, search or calendar. Distinguish no matches from a service error. Reserve space for art while it loads and reveal it once ready.
@@ -43,7 +41,7 @@ Start with films and TV, where [personal recommendations](lib/personal-recommend
 | Already watched | Tap Watched | Watched button | Use the existing watched action. Preserve episode checkmarks. |
 | Undo | Tap Undo | Undo button | Restore the last card and reverse its change if still current. |
 
-- [ ] **Preview.** Offer every action as a visible button on both layouts. Try a short drag that cancels, an accidental save, missing art, an empty deck and reduced motion. Keep arrow shortcuts inactive in filters and dialogs.
+- [x] **[Preview](app/swipe-preview/preview.tsx).** Try 12 sample film and TV picks with touch, keyboard and visible controls. [Browser tests](tests/scene-swipe.cjs) cover short drags, Undo, unavailability of artwork, reduced motion, filters and dialog shortcuts.
 - [ ] **Connect discovery.** Filter by mood, genre, runtime and selected services in the member’s region. Offer a starter set for new members. Let people relax filters explicitly when no picks remain.
 - [ ] **Learn from choices.** Use likes and strong ratings for similar picks. Remove saved, watched and dismissed cards from the current deck. Try using saves as a lighter preference signal. Keep skips temporary.
 - [ ] **Verify sync.** Test fast swipes, failed saves, account switching and Undo after a change on another device. Extend [recommendation refresh](tests/for-you-refresh.cjs) and [undo checks](tests/undo-sync.cjs).
