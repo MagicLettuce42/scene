@@ -1,7 +1,8 @@
 "use client";
+import { MediaDetailButton } from "./media-details";
 import { GameGuideButton } from "./game-guide-access";
 import GameArtwork from "./game-artwork";
-import { ArrowUpRight, Bookmark } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { gamePlatformLabels, gameReleaseLabel, gameStatuses, type Game } from "../../lib/gaming-state";
 import { londonDate } from "../../lib/episode-calendar";
 import type { GameActions } from "./gaming";
@@ -26,18 +27,10 @@ export default function GameSearchCard({
   return (
     <article className="title-card game-search-card">
       <div className={`poster-wrap game-art-${game.imageLayout || "portrait"}`}>
-        <a
-          className="poster-open game-poster-open"
-          href={game.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${game.source === "igdb" ? "Game details" : "Official page"} for ${game.name}`}
-        >
+        <MediaDetailButton item={game} className="poster-open game-poster-open">
           <GameArtwork game={game} decorative />
-          <span className="poster-hover">
-            {game.source === "igdb" ? "Game details" : "Official page"} <ArrowUpRight size={18} />
-          </span>
-        </a>
+          <span className="poster-hover">Game details</span>
+        </MediaDetailButton>
         {!inPicks && bookmark}
       </div>
       {inPicks ? (
@@ -48,9 +41,7 @@ export default function GameSearchCard({
       ) : (
         <span className="type-tag">GAME</span>
       )}
-      <a className="title-name" href={game.sourceUrl} target="_blank" rel="noopener noreferrer">
-        {game.name}
-      </a>
+      <MediaDetailButton item={game} className="title-name">{game.name}</MediaDetailButton>
       {game.edition && <p className="game-edition">{game.edition}</p>}
       <p className="title-meta game-search-platforms">
         {gamePlatformLabels(game).join(" · ") || "Platforms not listed"}
