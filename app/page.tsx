@@ -1,4 +1,5 @@
 "use client";
+import { MediaDetailsProvider } from "./components/media-details";
 import { GameGuideProvider } from "./components/game-guide-access";
 import { setClientRegion } from "../lib/region-client";
 import { regionInfo, type Region } from "../lib/region";
@@ -945,6 +946,9 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     }
   }
   const correction = detail ? availabilityCorrection(detail) : undefined;
+  const detailProgress = detail?.kind === "series"
+    ? library.progressEntries.find(e => sameTitle(e.title, detail))?.progress
+    : undefined;
   const maskStory = !!detail && library.spoilerFree && !findFeedback(feedback, detail)?.watched;
   const detailOffers = detail ? correctedOffers(detail, mergeViewingOffers(detail.offers, directOffers || [])) : [];
   const checkedDate = detail?.checked
@@ -1379,6 +1383,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   const likedTitles = dialog === "account" ? feedback.filter(f => f.liked).map(f => f.title) : [];
   return (
     <div data-title-style={library.home.titleStyle} className={`daylight-shell scene-app ${homePage?"scene-home-page":""}`}>
+      <MediaDetailsProvider library={library}>
       <SceneMotion />
       <QualityMonitor userId={account.id} enabled={library.sharePerformance && library.loaded && privacyConsent.performance} />
       <SceneNavigation
@@ -2182,7 +2187,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             <>
               <TitleHero key={"hero-" + detail.id} title={detail} />
               <div className="film-body" key={detail.id}>
-                <TitleExtrasPanel onPerson={openPerson} title={detail} {...cardActions} hideWatched={hideWatched}>
+                <TitleExtrasPanel onPerson={openPerson} title={detail} tracking={detailProgress?.tracking} {...cardActions} hideWatched={hideWatched}>
                   <ReleaseBadge release={detail.upcomingRelease} detail />
                   <ReminderButton title={detail} />
                   {detail.kind === "series" && (
@@ -2195,14 +2200,14 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                       <SeriesGuide
                         key={"guide-" + detail.id}
                         title={detail}
-                        progress={library.progressEntries.find((e) => sameTitle(e.title, detail))?.progress}
+                        progress={detailProgress}
                       />
                       <EpisodeTracker
                         spoilerFree={library.spoilerFree}
                         onSpoilerFreeChange={library.setSpoilerFree}
                         key={"episodes-" + (detail.tmdbId || detail.id)}
                         title={detail}
-                        progress={library.progressEntries.find((e) => sameTitle(e.title, detail))?.progress}
+                        progress={detailProgress}
                         onTrack={library.track}
                         onEpisodes={onEpisodes}
                       />
@@ -2367,6 +2372,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         <span key={toast} className="toast-message">{toast}</span>
         {(undoFeedback || library.canUndo) && <button onClick={undoLastFeedback}>Undo</button>}
       </div>
+      </MediaDetailsProvider>
     </div>
   );
 }

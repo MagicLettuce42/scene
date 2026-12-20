@@ -1,4 +1,5 @@
 "use client";
+import { MediaDetailButton } from "./media-details";
 import { GameGuideButton, GameGuideShelf } from "./game-guide-access";
 import SelectControl from "./select-control";
 import { useRef, useState } from "react";
@@ -30,18 +31,10 @@ function GameCard({ game, collection, onStatus }: GameActions & { game: Game }) 
   return (
     <article className="title-card game-card">
       <div className={`poster-wrap game-art-${game.imageLayout || "portrait"}`}>
-        <a
-          className="poster-open game-poster-open"
-          href={game.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${game.source === "igdb" ? "Game details" : "Official page"} for ${game.name}`}
-        >
+        <MediaDetailButton item={game} className="poster-open game-poster-open">
           <GameArtwork game={game} decorative />
-          <span className="poster-hover">
-            {game.source === "igdb" ? "Game details" : "Official page"} <ArrowUpRight size={18} />
-          </span>
-        </a>
+          <span className="poster-hover">Game details</span>
+        </MediaDetailButton>
       </div>
       <div className="game-card-body">
         <p className="game-genre">{game.genre}</p>

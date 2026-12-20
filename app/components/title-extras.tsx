@@ -8,6 +8,8 @@ import {
   BookmarkCheck,
   CircleCheck,
   CirclePlay,
+  Tv,
+  ListVideo,
   Star,
   RotateCcw,
   UsersRound,
@@ -21,12 +23,14 @@ export default function TitleExtrasPanel({
   title,
   hideWatched,
   onPerson,
+  tracking,
   children,
   ...actions
 }: CardActions & {
   title: Title;
   hideWatched: boolean;
   onPerson: (person: Person) => void;
+  tracking?: boolean;
   children?: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -61,11 +65,25 @@ export default function TitleExtrasPanel({
   }, [url, retry]);
   const data = state.url === url ? state.data : null,
     related = visibleSuggestions(data?.recommendations || [], actions.feedback, hideWatched);
+  const series = title.kind === "series";
+  function showOptions(button: HTMLButtonElement) {
+    const dialog = button.closest("dialog");
+    if (!dialog) return;
+    const episodes = dialog.querySelector<HTMLDetailsElement>(".film-episodes");
+    if (series && episodes) episodes.open = true;
+    const target = dialog.querySelector<HTMLElement>(series ? ".film-episodes > summary" : "#where-to-watch");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+  }
   const saved = actions.isSaved(title);
   const watched = !!findFeedback(actions.feedback, title)?.watched;
   return (
     <>
       <div className="film-actions" role="group" aria-label="Title actions">
+        <button className="film-primary" onClick={event => showOptions(event.currentTarget)}>
+          {series ? <ListVideo aria-hidden="true" /> : <Tv aria-hidden="true" />}
+          {series ? (tracking ? "My episodes" : "Track episodes") : "Where to watch"}
+        </button>
         <button
           aria-label={saved ? "Saved · Remove from watchlist" : "Save to watchlist"}
           aria-pressed={saved}

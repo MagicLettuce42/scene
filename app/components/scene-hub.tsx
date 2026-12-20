@@ -1,4 +1,5 @@
 "use client";
+import { MediaDetailButton } from "./media-details";
 import { GameGuideButton } from "./game-guide-access";
 import EveningPlanner from "./evening-planner";
 import CalendarWeek, { weekLabel } from "./calendar-week";
@@ -25,7 +26,6 @@ import {
   ListVideo,
   LayoutGrid,
   List,
-  ArrowUpRight,
   BookOpen,
   Film,
   Gamepad2,
@@ -657,19 +657,10 @@ export default function SceneHub(props: Props) {
             <>
               <p>{entry.format === "game" ? entry.game.summary : entry.manga.summary}</p>
               {entry.format === "game" && <GameGuideButton game={entry.game} />}
-              <a
-                className="scene-row-link"
-                href={
-                  entry.format === "game"
-                    ? entry.game.sourceUrl
-                    : "https://kitsu.app/manga/" + entry.manga.slug
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <MediaDetailButton className="scene-row-link" item={entry.format === "game" ? entry.game : entry.manga}>
                 More details
-                <ArrowUpRight size={18} />
-              </a>
+                <ChevronRight size={18} />
+              </MediaDetailButton>
               {entry.format === "game" ? (
                 gameStatuses.map((s) => (
                   <button
