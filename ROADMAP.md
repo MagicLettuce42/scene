@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 20 December 2026** against [main at ead7412](https://github.com/MagicLettuce42/scene/commit/ead7412f9d0ca9544e14e0d1d8cfc74d506e3508).
+**Reviewed 20 December 2026** against [main at d6bf6fb](https://github.com/MagicLettuce42/scene/commit/d6bf6fbc46d88f8bc7d6254e9feac52ee6c83768).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**Current focus** is [empty and loading states](#1-finish-the-visual-redesign). Review how Scene explains empty libraries, open evenings, searches, loading and connection problems. [Scene Swipe](#shelved--scene-swipe) is on hold.
+**Current focus** is [Smart Collections](#2-rediscover-the-library). Try building a collection, changing a title’s progress and checking the results on another device. [Scene Swipe](#shelved--scene-swipe) is on hold.
 
 ## What we can build on
 
@@ -21,7 +21,7 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 - [x] **Title details.** [Updated artwork, information and actions across films, TV, games and manga](https://github.com/MagicLettuce42/scene/pull/17).
 - [x] **Mobile navigation and motion.** [Tab highlight, icon lift and page entrance](https://github.com/MagicLettuce42/scene/pull/19) are live in release `78c3e78e`. Reduce Motion keeps navigation immediate.
 - [x] **Game artwork.** [Wide features, 5:4 game cards and cover fallbacks](https://github.com/MagicLettuce42/scene/pull/20) are live on mobile and desktop in release `624ea54e`.
-- [ ] **Empty and loading states.** Pair a Scene illustration with one useful action in an empty library, search or calendar. Distinguish no matches from a service error. Reserve space for art while it loads and reveal it once ready.
+- [x] **Empty and loading states.** [Illustrated Library, Search and Calendar screens, retry actions and the loading wordmark](https://github.com/MagicLettuce42/scene/pull/21) are live on mobile and desktop in release `db2a39dc`.
 
 **Motion direction.** Use a brief wordmark entrance on sign-in, a soft reveal for backdrops and a small confirmation when saving. Extend [the CSS transitions](app/globals.css) and [GSAP feedback](app/components/scene-motion.tsx). Test a short Blender animation of the [electric yellow wordmark](public/branding/scene-acid.svg) for a one-off welcome. Keep the static logo available, honour reduced motion and let people use the page immediately. Skip repeat splash screens.
 
@@ -29,7 +29,7 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 
 ## 2. Rediscover the library
 
-- [ ] **Smart Collections · Medium.** Turn filters into named, automatically updating shelves. Try “Unwatched films up to 90 minutes on my services”. Save the rules, keep manual collections intact and show why each title qualifies. Add format-specific rules such as Playing and Reading.
+- [ ] **Smart Collections · In review.** [Save rules](app/components/smart-collection.tsx) for format, progress, runtime, selected services, genre or game platform. Try “Unwatched films up to 90 minutes on my services”. Confirm [why each title matches](lib/smart-collections.ts) and that manual collections stay intact.
 - [ ] **Watchlist Rescue · Small once dates exist.** Record when a title is saved. [Library entries](lib/library-state.ts) currently lack a reliable save date. Offer undated entries separately and never infer age from an availability check. Try a 90-day threshold for unwatched titles. Offer Plan, Snooze and Remove with Undo.
 
 **Ready when** marking a film watched removes it from both suggestions without changing a manual collection. A second device should show the same result.
