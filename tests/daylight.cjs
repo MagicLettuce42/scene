@@ -8,7 +8,7 @@ const {default:Navigation,BrowseLinks}=require('../app/components/scene-navigati
 const elements=node=>{if(!node||typeof node!=='object')return[];return[node,...React.Children.toArray(node.props?.children).flatMap(elements)];};
 const text=n=>typeof n==='string'?n:React.Children.toArray(n?.props?.children).map(text).join('');
 let navigated,surface,account=0;
-const props={view:'discover',surface:null,submitted:false,gamingEnabled:false,ready:true,savedCount:3,photo:null,name:'Fixture',onNavigate:v=>navigated=v,onSurface:v=>surface=v,onAccount:()=>account++};
+const props={view:'discover',surface:null,submitted:false,gamingEnabled:false,ready:true,savedCount:3,contentRef:{current:null},identity:{name:'Fixture',photo:null,role:'member'},onNavigate:v=>navigated=v,onSurface:v=>surface=v,onAccount:()=>account++};
 for(const [label,id] of [['Search','search'],['Library','library'],['Calendar','calendar'],['Home',null]]){
   const mobile=elements(Navigation({...props,surface:id})).find(n=>n.type==='nav'&&n.props['aria-label']==='Mobile navigation');
   const button=elements(mobile).find(b=>b.type==='button'&&text(b)===label);

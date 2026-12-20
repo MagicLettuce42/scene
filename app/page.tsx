@@ -210,6 +210,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   const [mangaInitialTab,setMangaInitialTab]=useState<"explore"|"mine">("explore");
   const [spotlightKey,setSpotlightKey]=useState("");
   const [surface,setSurface]=useState<Surface>(null);
+  const contentRef = useRef<HTMLElement>(null);
   const [searchScope,setSearchScope]=useState<"all"|"movie"|"series"|"games"|"manga">("all");
   const searchRegion = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1387,6 +1388,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
       <SceneMotion />
       <QualityMonitor userId={account.id} enabled={library.sharePerformance && library.loaded && privacyConsent.performance} />
       <SceneNavigation
+        contentRef={contentRef}
         surface={surface}
         onSurface={openSurface}
         unreadCount={updates.unread}
@@ -1406,6 +1408,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         }}
       />
       <main
+        ref={contentRef}
         id="main"
         className={`page compact-page density-${library.home.density} ${view === "films" || view === "series" ? "library-browse" : ""} ${halloweenHome ? "seasonal-home" : discovering && !halloween ? "screening-home" : ""} ${watchlistScreen ? "watchlist-page" : ""}`}
       >

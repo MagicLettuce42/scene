@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import {
   Home,
   Search,
@@ -21,6 +21,7 @@ import AccountPass, { type AccountIdentity } from "./account-pass";
 
 export type Surface = "search" | "library" | "calendar" | null;
 export type SceneNavigationProps = {
+  contentRef: RefObject<HTMLElement | null>;
   view: View;
   surface: Surface;
   submitted: boolean;
@@ -45,6 +46,13 @@ const destinations = [
   { id: "watchlist", label: "Watchlist", Icon: ListVideo },
 ] as const;
 
+const tabs = [
+  { id: null, label: "Home", Icon: Home },
+  { id: "search", label: "Search", Icon: Search },
+  { id: "library", label: "Library", Icon: Bookmark },
+  { id: "calendar", label: "Calendar", Icon: CalendarDays },
+] as const;
+
 export function BrowseLinks(props: Pick<SceneNavigationProps, "gamingEnabled" | "view" | "onNavigate"> & {
   group?: "formats" | "shortcuts";
 }) {
@@ -67,6 +75,38 @@ export function BrowseLinks(props: Pick<SceneNavigationProps, "gamingEnabled" | 
   );
 }
 
+function MobileTabTrack({ index, contentRef, ready }: Pick<SceneNavigationProps, "contentRef" | "ready"> & { index: number }) {
+  const previous = useRef(index);
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = index;
+    const page = contentRef.current;
+    if (!ready || from === index || !page?.animate) return;
+    const motion = window.matchMedia("(max-width: 800px) and (prefers-reduced-motion: no-preference)");
+    if (!motion.matches) return;
+
+    // Keep the same DOM, focus and scroll handling. A second tap interrupts
+    // only this entrance and never has to wait for a transition to finish.
+    const arrival = page.animate(
+      [{ opacity: 0.56, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+      { duration: 240, easing: "cubic-bezier(.2,.8,.25,1)" },
+    );
+    const stop = () => arrival.cancel();
+    motion.addEventListener("change", stop);
+    return () => {
+      motion.removeEventListener("change", stop);
+      stop();
+    };
+  }, [index, contentRef, ready]);
+  return (
+    <span
+      className="scene-nav-track"
+      aria-hidden="true"
+      style={{ transform: `translateX(${((index + 0.5) / tabs.length - 0.5) * 100}%)` }}
+    />
+  );
+}
+
 export default function SceneNavigation(props: SceneNavigationProps) {
   const active = props.submitted
     ? "search"
@@ -78,14 +118,8 @@ export default function SceneNavigation(props: SceneNavigationProps) {
           : props.view === "upcoming"
             ? "calendar"
             : "search"));
-  const links = (
-    [
-      { id: null, label: "Home", Icon: Home },
-      { id: "search", label: "Search", Icon: Search },
-      { id: "library", label: "Library", Icon: Bookmark },
-      { id: "calendar", label: "Calendar", Icon: CalendarDays },
-    ] as const
-  ).map(({ id, label, Icon }) => (
+  const index = tabs.findIndex(tab => tab.id === active);
+  const links = tabs.map(({ id, label, Icon }) => (
     <button
       key={label}
       className={active === id ? "active" : ""}
@@ -141,6 +175,7 @@ export default function SceneNavigation(props: SceneNavigationProps) {
         </div>
       </header>
       <nav className="mobile-nav daylight-mobile-nav" aria-label="Mobile navigation">
+        <MobileTabTrack index={index} contentRef={props.contentRef} ready={props.ready} />
         {links}
       </nav>
     </>
