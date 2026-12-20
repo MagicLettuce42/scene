@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 20 December 2026** against [main at d6bf6fb](https://github.com/MagicLettuce42/scene/commit/d6bf6fbc46d88f8bc7d6254e9feac52ee6c83768).
+**Reviewed 20 December 2026** against [main at 1373d69](https://github.com/MagicLettuce42/scene/commit/1373d69310d605b7736466a85d7f402aee283ec3).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**Current focus** is [Smart Collections](#2-rediscover-the-library). Try building a collection, changing a title’s progress and checking the results on another device. [Scene Swipe](#shelved--scene-swipe) is on hold.
+**Current focus** is [Watchlist Rescue](#2-rediscover-the-library). Review the 90-day cut-off, the separate undated list and how Plan, Snooze and Remove work with Undo. [Scene Swipe](#shelved--scene-swipe) is on hold.
 
 ## What we can build on
 
@@ -29,10 +29,10 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 
 ## 2. Rediscover the library
 
-- [ ] **Smart Collections · In review.** [Save rules](app/components/smart-collection.tsx) for format, progress, runtime, selected services, genre or game platform. Try “Unwatched films up to 90 minutes on my services”. Confirm [why each title matches](lib/smart-collections.ts) and that manual collections stay intact.
-- [ ] **Watchlist Rescue · Small once dates exist.** Record when a title is saved. [Library entries](lib/library-state.ts) currently lack a reliable save date. Offer undated entries separately and never infer age from an availability check. Try a 90-day threshold for unwatched titles. Offer Plan, Snooze and Remove with Undo.
+- [x] **Smart Collections.** [Private, automatically updating collections](https://github.com/MagicLettuce42/scene/pull/22) are live on mobile and desktop in release `4c368cf2`. Save filters and see why each title matches. Manual collections remain separate.
+- [ ] **Watchlist Rescue · In review.** In Library → Saved, [revisit titles](app/components/watchlist-rescue.tsx) saved at least 90 days ago, oldest first. Keep [undated saves](lib/watchlist-rescue.ts) separate. Plan a date, snooze for 30 days or remove a suggestion from Saved. Each action supports Undo.
 
-**Ready when** marking a film watched removes it from both suggestions without changing a manual collection. A second device should show the same result.
+**Ready when** marking a film watched removes it from both suggestions without changing a manual collection. Check that another device reflects the change, Undo restores the original save date and a streaming availability check never changes it.
 
 ## 3. Pick up where you left off
 
