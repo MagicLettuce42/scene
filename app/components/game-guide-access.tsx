@@ -1,6 +1,6 @@
 "use client";
 import { createContext, lazy, Suspense, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { BookOpen, ChevronRight, X } from "lucide-react";
+import { BookOpen, ChevronRight, Trophy, X } from "lucide-react";
 import { guideForGame, guides, type Guide, type GuideLibrary } from "../../lib/game-guides";
 import type { Game } from "../../lib/gaming-state";
 import type { useLibrarySync } from "../../lib/use-library-sync";
@@ -8,11 +8,13 @@ import SectionBoundary from "./section-boundary";
 import SyncStatus from "./sync-status";
 
 const Reader = lazy(() => import("./game-guide"));
-type Access = { open: (guide: Guide) => void; saved: GuideLibrary };
+type Awards = "ps5" | "xbox";
+type GuideView = { guide: Guide; awards?: Awards };
+type Access = { open: (guide: Guide, awards?: Awards) => void; saved: GuideLibrary; defaultXbox: boolean };
 const GuideContext = createContext<Access | null>(null);
 type Library = ReturnType<typeof useLibrarySync>;
 
-function GuideWindow({ guide, library, close }: { guide: Guide; library: Library; close: () => void }) {
+function GuideWindow({ guide, awards, library, close }: GuideView & { library: Library; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -33,7 +35,8 @@ function GuideWindow({ guide, library, close }: { guide: Guide; library: Library
         <SectionBoundary section={guide.id}>
           <Suspense fallback={<p className="gg-wait" role="status">Opening guide…</p>}>
             <Reader guide={guide}
-              preferXbox={library.gamingPlatforms.includes("xbox") && !library.gamingPlatforms.includes("ps5")} progress={library.gameGuides[guide.id] ?? {}}
+              showAwards={!!awards}
+              preferXbox={awards ? awards === "xbox" : prefersXbox(library)} progress={library.gameGuides[guide.id] ?? {}}
               save={(values, replace) => library.setGuideProgress(guide.id, values, replace)} />
           </Suspense>
         </SectionBoundary>
@@ -42,14 +45,37 @@ function GuideWindow({ guide, library, close }: { guide: Guide; library: Library
   );
 }
 
+function prefersXbox(library: Library) {
+  return library.gamingPlatforms.includes("xbox") && !library.gamingPlatforms.includes("ps5");
+}
+
 export function GameGuideProvider({ library, children }: { library: Library; children: ReactNode }) {
-  const [selected, select] = useState<Guide | null>(null);
+  const [selected, select] = useState<GuideView | null>(null);
   const enabled = library.gamingEnabled && library.ready;
   return (
-    <GuideContext.Provider value={enabled ? { open: select, saved: library.gameGuides } : null}>
+    <GuideContext.Provider value={enabled ? { open: (guide, awards) => select({ guide, awards }), saved: library.gameGuides, defaultXbox: prefersXbox(library) } : null}>
       {children}
-      {enabled && selected && <GuideWindow guide={selected} library={library} close={() => select(null)} />}
+      {enabled && selected && <GuideWindow {...selected} library={library} close={() => select(null)} />}
     </GuideContext.Provider>
+  );
+}
+
+export function GameAwardsButton({ game, platform }: { game: Game; platform?: string }) {
+  const access = useContext(GuideContext);
+  const guide = guideForGame(game);
+  if (!guide || !access) return null;
+  const xbox = platform ? /^xbox/i.test(platform) : access.defaultXbox;
+  if (platform && !xbox && !/^(PS5|PlayStation 5)$/i.test(platform)) return null;
+  const prefix = xbox ? "x" : "t";
+  const earned = Object.entries(access.saved[guide.id] || {}).filter(([key, value]) => key.startsWith(prefix) && value === 1).length;
+  return (
+    <button type="button" className="gp-awards" aria-haspopup="dialog"
+      onClick={() => access.open(guide, xbox ? "xbox" : "ps5")}>
+      <Trophy size={17} aria-hidden="true" />
+      <span>{xbox ? "Xbox achievements" : "PS5 trophies"}</span>
+      <b>{earned} / {guide.counts[prefix]}</b>
+      <ChevronRight size={17} aria-hidden="true" />
+    </button>
   );
 }
 

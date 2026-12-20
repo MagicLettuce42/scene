@@ -1,0 +1,159 @@
+.game-progress {
+  --gp-accent: var(--marquee, #eaff00);
+  --gp-ink: var(--marquee-ink, #08121b);
+  --gp-muted: #c1cddd;
+  --gp-border: #ffffff27;
+  container-type: inline-size;
+  margin: 16px 0;
+  min-width: 0;
+  border: 1px solid #ffffff24;
+  border-radius: 18px;
+  padding: clamp(14px, 3.5vw, 22px);
+  background: radial-gradient(ellipse at 0% 75%, color-mix(in srgb, var(--gp-accent) 10%, transparent), transparent 62%),
+    linear-gradient(135deg, #182b40, #0c1825);
+  color: #f7faff;
+  color-scheme: dark;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.game-progress :is(button, input, select):focus-visible, .game-card .gp-compact:focus-visible {
+  outline: 2px solid var(--gp-accent, var(--accent));
+  outline-offset: 2px;
+}
+.game-progress :is(.gp-top, .gp-top strong, button, .gp-start, .gp-summary, .gp-actions, .gp-percentage, .gp-percentage span) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.game-progress :is(.gp-top, .gp-start, .gp-percentage) { justify-content: space-between; }
+.game-progress .gp-top strong {
+  font-size: 19px;
+  font-weight: 810;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+.game-progress .gp-top svg, .game-progress .gp-awards svg:first-child { color: var(--gp-accent); }
+.game-progress button {
+  justify-content: center;
+  color: #eef5ff;
+  border: 1px solid var(--gp-border);
+  background: #ffffff06;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 11px;
+  padding: 0 12px;
+  line-height: 1.3;
+}
+.game-progress button:hover { background: #ffffff16; }
+.game-progress .gp-top:has(button) { margin-top: -6px; }
+.game-progress .gp-top button, .game-progress .gp-start button { color: var(--gp-accent); }
+.game-progress .gp-start { margin-top: 11px; flex-wrap: wrap; gap: 12px; }
+.gp-start span { color: var(--gp-muted); font-size: 14px; flex: 1 1 150px; }
+.game-progress .gp-summary {
+  gap: clamp(18px, 8cqi, 42px);
+  margin: 14px 0 0;
+  border-top: 1px solid var(--gp-border);
+  padding-top: 18px;
+}
+.gp-dial {
+  position: relative;
+  flex: 0 0 clamp(88px, 36cqi, 124px);
+  aspect-ratio: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  line-height: 1.15;
+}
+.gp-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.gp-dial circle { fill: none; stroke: #ffffff1e; stroke-width: 7; }
+.gp-dial circle + circle { stroke: var(--gp-accent); stroke-linecap: round; }
+.gp-dial b { font-size: clamp(22px, 8.6cqi, 32px); font-weight: 830; letter-spacing: -.055em; }
+.gp-dial small { color: var(--gp-muted); font-size: clamp(11px, 3.8cqi, 13px); margin-top: 2px; }
+.gp-stats { display: grid; flex: 1; gap: 12px; min-width: 0; }
+.gp-stats > div { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
+.gp-stats svg { color: var(--gp-accent); width: 16px; height: 16px; }
+.gp-stats span { font-size: 13px; font-weight: 580; color: var(--gp-muted); }
+.gp-stats b { grid-column: 2; font-size: clamp(17px, 5.9cqi, 22px); font-weight: 770; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.game-progress .gp-awards {
+  margin: 16px 0 -10px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--gp-border);
+  border-radius: 0;
+  background: transparent;
+  padding: 9px 0 2px;
+  text-align: left;
+}
+.gp-awards b { margin-left: auto; white-space: nowrap; }
+.gp-awards svg { flex: none; }
+.game-progress .gp-editor, .gp-confirm {
+  margin-top: 14px;
+  border-top: 1px solid var(--gp-border);
+  padding-top: 14px;
+  display: grid;
+  gap: 12px;
+}
+.game-progress .gp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.game-progress .gp-editor label { min-width: 0; font-size: 14px; color: var(--gp-muted); font-weight: 680; }
+.game-progress .gp-editor :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 5px 0 0;
+  border: 1px solid #ffffff40;
+  border-radius: 11px;
+  background: #081421;
+  padding: 0 12px;
+  height: 46px;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 560;
+  color: #f6f9ff;
+}
+.game-progress .gp-editor input::placeholder { color: #a3b0c0; opacity: 1; }
+.game-progress .gp-editor .gp-percentage input { width: 70px; text-align: center; margin: 0; }
+.game-progress .gp-editor input[type="range"] {
+  appearance: auto;
+  padding: 0;
+  background: transparent;
+  height: 44px;
+  margin: -10px 0;
+  accent-color: var(--gp-accent);
+  cursor: pointer;
+  border: none;
+}
+.game-progress .gp-hint { font-size: 13px; color: var(--gp-muted); }
+.game-progress .gp-actions { justify-content: end; flex-wrap: wrap; }
+.game-progress button.gp-save { background: var(--gp-accent); color: var(--gp-ink); }
+.game-progress button.gp-delete { margin-right: auto; padding: 0; }
+.game-progress .gp-error, .game-progress .gp-danger { color: #ffbfaf; font-size: 14px; }
+.game-progress .gp-confirm { font-size: 15px; line-height: 1.5; }
+.game-card .gp-compact {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-height: 44px;
+  width: 100%;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.gp-compact progress { width: 100%; height: 7px; accent-color: var(--accent); }
+@container (max-width: 300px) {
+  .game-progress .gp-top strong { font-size: 17px; }
+  .game-progress .gp-start button { width: 100%; }
+  .game-progress .gp-actions button { padding-inline: 8px; }
+  .game-progress .gp-actions .gp-save svg { display: none; }
+  .game-progress .gp-actions { gap: 5px; }
+  .game-progress .gp-stats b { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game-progress :is(.gp-summary, .gp-editor) { animation: scene-arrive .2s ease-out; }
+  .gp-dial circle + circle { animation: gp-fill .62s cubic-bezier(.2,.7,.3,1); }
+  @keyframes gp-fill { from { stroke-dasharray: 0 100; } }
+}

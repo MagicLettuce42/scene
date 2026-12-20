@@ -8,11 +8,12 @@ import { londonDate } from "../../lib/episode-calendar";
 import type { useLibrarySync } from "../../lib/use-library-sync";
 import GameArtwork from "./game-artwork";
 import { GameGuideButton } from "./game-guide-access";
+import GameProgress, { type GameProgressLibrary } from "./game-progress";
 import ProgressNotes, { type NotesLibrary } from "./progress-notes";
 import TitleSynopsis from "./title-synopsis";
 
 type Item = Game | Manga;
-type Library = NotesLibrary & Pick<ReturnType<typeof useLibrarySync>, "games" | "manga" | "setGameStatus" | "updateManga">;
+type Library = NotesLibrary & GameProgressLibrary & Pick<ReturnType<typeof useLibrarySync>, "games" | "manga" | "setGameStatus" | "updateManga">;
 const OpenDetails = createContext<((item: Item) => void) | null>(null);
 
 function source(item: Item) {
@@ -23,11 +24,11 @@ function countLabel(value: number, unit: string) {
   return value + " " + unit + (value === 1 ? "" : "s");
 }
 
-export function MediaDetailButton({ item, className, children }: {
-  item: Item; className: string; children: ReactNode;
+export function MediaDetailButton({ item, className, children, label: customLabel }: {
+  item: Item; className: string; children: ReactNode; label?: string;
 }) {
   const open = useContext(OpenDetails);
-  const label = typeof children === "string" ? undefined : ("sourceUrl" in item ? "Game" : "Manga") + " details for " + item.name;
+  const label = customLabel ?? (typeof children === "string" ? undefined : ("sourceUrl" in item ? "Game" : "Manga") + " details for " + item.name);
   return open ? (
     <button type="button" className={className} aria-label={label} aria-haspopup="dialog" onClick={() => open(item)}>
       {children}
@@ -131,6 +132,7 @@ function MediaDialog({ item, library, close }: { item: Item; library: Library; c
             </ul>
           )}
           {progress && <p className="media-progress" role="status">{countLabel(progress.chapters, "chapter")} · {countLabel(progress.volumes, "volume")} read</p>}
+          {game && (status || library.gameProgress[item.id]) && <GameProgress key={item.id} game={item} library={library} />}
           <ProgressNotes library={library} target={game
             ? { kind: "game", id: item.id }
             : { kind: "chapter", id: item.id, read: progress ? progress.chapters : 0 }} />

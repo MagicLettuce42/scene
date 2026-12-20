@@ -1596,6 +1596,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               platforms={library.gamingPlatforms}
               onPlatform={library.setGamePlatform}
               collection={library.games}
+              gameProgress={library.gameProgress}
               details={library.gameDetails}
               onStatus={setGameStatus}
             />
