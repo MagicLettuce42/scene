@@ -314,6 +314,7 @@ export function useLibrarySync(account: Account) {
     collectionMember: (id:string,key:string,value:boolean) => enqueue([{type:"collection-member",id,key,value}]),
     setFilterPreset: (id: string, value: FilterPreset | null) => enqueue([{ type: "filter-preset", id, value }]),
     setRecommendationMode: (value: RecommendationMode) => enqueue([{ type: "recommendation-mode", value }]),
+    setWeeklyDigest: (value: boolean) => enqueue([{ type: "weekly-digest", value }]),
     setGoals: (year: number, fields: GoalPatch) => {
       const change = goalChange(year, fields);
       return !!change && enqueue([change]);

@@ -4,7 +4,7 @@ import { addDays, type CalendarData, validCalendarDate } from "../../lib/episode
 import type { ShelfItem } from "../../lib/scene-shelf";
 import { catalogueDates, type DateEntry } from "../../lib/smart-calendar";
 import { cachedJSON } from "../../lib/client-cache";
-export function useReleaseDates(items: ShelfItem[], from: string, selected: string[]) {
+export function useReleaseDates(items: ShelfItem[], from: string, selected: string[], revision = 0) {
   const [limit, setLimit] = useState(16);
   const [results, setResults] = useState<{
     key: string;
@@ -19,7 +19,7 @@ export function useReleaseDates(items: ShelfItem[], from: string, selected: stri
         ? [{ key: i.key, id: Number(i.manga.id.slice(6)), kind: "manga" }]
         : [],
   );
-  const key = JSON.stringify({ from, sources: sources.slice(0, limit) });
+  const key = JSON.stringify({ from, revision, sources: sources.slice(0, limit) });
   useEffect(() => {
     const ac = new AbortController(),
       dates: DateEntry[] = [];
@@ -33,6 +33,7 @@ export function useReleaseDates(items: ShelfItem[], from: string, selected: stri
             const data = await cachedJSON<CalendarData>(
               "/api/title/tmdb-tv-" + job.id + "/calendar?from=" + from,
               ac.signal,
+              revision > 0,
             );
             partial ||= data.partial;
             for (const ep of data.episodes)
@@ -40,16 +41,18 @@ export function useReleaseDates(items: ShelfItem[], from: string, selected: stri
                 dates.push({
                   key: job.key,
                   date: ep.airDate,
+                  episode: { season: ep.season, number: ep.number },
                   label: "Season " + ep.season + " · Episode " + ep.number,
                 });
           } else {
             const data = await cachedJSON<{ chapters: { date: string; number: number }[] }>(
               "/api/manga?id=" + job.id,
               ac.signal,
+              revision > 0,
             );
             for (const ch of data.chapters)
               if (validCalendarDate(ch.date))
-                dates.push({ key: job.key, date: ch.date, label: "Chapter " + ch.number });
+                dates.push({ key: job.key, date: ch.date, chapter: ch.number, label: "Chapter " + ch.number });
           }
         } catch {
           partial = true;
@@ -61,7 +64,7 @@ export function useReleaseDates(items: ShelfItem[], from: string, selected: stri
       if (!ac.signal.aborted) setResults({ key, dates, partial, busy: false });
     });
     return () => ac.abort();
-  }, [key, from]);
+  }, [key, from, revision]);
   const current = results?.key === key ? results : null;
   const dates = [...catalogueDates(items, selected), ...(current?.dates || [])]
     .filter((d) => d.date >= from && d.date <= addDays(from, 6))

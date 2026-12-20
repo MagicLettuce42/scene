@@ -78,6 +78,7 @@ import SeriesGuide from "./components/series-guide";
 import SceneWordmark from "./components/scene-wordmark";
 import SceneHub from "./components/scene-hub";
 import SceneNavigation, {BrowseLinks, type Surface} from "./components/scene-navigation";
+import WeeklyDigest from "./components/weekly-digest";
 import UpdatesInbox, { useSceneUpdates } from "./components/updates-inbox";
 import { SearchIdeas, ReadingAndGames } from "./components/search-ideas";
 import { discoveryQuery } from "../lib/discovery-queries";
@@ -2195,7 +2196,10 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               </button>
             </>
           )}
-          {dialog === "updates" && <UpdatesInbox updates={updates} onOpen={openTitle} onUpcoming={()=>{setDialog(null);navigate("upcoming");}} onSettings={()=>{setAccountSection("settings-notifications");setDialog("account");}}/>}
+          {dialog === "updates" && <UpdatesInbox updates={updates}
+            digest={<WeeklyDigest library={library} updates={updates} onOpen={openTitle}
+              onUpcoming={()=>{setDialog(null);navigate("upcoming");}} />}
+            onOpen={openTitle} onUpcoming={()=>{setDialog(null);navigate("upcoming");}} onSettings={()=>{setAccountSection("settings-notifications");setDialog("account");}}/>}
           {dialog === "title" && detail && (
             <>
               <TitleHero key={"hero-" + detail.id} title={detail} />
