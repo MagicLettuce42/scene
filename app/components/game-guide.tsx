@@ -15,6 +15,7 @@ import SelectControl from "./select-control";
 type Props = {
   guide: Guide;
   preferXbox?: boolean;
+  showAwards?: boolean;
   progress: GuideProgress;
   save: (values: GuideProgress, replace?: boolean) => boolean;
 };
@@ -86,14 +87,14 @@ function Counter({ item, amount, change }: { item: Entry; amount: number; change
   );
 }
 
-function Reader({ guide, data, progress, save, preferXbox = false }: Props & { data: GuideData }) {
+function Reader({ guide, data, progress, save, preferXbox = false, showAwards = false }: Props & { data: GuideData }) {
   const story = data.entries.filter(e => e.section === "story");
   const next = story.find(e => !complete(e, progress));
   const [xbox, setXbox] = useState(preferXbox);
   const entries = useMemo(() => xbox ? xboxEntries(data) : data.entries, [xbox, data]);
-  const [section, setSection] = useState<Section>("story");
-  const [filter, setFilter] = useState(next?.filter || story[0].filter);
-  const [opened, setOpened] = useState(next?.id || "");
+  const [section, setSection] = useState<Section>(showAwards ? "trophy" : "story");
+  const [filter, setFilter] = useState(showAwards ? "" : next?.filter || story[0].filter);
+  const [opened, setOpened] = useState(showAwards ? "" : next?.id || "");
   const [query, setQuery] = useState("");
   const [safe, setSafe] = useState(true);
   const [pending, setPending] = useState(false);
@@ -353,7 +354,7 @@ function ProgressTools({ guide, progress, save, data, atlas, resetView }: Props 
     const a = document.createElement("a");
     a.href = url;
     a.download = "Scene-" + guide.id + "-progress.json";
-    document.body.append(a);
+    document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);

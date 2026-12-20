@@ -5,6 +5,7 @@ import type {Manga,MangaProgress} from "./manga-state";
 import { canSchedule, type Change } from "./evening-plans";
 import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
+import { gameProgressChange, type StatPatch } from "./game-progress";
 import { cleanNoteChange, type NotePoint } from "./progress-notes";
 import type { ShelfItem } from "./scene-shelf";
 import type { SmartRules } from "./smart-collections";
@@ -312,6 +313,10 @@ export function useLibrarySync(account: Account) {
     collectionMember: (id:string,key:string,value:boolean) => enqueue([{type:"collection-member",id,key,value}]),
     setFilterPreset: (id: string, value: FilterPreset | null) => enqueue([{ type: "filter-preset", id, value }]),
     setRecommendationMode: (value: RecommendationMode) => enqueue([{ type: "recommendation-mode", value }]),
+    setGameProgress: (id: string, fields: StatPatch) => {
+      const change = gameProgressChange(id, fields);
+      return !!change && enqueue([change]);
+    },
     setProgressNote: (point: NotePoint, text: string | null) => {
       const change = cleanNoteChange({ point, text });
       return !!change && enqueue([change]);

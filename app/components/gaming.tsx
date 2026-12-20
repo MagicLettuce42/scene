@@ -19,14 +19,16 @@ import {
   type GamePlatform,
   type GameStatus,
 } from "../../lib/gaming";
+import { gameProgressLabel, type GameStatsById } from "../../lib/game-progress";
 import { londonDate } from "../../lib/episode-calendar";
 import { PlatformChoices } from "./gaming-settings";
 
 export type GameActions = {
   collection: GameCollection;
+  gameProgress?: GameStatsById;
   onStatus: (id: string, status: GameStatus | null) => void;
 };
-function GameCard({ game, collection, onStatus }: GameActions & { game: Game }) {
+function GameCard({ game, collection, onStatus, gameProgress }: GameActions & { game: Game }) {
   const status = collection[game.id];
   return (
     <article className="title-card game-card">
@@ -48,6 +50,11 @@ function GameCard({ game, collection, onStatus }: GameActions & { game: Game }) 
         <p className={`game-release ${game.released ? "" : "announced"}`}>
           {gameReleaseLabel(game, londonDate())}
         </p>
+        {status && gameProgress?.[game.id] &&
+          <MediaDetailButton item={game} className="gp-compact" label={"Progress for " + game.name + ", " + gameProgressLabel(gameProgress[game.id])}>
+            <span>{gameProgressLabel(gameProgress[game.id])}</span>
+            {gameProgress[game.id].percent != null && <progress max={100} value={gameProgress[game.id].percent} />}
+          </MediaDetailButton>}
         <p className="game-description">{game.summary}</p>
         <div className="game-card-actions">
           <GameGuideButton game={game} />

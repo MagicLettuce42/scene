@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 20 December 2026** against [main at d0559ca](https://github.com/MagicLettuce42/scene/commit/d0559cab4ae3f724cb875f3543dcd2a91cf5d4ea).
+**Reviewed 20 December 2026** against [main at 66a86f7](https://github.com/MagicLettuce42/scene/commit/66a86f7874946f04cf8b34e1cc2ed6be0de4d3d5).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**Current focus** is [Where Was I?](#3-pick-up-where-you-left-off). Check episode, game and chapter notes on return, including with spoiler protection on. [Scene Swipe](#shelved--scene-swipe) is on hold.
+**Current focus** is [Gaming Progress](#3-pick-up-where-you-left-off). Try logging a play session, changing platform and checking awards on both mobile and desktop. [Scene Swipe](#shelved--scene-swipe) is on hold.
 
 ## What we can build on
 
@@ -36,8 +36,8 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 
 ## 3. Pick up where you left off
 
-- [ ] **Where Was I? · In review.** Save [private notes](app/components/progress-notes.tsx) for individual episodes, named game checkpoints and manga chapters. Revisit them in Library or on the title page. Spoiler-free mode hides note text and checkpoint names until revealed. Shared lists exclude these notes.
-- [ ] **Gaming Progress · Medium.** Add hours played, percentage complete and the platform used per game. Surface existing guide achievements where available. Keep the current Play later, Playing and Finished statuses usable on their own.
+- [x] **Where Was I?** [Private notes](https://github.com/MagicLettuce42/scene/pull/24) are live on mobile and desktop in release `2c062085`. Save an episode, game checkpoint or manga chapter note in Library or title details. Spoiler-free mode hides notes and checkpoint names until revealed.
+- [ ] **Gaming Progress · In review.** Log [playtime, completion and platform](app/components/game-progress.tsx) in Library or game details. Browse progress on My games cards and open tracked PS5 trophies or Xbox achievements where a guide is available. Status, notes and awards stay independent of these stats.
 - [ ] **Entertainment Goals · Medium.** Set optional yearly targets for films watched, series finished, games completed and manga chapters read. [Activity history](lib/activity-history.ts) counts episodes, so record series completions separately. Respect paused or cleared history and reverse counts on Undo.
 
 **Ready when** a member can resume on a second device with the correct private note and progress. Repeated sync must count each completion only once.

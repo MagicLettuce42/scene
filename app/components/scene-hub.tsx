@@ -1,4 +1,5 @@
 "use client";
+import GameProgress from "./game-progress";
 import ProgressNotes from "./progress-notes";
 import { titleKey } from "../../lib/library-state";
 import { SceneLoading, SceneState } from "./scene-state";
@@ -669,6 +670,7 @@ export default function SceneHub(props: Props) {
               <p>{entry.group}</p>
             </div>
           </div>
+          {entry.format === "game" && <GameProgress key={entry.key} game={entry.game} library={library} />}
           {entry.format !== "movie" && <ProgressNotes library={library} target={
             entry.format === "game" ? { kind: "game", id: entry.game.id }
               : entry.format === "manga" ? { kind: "chapter", id: entry.manga.id, read: entry.progress.chapters }
