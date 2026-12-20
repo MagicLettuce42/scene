@@ -476,24 +476,113 @@
   height: 100%;
 }
 .cover-grid .scene-thumbnail img:not([data-game-art]),
-.profile-art .scene-thumbnail img {
+.profile-art .scene-thumbnail img:not([data-game-art]) {
   object-fit: contain !important;
 }
-/* Match game thumbnails to their source shape. Curated picks keep a common 5:4 frame. */
-.daylight-shell.scene-app :is(.scene-thumbnail, .cinema-thumb):has(> img[data-game-art="square"]) {
-  aspect-ratio: 1;
-}
-.daylight-shell.scene-app :is(.scene-thumbnail, .cinema-thumb):has(> img:is([data-game-art="wide"], [data-game-art="logo"])) {
-  aspect-ratio: 16/9;
+/* Give games the same frame regardless of source shape, including failed images. */
+.daylight-shell.scene-app :is(.scene-thumbnail, .cinema-thumb):has(> [data-game-art]) {
+  aspect-ratio: 5/4;
 }
 .scene-app :is(.game-poster-open, .scene-thumbnail, .cinema-thumb) > img[data-game-art] {
   object-fit: cover;
 }
-/* Transparent wordmarks have no surrounding illustration to crop. */
-.scene-app :is(.game-poster-open, .scene-thumbnail, .cinema-thumb) > img[data-game-art="logo"] {
+.scene-app :is(.game-poster-open, .scene-thumbnail, .cinema-thumb, .cinema-poster, .hero-print) > img[data-game-art="logo"] {
   object-fit: contain;
   padding: 6%;
-  background: linear-gradient(#11356b, #398ac1 63%, #8dd5ef 84%, #458052 85%, #204735);
+  background: radial-gradient(ellipse at 70% 115%, #549ea7, transparent 62%),
+    linear-gradient(155deg, #101734, #234778 65%, #255967);
+}
+
+/* Keep the title and controls on the left of the desktop feature. */
+.cinema-art .cinema-poster:has(> img:is([data-game-art="wide"], [data-game-art="square"])) {
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 73%;
+  border-radius: inherit;
+  z-index: 0;
+  mask-image: linear-gradient(90deg, transparent, black 35%);
+}
+.cinema-art .cinema-poster:has(> img[data-game-art="square"]) {
+  width: min(58%, 580px);
+}
+.cinema-art .cinema-poster img:is([data-game-art="wide"], [data-game-art="square"]) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover !important;
+  border-radius: inherit;
+  box-shadow: none;
+}
+@container (max-width: 620px) {
+  .cinema-art:has(img[data-game-art])::after {
+    background: radial-gradient(ellipse 40% 36% at top left, #02111af0, transparent),
+      linear-gradient(180deg, #04132366, transparent 28%, #06182a55 44%, #041624ef 69%, #041621);
+  }
+  .cinema-shelf .cinema-art .cinema-poster:has(> img:is([data-game-art="wide"], [data-game-art="square"])) {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 70%;
+    mask-image: linear-gradient(black 70%, transparent);
+  }
+}
+.cinema-poster:has(> .game-placeholder) {
+  border-radius: 14px;
+  overflow: hidden;
+}
+.game-placeholder {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  color: var(--text);
+  background:
+    repeating-linear-gradient(125deg, transparent 0 12px, color-mix(in srgb, var(--accent) 6%, transparent) 12px 13px),
+    radial-gradient(ellipse at 100% 0%, var(--accent-soft), transparent 85%),
+    var(--surface-raised);
+}
+.game-placeholder svg {
+  width: min(44%, 38px);
+  height: auto;
+  color: var(--accent);
+}
+.game-placeholder > span {
+  display: none;
+}
+@container (min-width: 104px) {
+  .game-placeholder > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    max-width: 90%;
+    margin-top: 5px;
+    font-size: clamp(12px, 9cqw, 22px);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+  }
+}
+/* Keep the menu out of the game's artwork and preserve its full touch target. */
+.cover-grid .progress-entry[data-format="game"] .progress-info > span:nth-child(2) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(21px, auto) minmax(23px, auto);
+}
+.cover-grid .progress-entry[data-format="game"] .progress-info > span:nth-child(2) > :is(span, small) {
+  padding-right: 46px;
+}
+.cover-grid .progress-entry[data-format="game"] .row-action {
+  inset: auto 0 0 auto;
+}
+.cover-grid .progress-entry[data-format="game"] .row-action:not(:hover) {
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  backdrop-filter: none;
 }
 .cover-grid .scene-thumbnail:has(img[data-landscape]),
 .profile-art .scene-thumbnail:has(img[data-landscape]) {

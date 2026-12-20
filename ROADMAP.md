@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 20 December 2026** against [main at d518cc0](https://github.com/MagicLettuce42/scene/commit/d518cc05447771a0f3a06b1ab93fc132c877d66d).
+**Reviewed 20 December 2026** against [main at 8c7d1c1](https://github.com/MagicLettuce42/scene/commit/8c7d1c1cf49ebb6d9f717db514982778008adac5).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**Current focus** is [mobile navigation](#1-finish-the-visual-redesign). Preview the new movement across Home, Search, Library and Calendar. [Scene Swipe](#shelved--scene-swipe) is on hold.
+**Current focus** is [game artwork](#1-finish-the-visual-redesign). Check cover framing, title legibility and missing artwork across Home, Search and Library. [Scene Swipe](#shelved--scene-swipe) is on hold.
 
 ## What we can build on
 
@@ -19,8 +19,8 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 
 - [x] **Sign-up and password reset.** [Registration and recovery now match the cinema sign-in screen](https://github.com/MagicLettuce42/scene/pull/16).
 - [x] **Title details.** [Updated artwork, information and actions across films, TV, games and manga](https://github.com/MagicLettuce42/scene/pull/17).
-- [ ] **Mobile navigation and motion.** Review the moving highlight, icon lift and short page entrance. Keep the labels and tap targets steady. Check rapid taps, Back, keyboard focus and reduced motion on a phone.
-- [ ] **Game artwork.** Audit [GameArtwork](app/components/game-artwork.tsx) across Search, Home and Library. Keep covers edge to edge, protect off-centre lettering and show the game name when art fails.
+- [x] **Mobile navigation and motion.** [Tab highlight, icon lift and page entrance](https://github.com/MagicLettuce42/scene/pull/19) are live in release `78c3e78e`. Reduce Motion keeps navigation immediate.
+- [ ] **Game artwork.** Review [game cards](app/components/game-artwork.tsx) with a common 5:4 frame, wide Home features and original covers in details. Check off-centre lettering, missing artwork and high-density image failures on phone and desktop.
 - [ ] **Empty and loading states.** Pair a Scene illustration with one useful action in an empty library, search or calendar. Distinguish no matches from a service error. Reserve space for art while it loads and reveal it once ready.
 
 **Motion direction.** Use a brief wordmark entrance on sign-in, a soft reveal for backdrops and a small confirmation when saving. Extend [the CSS transitions](app/globals.css) and [GSAP feedback](app/components/scene-motion.tsx). Test a short Blender animation of the [electric yellow wordmark](public/branding/scene-acid.svg) for a one-off welcome. Keep the static logo available, honour reduced motion and let people use the page immediately. Skip repeat splash screens.

@@ -11,8 +11,7 @@ export default function GameSearchCard({
   game,
   collection,
   onStatus,
-  inPicks = false,
-}: GameActions & { game: Game; inPicks?: boolean }) {
+}: GameActions & { game: Game }) {
   const status = collection[game.id];
   const bookmark = (
     <button
@@ -26,21 +25,16 @@ export default function GameSearchCard({
   );
   return (
     <article className="title-card game-search-card">
-      <div className={`poster-wrap game-art-${game.imageLayout || "portrait"}`}>
+      <div className="poster-wrap game-cover">
         <MediaDetailButton item={game} className="poster-open game-poster-open">
           <GameArtwork game={game} decorative />
           <span className="poster-hover">Game details</span>
         </MediaDetailButton>
-        {!inPicks && bookmark}
       </div>
-      {inPicks ? (
-        <div className="pick-meta">
-          <span className="type-tag">GAME</span>
-          {bookmark}
-        </div>
-      ) : (
+      <div className="pick-meta">
         <span className="type-tag">GAME</span>
-      )}
+        {bookmark}
+      </div>
       <MediaDetailButton item={game} className="title-name">{game.name}</MediaDetailButton>
       {game.edition && <p className="game-edition">{game.edition}</p>}
       <p className="title-meta game-search-platforms">

@@ -30,7 +30,7 @@ function GameCard({ game, collection, onStatus }: GameActions & { game: Game }) 
   const status = collection[game.id];
   return (
     <article className="title-card game-card">
-      <div className={`poster-wrap game-art-${game.imageLayout || "portrait"}`}>
+      <div className="poster-wrap game-cover">
         <MediaDetailButton item={game} className="poster-open game-poster-open">
           <GameArtwork game={game} decorative />
           <span className="poster-hover">Game details</span>
