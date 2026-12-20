@@ -1,12 +1,13 @@
 "use client";
 import SceneMotion from "./scene-motion";
 import SceneWordmark from "./scene-wordmark";
+import { EntryEmail, EntryPassword } from "./entry-fields";
 import SignInArt from "./sign-in-art";
 import AuthIntroduction from "./auth-introduction";
 import RegionSelect from "./region-select";
 import type { Region } from "../../lib/region";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { LoaderCircle, LogIn, Mail, LockKeyhole, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { LoaderCircle, LogIn, MailCheck, UserRound, ArrowRight } from "lucide-react";
 import { getSceneClient, sceneFetch, signOutScene } from "../../lib/auth/client";
 import { onSessionBoundaryChange } from "../../lib/auth/session-boundary";
 import { readSecurity, type SceneSecurity } from "../../lib/auth/security";
@@ -44,7 +45,6 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
     checkVersion = useRef(0);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
-    [showPassword, setShowPassword] = useState(false),
     [name, setName] = useState(""),
     [invite, setInvite] = useState(""),
     [inviteReady, setInviteReady] = useState(false),
@@ -65,12 +65,13 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
   }, []);
   const signup = initialMode === "signup" && !invite;
   const signIn = !signup && !invite && !mfa && !halloween;
+  const entry = signIn || (signup && !mfa);
   useEffect(() => {
     if (account && initialMode === "signup" && !invite) location.replace("/");
   }, [account, initialMode, invite]);
   useEffect(() => {
-    if (!account || invite) document.documentElement.dataset.theme = signIn ? "electric-yellow" : effectiveTheme(defaultTheme);
-  }, [account, invite, halloween, signIn]);
+    if (!account || invite) document.documentElement.dataset.theme = entry ? "electric-yellow" : effectiveTheme(defaultTheme);
+  }, [account, invite, halloween, entry]);
   async function check() {
     const version = ++checkVersion.current;
     try {
@@ -285,9 +286,9 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
       </main>
     );
   return (
-    <main id="main" tabIndex={-1} data-theme={signIn ? "electric-yellow" : undefined}
-      className={signIn ? "account-page scene-entry" : `account-page daylight-auth ${halloween ? "seasonal-login" : "screening-login"}`}>
-      {signIn ? <SignInArt enabled={!loading} /> : (
+    <main id="main" tabIndex={-1} data-theme={entry ? "electric-yellow" : undefined}
+      className={entry ? `account-page scene-entry${signup ? " entry-register" : ""}` : `account-page daylight-auth ${halloween ? "seasonal-login" : "screening-login"}`}>
+      {entry ? <SignInArt enabled={!loading} /> : (
         <>
           {!halloween && <SceneMotion entrance />}
           <div className="account-brand"><SceneWordmark /></div>
@@ -296,16 +297,18 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
       )}
       <section className="account-card">
         {halloween && <HalloweenBadge />}
-        {signIn ? <h1 className="sr-only">Sign in to Scene</h1> : (
+        {signup && signupSent ? (
+          <><MailCheck className="entry-status-icon" aria-hidden="true" /><h1>Check your email</h1></>
+        ) : signIn ? <h1 className="sr-only">Sign in to Scene</h1> : (
           <h1>{invite ? "Your place on Scene" : signup ? "Create your Scene account." : "A good night for a fright."}</h1>
         )}
         {accountDeleted && <p className="success-notice" role="status">Your Scene account has been deleted. You are signed out.</p>}
-        {!signIn && (
+        {!signIn && !signupSent && (
           <p className="account-intro">
             {invite
               ? "Set your Scene password. Your services, watchlist and activity will stay together across your devices."
               : signup
-                ? "Your own watchlist, your services and your next great watch. No invitation needed."
+                ? "No invitation needed. We’ll email you a confirmation link."
                 : "Sign in for your next great watch."}
           </p>
         )}
@@ -317,11 +320,10 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
           <>
             {signup && signupSent ? (
               <div className="signup-confirmation">
-                <h2>Check your email</h2>
                 <p role="status">Use the confirmation link sent to {email.trim()} to finish creating your account, then sign in to Scene.</p>
-                <p className="fine-print">If you already have an account, you can sign in instead. Check your junk folder if the message hasn’t arrived.</p>
+                <p className="fine-print">Already have an account? You can sign in now. If the email hasn’t arrived, check your junk folder.</p>
+                <a className="button primary" href="/">Sign in <ArrowRight size={20} aria-hidden="true" /></a>
                 <ConfirmationResend email={email} recentlySent />
-                <a className="button primary" href="/">Go to sign in <ArrowRight size={16} /></a>
               </div>
             ) : invitationError ? (
               <div className="error-notice" role="alert">
@@ -340,84 +342,33 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
                 {(invite || signup) && (
                   <label>
                     Display name
-                    <input
-                      autoComplete="nickname"
-                      value={name}
-                      maxLength={80}
-                      required
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                    <small>A nickname is fine. Do not use sensitive information.</small>
+                    <span className="entry-field">
+                      {signup && <UserRound size={20} aria-hidden="true" />}
+                      <input autoComplete="nickname" placeholder="Your name or nickname" value={name}
+                        maxLength={80} required onChange={event => setName(event.target.value)} />
+                    </span>
+                    {invite && <small>A nickname is fine. Do not use sensitive information.</small>}
                   </label>
                 )}
-                {signup && <RegionSelect value={region} onChange={setRegion} />}
-                <label>
-                  {signIn ? "Email address" : "Email"}
-                  <span className="entry-email">
-                    {signIn && <Mail size={20} aria-hidden="true" />}
-                    <input
-                      placeholder={signIn ? "you@example.com" : undefined}
-                      type="email"
-                      autoComplete="username"
-                      value={email}
-                      maxLength={254}
-                      required
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </span>
-                </label>
+                {signup && <RegionSelect value={region} onChange={setRegion} entry />}
+                <EntryEmail label={signIn ? "Email address" : "Email"} value={email} onChange={setEmail} />
                 {invite && <p className="fine-print">Enter the email address used for this invitation.</p>}
-                <div className="entry-password">
-                  <div className="entry-password-label">
-                    <label htmlFor="scene-password">{invite || signup ? "Choose a password" : "Password"}</label>
-                    {signIn && <a href="/reset-password">Forgot password?</a>}
-                  </div>
-                  <span className="password-field">
-                    {signIn && <LockKeyhole size={20} aria-hidden="true" />}
-                    <input
-                      id="scene-password"
-                      placeholder={signIn ? "Enter your password" : undefined}
-                      type={showPassword ? "text" : "password"}
-                      autoComplete={invite || signup ? "new-password" : "current-password"}
-                      value={password}
-                      minLength={invite || signup ? 12 : 1}
-                      maxLength={128}
-                      required
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </span>
-                </div>
-                {signup && (
-                  <label>
-                    Confirm password
-                    <input type={showPassword ? "text" : "password"} autoComplete="new-password"
-                      value={confirmation} minLength={12} maxLength={128} required
-                      onChange={(e) => setConfirmation(e.target.value)} />
-                  </label>
-                )}
-                {(invite || signup) && (
-                  <p className="fine-print">
-                    Use at least 12 characters. {invite ? "This invitation can only be used once." : "We’ll send you an email to confirm your address."}
-                  </p>
-                )}
+                <EntryPassword label={invite || signup ? "Choose a password" : "Password"}
+                  value={password} onChange={setPassword} current={!invite && !signup} />
+                {signup && <EntryPassword label="Confirm password" value={confirmation} onChange={setConfirmation} confirm />}
+                {invite && <p className="fine-print">Use at least 12 characters. This invitation can only be used once.</p>}
                 {(invite || signup) && <>
-                  <label className="terms-agreement"><input type="checkbox" required checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} /><span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of service (opens in a new tab)</a>.</span></label>
-                  <p className="fine-print form-privacy-note">Read the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy (opens in a new tab)</a> to see how your account data is used. Optional performance reporting and notifications are separate choices.</p>
+                  <label className="terms-agreement">
+                    <input type="checkbox" required checked={termsAccepted} onChange={e => setTermsAccepted(e.target.checked)} />
+                    <span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms of service<span className="sr-only"> (opens in a new tab)</span></a>.</span>
+                  </label>
+                  <p className="fine-print form-privacy-note">Read our <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy<span className="sr-only"> (opens in a new tab)</span></a>. Performance reporting and notifications are separate choices.</p>
                 </>}
                 {captcha.element}
                 <button className="button primary" disabled={busy || !captcha.ready || Boolean(invite && !inviteReady)}>
-                  {busy ? <LoaderCircle className="spin" size={18} /> : !signIn && <LogIn size={18} />}
+                  {busy ? <LoaderCircle className="spin" size={18} /> : !entry && <LogIn size={18} />}
                   {busy ? "One moment…" : invite || signup ? "Create my Scene account" : "Sign in"}
-                  <ArrowRight size={signIn ? 20 : 16} aria-hidden="true" />
+                  <ArrowRight size={entry ? 20 : 16} aria-hidden="true" />
                 </button>
               </form>
             )}
@@ -428,7 +379,7 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
             )}
             {!invite && !signup && <PasskeySignIn disabled={busy || !captcha.ready} captchaToken={captcha.token} onBusy={setBusy} onSuccess={async () => { setPassword(""); await check(); }} onError={setError} onFinished={captcha.reset} />}
             {!signIn && !invite && !signup && <p className="account-help"><a className="text-button" href="/reset-password">Forgot your password?</a></p>}
-            <p className="account-help">
+            {!signupSent && <p className="account-help">
               {invite
                 ? "Already completed setup?"
                 : signup ? "Already have a Scene account?" : "New to Scene?"}{" "}
@@ -438,7 +389,7 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
                 </button>
               )}
               {!invite && <a className="text-button" href={signup ? "/" : "/signup"}>{signup ? "Sign in" : "Create an account"}</a>}
-            </p>
+            </p>}
             {/* Only useful after something went wrong, so it stays out of the way otherwise. */}
             {error && (
               <button className="text-button" onClick={() => void check()}>
@@ -448,7 +399,7 @@ export default function SceneAccess({ children, initialMode = "signin" }: {
           </>
         )}
       </section>
-      {!signIn && <p className="account-footer">One place to choose. Watch through your streaming provider.</p>}
+      {!entry && <p className="account-footer">One place to choose. Watch through your streaming provider.</p>}
     </main>
   );
 }
