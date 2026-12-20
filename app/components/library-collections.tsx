@@ -1,4 +1,5 @@
 "use client";
+import { SceneState } from "./scene-state";
 import { useState } from "react";
 import { ArrowLeft, Check, ChevronRight, Folder, Plus, Pencil, LockKeyhole } from "lucide-react";
 import { type ShelfItem } from "../../lib/scene-shelf";
@@ -69,10 +70,10 @@ export default function LibraryCollections({
         <>
           <div className="scene-heading">
             <h2>My collections</h2>
-            <button disabled={collections.length >= 20} onClick={() => setCreating(!creating)}>
+            {(creating || collections.length > 0) && <button disabled={collections.length >= 20} onClick={() => setCreating(!creating)}>
               <Plus size={17} />
               New collection
-            </button>
+            </button>}
           </div>
           <p>
             <LockKeyhole size={14} />
@@ -102,11 +103,10 @@ export default function LibraryCollections({
           )}
           {collections.length === 20 && <p>You can have up to 20 collections.</p>}
           {!collections.length && !creating && (
-            <div className="scene-empty">
-              <Folder size={32} />
-              <h2>Bring your favourites together</h2>
-              <p>Mix films, TV, {library.gamingEnabled ? "games and " : "and "}manga from your library.</p>
-            </div>
+            <SceneState kind="collections" title="Bring your favourites together"
+              action="New collection" onAction={() => setCreating(true)}>
+              Mix films, TV, {library.gamingEnabled ? "games and " : "and "}manga from your library.
+            </SceneState>
           )}
           <div className="collection-tiles">
             {collections.map((c) => {

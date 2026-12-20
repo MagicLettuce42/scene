@@ -1,4 +1,5 @@
 "use client";
+import { SceneLoading, SceneState } from "./scene-state";
 import { MediaDetailButton } from "./media-details";
 import { GameGuideButton } from "./game-guide-access";
 import EveningPlanner from "./evening-planner";
@@ -20,7 +21,6 @@ import {
   ChevronRight,
   X,
   Plus,
-  Search,
   CalendarPlus,
   CalendarDays,
   ListVideo,
@@ -42,6 +42,7 @@ import { calendarFile, calendarPlans, episodeLabel, type CalendarPlan } from "..
 import EpisodePlanner from "./episode-planner";
 import LibraryCollections from "./library-collections";
 import LibraryProgress from "./library-progress";
+import { Skeletons } from "./catalogue-cards";
 import { useSeriesSummaries } from "./resume-series";
 import { findFeedback } from "../../lib/preferences";
 
@@ -164,15 +165,16 @@ function CalendarIdeas({
   const hasLibrary = items.length > 0;
   return (
     <div className="calendar-ideas">
-      <section className="calendar-spot">
-        <small><CalendarDays size={16} />{stamp === today ? "Today · " : ""}{dateLabel(stamp)}</small>
-        <h2>{stamp === today ? "Tonight is open" : "Plan your day"}</h2>
-        <p>{picks.length ? "Pick a saved title or find something new." :
-          hasLibrary ? "Choose a title from your library." : "Save a title to your library to plan your day."}</p>
-        <button onClick={() => hasLibrary ? add(stamp) : search()}>
-          <Search size={17} />Find a title
-        </button>
-      </section>
+      <SceneState
+        kind="calendar"
+        eyebrow={(stamp === today ? "Today · " : "") + dateLabel(stamp)}
+        title={stamp === today ? "Tonight is open" : "Plan your day"}
+        action="Find a title"
+        onAction={() => hasLibrary ? add(stamp) : search()}
+      >
+        {picks.length ? "Pick a saved title or find something new." :
+          hasLibrary ? "Choose a title from your library for this date." : "Save a title to your library, then add it to your calendar."}
+      </SceneState>
       {picks.length > 0 && (
         <section>
           <div className="scene-heading">
@@ -364,7 +366,7 @@ function Planner({
             );
           })}
           {release.busy && !release.dates.length && <div className="loading-dates" aria-hidden="true"><span className="loading-shape" /><span className="loading-shape" /></div>}
-          {release.busy && <p role="status">Checking this week’s releases…</p>}
+          {release.busy && <div role="status"><SceneLoading label="Checking this week’s releases…" /></div>}
           {release.partial && <p>Some dates couldn’t be checked.</p>}
           {release.more && (
             <button className="text-button" onClick={release.more}>
@@ -374,7 +376,7 @@ function Planner({
           {release.dates.length > 0 && <small>Release dates can change.</small>}
         </div>
       )}
-      {openDay && <CalendarIdeas {...{ items, library, stamp, today, choose, add, save, search }} />}
+      {openDay && !release.busy && <CalendarIdeas {...{ items, library, stamp, today, choose, add, save, search }} />}
       {missed.length > 0 && (
         <details className="missed-plans">
           <summary>Missed plans · {missed.length}</summary>
@@ -431,6 +433,20 @@ export default function SceneHub(props: Props) {
   const currentPlan = sheet === "edit-episode"
     ? calendarPlans(items, library.plans).find(plan => plan.key === planKey) : undefined;
   const selected = items.filter((item) => item.group === group);
+  // A stored library stays usable while syncing. Only replace an unknown, empty view.
+  const unresolved = !library.loaded && (surface === "library"
+    ? group === "Collections" ? !library.collections.length : !selected.length
+    : !items.length);
+  const unavailable = library.status === "error" || library.status === "offline";
+  const pending = unavailable ? (
+    <SceneState kind="offline" title={library.status === "offline" ? "You’re offline" : "Your library couldn’t load"}
+      action="Try again" onAction={library.syncNow}>
+      {library.status === "offline" ? "Reconnect to check your library and plans." : "Try syncing again to get your titles and plans."}
+    </SceneState>
+  ) : (
+    <Skeletons count={4} label={surface === "calendar" ? "Loading your calendar…" : "Loading your library…"} />
+  );
+  const suggestSaved = group === "In progress" && items.some(item => item.group === "Saved");
   const close = () => setSheet(null);
   function show(item: ShelfItem) {
     setFocus(item.key);
@@ -508,8 +524,8 @@ export default function SceneHub(props: Props) {
               </button>
             ))}
           </div>
-          {group === "Saved" && <DoubleBill library={library} today={today} open={actions.onOpen} notice={notice} />}
-          {group === "Collections" ? (
+          {!unresolved && group === "Saved" && <DoubleBill library={library} today={today} open={actions.onOpen} notice={notice} />}
+          {unresolved ? pending : group === "Collections" ? (
             <LibraryCollections {...{ items, library, show, search }} />
           ) : selected.length > 0 && (
             <>
@@ -525,19 +541,20 @@ export default function SceneHub(props: Props) {
                 viewSaved={() => setGroup("Saved")} />
             </>
           )}
-          {group !== "Collections" && !selected.length && (
-            <div className="scene-empty">
-              <h2>
-                {group === "Saved"
-                  ? "No saved titles"
-                  : group === "Finished"
-                    ? "Nothing finished yet"
-                    : "No titles in progress"}
-              </h2>
-              <button className="scene-primary" onClick={search}>
-                Browse titles
-              </button>
-            </div>
+          {!unresolved && group !== "Collections" && !selected.length && (
+            <SceneState
+              key={group}
+              kind={group === "Saved" ? "saved" : group === "Finished" ? "finished" : "play"}
+              title={group === "Saved" ? "No saved titles" : group === "Finished" ? "Nothing finished yet" : "No titles in progress"}
+              action={suggestSaved ? "View saved titles" : "Browse titles"}
+              onAction={suggestSaved ? () => setGroup("Saved") : search}
+            >
+              {group === "Saved" ? "Use the bookmark on a title to save it for later."
+                : group === "Finished" ? "Mark a title as finished to keep a record of it here."
+                : suggestSaved ? "Pick something from your saved titles to get started."
+                : library.gamingEnabled ? "Start a series, game or manga and pick up where you left off."
+                : "Start a series or manga and pick up where you left off."}
+            </SceneState>
           )}
           <div className="scene-tools">
             <button onClick={watchlist}>
@@ -547,7 +564,7 @@ export default function SceneHub(props: Props) {
             </button>
           </div>
         </section>
-      ) : surface === "calendar" ? (
+      ) : unresolved ? pending : surface === "calendar" ? (
         <Planner
           {...{ items, library, search, save, today, episodes, upcoming, edit, actions, notice }}
           choose={show}

@@ -321,7 +321,6 @@
 }
 [data-theme] :is(
   .scene-pick strong,
-  .calendar-spot small,
   .agenda-summary small,
   .evening-art span,
   .sub-total small,
@@ -335,7 +334,6 @@
 }
 [data-theme] :is(
   .scene-pick-actions button:first-child,
-  .calendar-spot button,
   .double-bill .scene-segments button[aria-pressed="true"],
   .double-bill .night-date .scene-primary,
   .profile-banner .profile-avatar,

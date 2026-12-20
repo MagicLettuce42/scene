@@ -58,7 +58,6 @@ body,
 .scene-primary,
 .scene-app .cinema-stage .scene-primary,
 .scene-pick .scene-pick-actions button:first-child,
-.calendar-spot button,
 .double-bill .night-date .scene-primary {
   background: var(--accent);
   color: var(--on-accent);
@@ -70,7 +69,6 @@ body,
 /* Artwork actions need a visible edge on both light and dark backdrops. */
 .cinema-stage .scene-primary,
 .scene-pick-actions button:first-child,
-.calendar-spot button,
 .double-bill .night-date .scene-primary {
   box-shadow: inset 0 0 0 1px #ffffff40;
 }
@@ -350,7 +348,7 @@ body,
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.button.primary, .scene-primary, .scene-pick-actions button:first-child, .calendar-spot button):not(:disabled):hover {
+  :is(.button.primary, .scene-primary, .scene-pick-actions button:first-child):not(:disabled):hover {
     background: var(--accent-hover);
     filter: none;
   }

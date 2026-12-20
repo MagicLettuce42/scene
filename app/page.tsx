@@ -1520,7 +1520,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                   <><LoaderCircle className="spin" size={16} aria-hidden="true" />{browsing ? "Loading catalogue…" : "Searching titles…"}</>
                 ) : watchlistScreen
                   ? `Showing ${filtered.length} of ${base.length} ${watchlistTab === "saved" ? "saved titles" : "titles in this view"}`
-                  : browsing && browseError && !browse.page ? "Results unavailable"
+                  : (browsing && browseError && !browse.page) || (submitted && searchError && !resultCount) ? "Results unavailable"
                   : `${resultCount} ${resultCount === 1 ? "title" : "titles"}${browsing ? " · " + serviceScope : ""}`}
                 {submitted && searchScope === "all" && !catalogueLoading &&
                   ` · ${searchPeople.length} ${searchPeople.length === 1 ? "person" : "people"}${library.gamingEnabled ? ` · ${gameResults.length} ${gameResults.length === 1 ? "game" : "games"}` : ""}`}
@@ -1635,6 +1635,13 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
             {franchise && <FranchiseLinks only={franchise} open={()=>{setGuideOpen(true);window.scrollTo(0,0);}}/>}
             {searchScope!=="manga"&&<SearchResults
               query={submitted}
+              searchFailed={!!searchError && searchScope !== "games"}
+              onEditSearch={() => {
+                const input = searchInput.current;
+                input?.focus({ preventScroll: true });
+                input?.select();
+                input?.scrollIntoView({ block: "center", behavior: "instant" });
+              }}
               matchedCount={results.filter(t=>searchScope==="all"||t.kind===searchScope).length} interpretation={searchInfo.interpretation} emptyReason={searchInfo.emptyReason} suggestion={searchInfo.suggestion} onSuggestion={q=>{setQuery(q);void search(undefined,q);}}
               mediaScope={searchScope}
               hasMore={searchScope!=="games" && searchHasMore} moreBusy={searchMoreBusy} moreError={searchMoreError} onLoadMore={loadMoreSearch}

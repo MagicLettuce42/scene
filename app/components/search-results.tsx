@@ -1,4 +1,5 @@
 "use client";
+import { SceneState } from "./scene-state";
 import PersonPortrait from "./person-portrait";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import GameSearchCard from "./game-search-card";
@@ -25,6 +26,8 @@ export default function SearchResults({
   onPerson,
   onMorePeople,
   onServices,
+  onEditSearch,
+  searchFailed,
   ...actions
 }: CardActions & {
   query: string;
@@ -45,11 +48,22 @@ export default function SearchResults({
   onPerson: (person: Person) => void;
   onMorePeople: () => void;
   onServices: () => void;
+  onEditSearch?: () => void;
+  searchFailed?: boolean;
 }) {
   const catalogueMatches = matchedCount ?? titles.length;
   const showGames = gameResults !== undefined && Boolean(onGameStatus),
     matchingGames = showGames ? gameResults || [] : [];
   const availableTitles = busy ? [] : filterTitles(titles, { kind: "all", genre: "all", offer: actions.offer, provider: "all", mine: true, selected: actions.selected });
+  const serviceMatch = catalogueMatches > 0 || emptyReason === "services";
+  const servicesOnly = mediaScope !== "games" && (!actions.selected.length || serviceMatch);
+  const emptyTitle = mediaScope === "games" ? "No matching games found"
+    : emptyReason === "runtime" ? "Nothing fits that time"
+    : serviceMatch ? "No matches on your services"
+    : !actions.selected.length ? "Choose your services"
+    : people.length ? "People found"
+    : showGames ? "No matching films or series"
+    : "No titles found";
   const hasMatches = availableTitles.length > 0 || matchingGames.length > 0;
   return (
     <div className="unified-search-results">
@@ -75,22 +89,24 @@ export default function SearchResults({
             ))}
           </div>
         ) : busy || checking || gameBusy ? (
-          <Skeletons count={6} label={busy || checking ? "Checking streaming availability…" : "Searching the games catalogue…"} />
-        ) : (
-          <div className="quiet-empty">
-            <p>
-              {emptyReason==="seed" ? "We couldn’t match that title. Check the spelling or add its release year in brackets." :
-              emptyReason==="similar" ? "There are no similar titles listed for this one yet." :
-              emptyReason==="runtime" ? "Try a longer viewing time." : mediaScope==="games" ? "No matching games found. Try another game name." : catalogueMatches>0 || emptyReason==="services" ? "Matching titles have no confirmed subscription or free listing for your selected services and filters. Try adjusting the filters or services." : showGames
-                  ? "No matching films or series on your services, or games in the catalogue. Try another spelling or a shorter title."
-                  : people.length
-                    ? "No matching film or series titles. Select a person below to explore their work."
-                    : "No matching film or series title found in this search. Try another spelling or a shorter title."}
-            </p>
-            {mediaScope!=="games" && (catalogueMatches>0||emptyReason==="services"||!actions.selected.length) && <button className="button secondary" onClick={onServices}>
-              {actions.selected.length ? "Edit my services" : "Choose my services"}
-            </button>}
-          </div>
+          <Skeletons count={6} games={mediaScope === "games"} label={busy || checking ? "Checking streaming availability…" : "Searching the games catalogue…"} />
+        ) : searchFailed || (showGames && gameMessage) ? null : (
+          <SceneState
+            kind="search"
+            title={emptyTitle}
+            action={servicesOnly ? actions.selected.length ? "Edit my services" : "Choose my services" : "Edit search"}
+            onAction={servicesOnly ? onServices : onEditSearch}
+          >
+            {mediaScope === "games" ? "Try a shorter name or another spelling."
+              : emptyReason === "seed" ? "Check the spelling or add the release year in brackets."
+              : emptyReason === "similar" ? "There are no similar titles listed for this one yet."
+              : emptyReason === "runtime" ? "Try a longer viewing time."
+              : serviceMatch ? "Matching titles have no confirmed subscription or free listing for your selected services and filters."
+              : !actions.selected.length ? "Select the services you use to find films and series you can watch."
+              : people.length ? "Choose a person below to explore their work."
+              : showGames ? "We checked games too. Try a shorter title or check the spelling."
+              : "Try a shorter title or check the spelling."}
+          </SceneState>
         )}
         {showGames && (
           <p className="search-game-note">
