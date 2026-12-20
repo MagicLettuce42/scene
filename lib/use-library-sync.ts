@@ -5,6 +5,7 @@ import type {Manga,MangaProgress} from "./manga-state";
 import { canSchedule, type Change } from "./evening-plans";
 import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
+import type { ShelfItem } from "./scene-shelf";
 import type { SmartRules } from "./smart-collections";
 import {newCollectionId} from "./collections";
 import type { FilterPreset, RecommendationMode } from "./filter-presets";
@@ -249,14 +250,25 @@ export function useLibrarySync(account: Account) {
   }, [account.id]);
   function enqueue(operations: LibraryOperation[], inverse?: LibraryOperation[], undoOf?: string, undoBase?: string | null, evenings?: Change[]) {
     if (!mounted.current || sessionBoundary().userId !== account.id) return false;
+    let before: string | null;
     try {
-      applyOperations(visible(envelope.current), operations);
+      const current = visible(envelope.current);
+      before = current.receipts.at(-1) ?? null;
+      const next = applyOperations(current, operations);
+      // Restore the original age on a receipt-guarded Undo, including games and manga.
+      if (inverse && current.preferences?.saveRecords !== next.preferences?.saveRecords &&
+          !operations.some(op => op.type === "rescue")) {
+        for (const [key, record] of Object.entries(current.preferences?.saveRecords || {})) {
+          if (!next.preferences?.saveRecords?.[key]) {
+            inverse = [...inverse, { type: "rescue", key, until: record.snoozedUntil ?? null, restoreDate: record.savedOn }];
+          }
+        }
+      }
     } catch (e) {
       setMessage((e as Error).message);
       setStatus("error");
       return false;
     }
-    const before = visible(envelope.current).receipts.at(-1) ?? null;
     const batch = { ...mutation(operations), ...activityStamp(), ...(evenings ? { evenings } : {}), ...(undoOf ? { undoOf, undoBase } : {}) };
     undo.current = inverse?.length ? { id: batch.id, before, userId: account.id, epoch: sessionBoundary().epoch, operations: inverse } : null;
     setUndoNotice("");
@@ -317,6 +329,17 @@ export function useLibrarySync(account: Account) {
       if (!dates.length || dates.length > 100 || new Set(dates.map(d=>d.key)).size !== dates.length || dates.some(d => existing?.[d.key])) return false;
       return enqueue(dates.map(d => ({ type: "plan", ...d })),
         dates.map(d => ({ type: "plan", key: d.key, date: null })));
+    },
+    removeRescue: (item: ShelfItem, savedOn: string | null) => {
+      const restore: LibraryOperation = item.format === "game"
+        ? { type: "game-status", id: item.game.id, value: item.status, ...(isRemoteGameId(item.game.id) && { game: item.game }) }
+        : item.format === "manga" ? { type: "manga-progress", manga: item.manga, fields: item.progress }
+        : { type: "title", title: item.title, fields: { saved: true } };
+      return enqueue([{ type: "rescue-remove", key: item.key, savedOn }], [restore]);
+    },
+    snoozeRescue: (key: string, until: string) => {
+      const previous = visible(envelope.current).preferences?.saveRecords?.[key]?.snoozedUntil;
+      return enqueue([{ type: "rescue", key, until }], [{ type: "rescue", key, until: previous ?? null }]);
     },
     plan: (key: string, date: string | null) => enqueue([{type: "plan", key, date}],
       [{type: "plan", key, date: visible(envelope.current).preferences?.plans?.[key] ?? null}]),

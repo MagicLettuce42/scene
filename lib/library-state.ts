@@ -1,3 +1,5 @@
+import { validCalendarDate } from "./episode-calendar";
+import type { SaveRecords } from "./watchlist-rescue";
 import { applyGuideChange, cleanGuideLibrary, guides, validProgress, type GuideChange, type GuideLibrary } from "./game-guides";
 import {activityChanges,readHistory,validStamp,type Moment} from "./activity-history";
 import { cleanCost, readCosts, type ServiceCost, type ServiceCosts } from "./subscriptions";
@@ -66,6 +68,7 @@ export type LibraryDocument = {
     home?: Partial<HomePreferences>;
     historyOff?: boolean;
     plans?: Record<string, string>;
+    saveRecords?: SaveRecords;
     serviceCosts?: Partial<Record<Region,ServiceCosts>>;
   };
 };
@@ -74,6 +77,8 @@ export type LibraryOperation =
   | GuideChange
   | { type:"history"; action:"pause"|"resume"|"clear" }
   | { type: "service-cost"; region: Region; key: string; value: ServiceCost | null }
+  | { type: "rescue-remove"; key: string; savedOn: string | null }
+  | { type: "rescue"; key: string; until: string | null; restoreDate?: string }
   | { type: "plan"; key: string; date: string | null }
   | { type: "region"; value: Region }
   | {type:"manga-progress";manga:Manga;fields:Partial<MangaProgress>|null}
@@ -115,7 +120,9 @@ export function canUndoMutation(source: LibraryDocument, id: string, before: str
 export function applyMutation(source: LibraryDocument, batch: Mutation): LibraryDocument {
   if (source.receipts.includes(batch.id)) return source;
   const allowed = !batch.undoOf || canUndoMutation(source, batch.undoOf, batch.undoBase ?? null);
-  const document = allowed ? applyOperations(source, batch.operations) : { ...source };
+  // Replay uses the original local day, even if an offline save syncs weeks later.
+  const saveDay = !batch.undoOf && validStamp(batch) ? batch.day : undefined;
+  const document = allowed ? applyOperations(source, batch.operations, saveDay) : { ...source };
   if(allowed&&!batch.operations.some(op=>op.type==="history"&&op.action==="clear")) {
     const moments=activityChanges(source,document,batch,titleKey);
     if(moments.length||source.history)document.history=moments;
@@ -126,7 +133,7 @@ export const emptyLibrary = (): LibraryDocument => ({ entries: {}, services: {},
 export function titleKey(t: Title) {
   return t.tmdbId ? `tmdb-${t.kind}-${t.tmdbId}` : t.imdbId ? `imdb-${t.imdbId}` : t.id;
 }
-export function applyOperations(source: LibraryDocument, operations: LibraryOperation[]): LibraryDocument {
+export function applyOperations(source: LibraryDocument, operations: LibraryOperation[], saveDay?: string): LibraryDocument {
   const doc = {
     manga: cleanMangaCollection(source.manga),
     games: cleanGameCollection(source.games),
@@ -138,6 +145,16 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
     ...(source.history?{history:source.history}:{}),
     preferences: { ...source.preferences },
   };
+  function records() {
+    if (!doc.preferences.saveRecords || doc.preferences.saveRecords === source.preferences?.saveRecords)
+      doc.preferences.saveRecords = { ...source.preferences?.saveRecords };
+    return doc.preferences.saveRecords;
+  }
+  function saved(key: string, wasSaved: boolean, isSaved: boolean, imported = false) {
+    if (wasSaved === isSaved) return;
+    if (isSaved && saveDay && !imported) records()[key] = { savedOn: saveDay };
+    else if (doc.preferences.saveRecords?.[key]) delete records()[key];
+  }
   for (const op of operations) {
     if (op.type === "region") {
       if (resolveRegion(doc.preferences.region) !== op.value) {
@@ -145,7 +162,53 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       }
       doc.preferences.region = op.value; continue;
     }
-    if(op.type==="manga-progress"){const id=op.manga.id,old=doc.manga[id];if(op.fields===null)delete doc.manga[id];else {if(!old&&Object.keys(doc.manga).length>=500)throw Error("You can track up to 500 manga.");doc.manga[id]={manga:op.manga,progress:{...(old?.progress||{status:"planned",chapters:0,volumes:0}),...op.fields}};}continue;}
+    if (op.type === "rescue-remove") {
+      // A queued removal must not erase progress or a new save from another device.
+      const { key } = op, id = key.slice(key.indexOf(":") + 1);
+      if ((doc.preferences.saveRecords?.[key]?.savedOn ?? null) !== op.savedOn ||
+          Object.keys(doc.preferences.plans || {}).some(k => k === key || k.startsWith(key + ":s"))) continue;
+      if (key.startsWith("game:")) {
+        if (doc.games[id] !== "later") continue;
+        delete doc.games[id];
+        delete doc.gameDetails[id];
+      } else if (key.startsWith("manga:")) {
+        const state = doc.manga[id]?.progress;
+        if (state?.status !== "planned" || state.chapters || state.volumes) continue;
+        delete doc.manga[id];
+      } else {
+        const entry = Object.entries(doc.entries).find(([, e]) => titleKey(e.title) === id);
+        if (!entry) continue;
+        const [entryKey, current] = entry;
+        if (!current.saved || current.watched || current.hidden || current.progress?.tracking ||
+            Object.values(current.progress?.episodes || {}).some(s => Object.values(s).some(Boolean))) continue;
+        doc.entries[entryKey] = { ...current, saved: false };
+      }
+      saved(key, true, false);
+      continue;
+    }
+    if (op.type === "rescue") {
+      const key = op.key, id = key.slice(key.indexOf(":") + 1);
+      const eligible = key.startsWith("game:") ? doc.games[id] === "later"
+        : key.startsWith("manga:") ? doc.manga[id]?.progress.status === "planned"
+        : Object.values(doc.entries).some(e => e.saved && titleKey(e.title) === id);
+      if (!eligible) continue;
+      const savedOn = op.restoreDate ?? doc.preferences.saveRecords?.[key]?.savedOn;
+      if (!savedOn && !op.until) delete records()[key];
+      else records()[key] = { ...(savedOn && { savedOn }), ...(op.until && { snoozedUntil: op.until }) };
+      continue;
+    }
+    if (op.type === "manga-progress") {
+      const id = op.manga.id, old = doc.manga[id];
+      if (op.fields === null) delete doc.manga[id];
+      else {
+        if (!old && Object.keys(doc.manga).length >= 500) throw Error("You can track up to 500 manga.");
+        doc.manga[id] = { manga: op.manga, progress: {
+          ...(old?.progress || { status: "planned", chapters: 0, volumes: 0 }), ...op.fields,
+        } };
+      }
+      saved("manga:" + id, old?.progress.status === "planned", doc.manga[id]?.progress.status === "planned");
+      continue;
+    }
     if(op.type === "collection" || op.type === "smart-collection" || op.type === "collection-member") {
       const collections = {...doc.preferences.collections}, old = collections[op.id];
       if(op.type === "collection" || op.type === "smart-collection") {
@@ -220,6 +283,7 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       continue;
     }
     if (op.type === "game-status") {
+      saved("game:" + op.id, doc.games[op.id] === "later", op.value === "later");
       if (op.value) {
         if (!doc.games[op.id] && Object.keys(doc.games).length >= 500) throw Error("You can save up to 500 games.");
         doc.games[op.id] = op.value;
@@ -279,6 +343,15 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
     const key =
         Object.keys(doc.entries).find((k) => sameTitle(doc.entries[k].title, op.title)) || titleKey(op.title),
       old = doc.entries[key];
+    // A catalogue refresh may attach a provider ID to an existing saved title.
+    if (old?.saved && !("import" in op && op.import) && titleKey(old.title) !== titleKey(op.title)) {
+      const previous = "screen:" + titleKey(old.title);
+      const record = doc.preferences.saveRecords?.[previous];
+      if (record) {
+        records()["screen:" + titleKey(op.title)] = record;
+        delete records()[previous];
+      }
+    }
     if (op.type === "refresh") {
       if (old) doc.entries[key] = { ...old, title: op.title };
       continue;
@@ -313,6 +386,7 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       if (typeof op.fields[field] === "boolean" && (!op.import || next[field] === undefined))
         next[field] = op.fields[field];
     }
+    saved("screen:" + titleKey(next.title), !!old?.saved, !!next.saved, op.import);
     // Imported history must not make a title both liked and hidden.
     if (next.hidden && next.liked) next.liked = false;
     if (!old && Object.keys(doc.entries).length >= 1500)
@@ -346,6 +420,7 @@ export function projectLibrary(doc: LibraryDocument) {
     home: resolveHome(doc.preferences?.home),
     history:readHistory(doc.history), historyOff:doc.preferences?.historyOff===true,
     plans: doc.preferences?.plans || {},
+    saveRecords: doc.preferences?.saveRecords || {},
     serviceCosts: readCosts(region, doc.preferences?.serviceCosts?.[region]),
     reviews: entries
       .filter((e) => e.rating || e.note)
@@ -573,6 +648,20 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
       const value = cleanCost(op.value);
       if (op.value !== null && !value) return null;
       operations.push({ type: "service-cost", region: op.region, key: op.key, value });
+      continue;
+    }
+    if (op?.type === "rescue-remove") {
+      if (typeof op.key !== "string" || !/^(screen|game|manga):[a-zA-Z0-9._:-]{1,160}$/.test(op.key) ||
+          (op.savedOn !== null && (typeof op.savedOn !== "string" || !validCalendarDate(op.savedOn)))) return null;
+      operations.push({ type: "rescue-remove", key: op.key, savedOn: op.savedOn });
+      continue;
+    }
+    if (op?.type === "rescue") {
+      if (typeof op.key !== "string" || !/^(screen|game|manga):[a-zA-Z0-9._:-]{1,160}$/.test(op.key) ||
+          (op.until !== null && (typeof op.until !== "string" || !validCalendarDate(op.until))) ||
+          (op.restoreDate !== undefined && (!body.undoOf || typeof op.restoreDate !== "string" || !validCalendarDate(op.restoreDate))))
+        return null;
+      operations.push({ type: "rescue", key: op.key, until: op.until, ...(op.restoreDate && { restoreDate: op.restoreDate }) });
       continue;
     }
     if (op?.type === "plan") {

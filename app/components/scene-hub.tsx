@@ -9,6 +9,7 @@ import { type SceneUpdate } from "../../lib/updates";
 import Wrapped from "./wrapped";
 import { recentFirst } from "../../lib/daily";
 import Friends from "./friends";
+import WatchlistRescue from "./watchlist-rescue";
 import DoubleBill from "./double-bill";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
@@ -524,6 +525,7 @@ export default function SceneHub(props: Props) {
               </button>
             ))}
           </div>
+          {!unresolved && group === "Saved" && <WatchlistRescue items={selected} library={library} today={today} notice={notice} view={view} />}
           {!unresolved && group === "Saved" && <DoubleBill library={library} today={today} open={actions.onOpen} notice={notice} />}
           {unresolved ? pending : group === "Collections" ? (
             <LibraryCollections {...{ items, library, show, search }} />

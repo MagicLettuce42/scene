@@ -1,0 +1,125 @@
+.rescue {
+  container-type: inline-size;
+  --rescue-signal: var(--marquee, #eaff00);
+  --rescue-ink: var(--marquee-ink, #101926);
+  color: #f3f8ff;
+  background: radial-gradient(ellipse at 98% -12%, color-mix(in srgb, var(--rescue-signal) 15%, transparent), transparent 65%),
+    linear-gradient(125deg, #111f30, #0e1824);
+  border: 1px solid #ffffff20;
+  border-radius: 20px;
+  margin: 16px 0;
+  overflow: hidden;
+}
+.rescue button { color: inherit; min-height: 44px; }
+.rescue :is(.rescue-toggle, .rescue-title) {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 13px;
+}
+.rescue-toggle { padding: 16px clamp(14px, 4cqi, 25px); }
+.rescue-toggle > svg:first-child, .rescue-title small { color: var(--rescue-signal); }
+.rescue-toggle[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.rescue-toggle > span, .rescue-title > span:nth-child(2) { min-width: 0; flex: 1; }
+.rescue-toggle strong { font-size: 18px; letter-spacing: -.03em; font-weight: 800; }
+.rescue-toggle small, .rescue-title span span {
+  display: block;
+  font-size: 14px;
+  color: #c0cfde;
+  margin-top: 3px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.rescue-body { margin: 0 clamp(12px, 4cqi, 25px); padding-bottom: 16px; }
+.rescue-tabs { border-block: 1px solid #ffffff1f; display: flex; gap: 22px; }
+.rescue-tabs button {
+  border-bottom: 2px solid transparent;
+  color: #bfcedc;
+  font-weight: 680;
+  font-size: 14px;
+}
+.rescue-tabs button[aria-pressed="true"] { color: var(--rescue-signal); border-color: currentColor; }
+.rescue-body .rescue-title { padding: 20px 0; gap: clamp(12px, 4cqi, 30px); }
+.rescue-title .scene-thumbnail {
+  width: clamp(74px, 24cqi, 118px);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px #0007;
+  border: 1px solid #ffffff24;
+}
+.rescue-title small { display: block; font-size: 13px; font-weight: 730; line-height: 1.4; }
+.rescue-title strong {
+  display: block;
+  font-weight: 830;
+  letter-spacing: -.04em;
+  font-size: clamp(21px, 5.5cqi, 34px);
+  line-height: 1.1;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.rescue-actions, .rescue-confirm { display: flex; gap: 8px; align-items: center; }
+.rescue-actions button, .rescue-confirm button {
+  flex: 1;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: #ffffff0e;
+  border: 1px solid #ffffff29;
+  font-size: 14px;
+  font-weight: 690;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.rescue-actions button:nth-child(2) { flex: 1.45; }
+.rescue-actions button:first-child, .rescue-confirm button:first-of-type {
+  background: var(--rescue-signal);
+  color: var(--rescue-ink);
+}
+.rescue button:disabled { opacity: .5; }
+.rescue button:hover { filter: brightness(1.12); }
+.scene-app .rescue :is(button, input):focus-visible { outline: 2px solid var(--rescue-signal); outline-offset: -3px; }
+.scene-app .rescue :is(.rescue-actions button:first-child, .rescue-confirm button:first-of-type):focus-visible { outline-color: var(--rescue-ink); }
+.rescue-confirm { flex-wrap: wrap; font-weight: 650; font-size: 15px; }
+.rescue-confirm > :is(span,label,small) { width: 100%; overflow-wrap: anywhere; }
+.rescue-confirm input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 16px;
+  min-height: 46px;
+  color-scheme: dark;
+  color: #fff;
+  background: #0c1620;
+  border: 1px solid #ffffff52;
+  border-radius: 12px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+}
+.rescue-page, .rescue-body > p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #c0cfde;
+  font-size: 14px;
+  margin: 10px 0 -6px;
+  font-variant-numeric: tabular-nums;
+}
+.rescue-body > p { margin: 18px 0 4px; }
+.rescue-page button { width: 44px; display: grid; place-items: center; border-radius: 50%; }
+.rescue-page button:hover { background: #ffffff1a; }
+@container (max-width: 470px) {
+  .rescue-actions button { flex-direction: column; font-size: 13px; gap: 5px; padding-inline: 1px; }
+  .rescue-actions button:nth-child(2) { flex: 1.6; }
+}
+@container (max-width: 338px) {
+  .rescue-title > svg { display: none; }
+  .rescue-actions { gap: 5px; }
+  .rescue-actions button { font-size: 12px; }
+  .rescue-toggle small, .rescue-title span span { font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rescue-pick { animation: scene-arrive .2s ease-out; }
+  .rescue-toggle > svg:last-child { transition: transform .18s ease; }
+}

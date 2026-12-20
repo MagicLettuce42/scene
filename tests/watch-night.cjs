@@ -165,7 +165,8 @@ async function synced(fn) {
     await p.locator(".mobile-nav button").first().waitFor();
     if (await b("Essential only").isVisible()) await b("Essential only").click();
     await nav("Search");
-    await b("My services").click();
+    await b("Filters and services").click();
+    await b("Manage my services").click();
     await p.locator(".sub-heading").click();
     const previous = f.writes;
     await b("Test a pause").click();
@@ -180,6 +181,7 @@ async function synced(fn) {
     await b("Reset comparison").click();
     await b("Overview").click();
     await b("Done").click();
+    await b("Close filters").click();
     assert.equal(f.writes, previous);
     await nav("Library");
     await b("Saved").click();
