@@ -1,7 +1,9 @@
 "use client";
+import SmartCollection from "./smart-collection";
+import { matchReason } from "../../lib/smart-collections";
 import { SceneState } from "./scene-state";
 import { useState } from "react";
-import { ArrowLeft, Check, ChevronRight, Folder, Plus, Pencil, LockKeyhole } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Folder, Plus, Pencil, LockKeyhole, Sparkles } from "lucide-react";
 import { type ShelfItem } from "../../lib/scene-shelf";
 import { Cover, ItemRow, type HubProps } from "./scene-items";
 
@@ -37,6 +39,7 @@ export default function LibraryCollections({
   items: ShelfItem[];
   show: (item: ShelfItem) => void;
 }) {
+  const [smart, setSmart] = useState(false);
   const [id, setId] = useState("");
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -46,10 +49,13 @@ export default function LibraryCollections({
   const { collections } = library;
   const current = collections.find((c) => c.id === id);
   const members = (collection: (typeof collections)[number]) =>
-    items.filter((item) => collection.members[memberKey(item)] === true);
-  const visible = current ? members(current) : [];
+    items.filter(item => collection.rules
+      ? matchReason(item, collection.rules, library.selected) !== null
+      : collection.members[memberKey(item)] === true);
+  const visible = current && !current.rules ? members(current) : [];
   const full = current && Object.values(current.members).filter(Boolean).length >= 500;
   function open(next: string, edit = false) {
+    setSmart(false);
     setId(next);
     setEditing(edit);
     setCreating(false);
@@ -62,6 +68,9 @@ export default function LibraryCollections({
       open(library.createCollection(name.trim()), true);
       setName(name.trim());
     }
+  }
+  if (smart || current?.rules) {
+    return <SmartCollection key={current?.id || "new"} collection={current} {...{ items, library, open, show }} />;
   }
   const matches = items.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
   return (
@@ -79,6 +88,13 @@ export default function LibraryCollections({
             <LockKeyhole size={14} />
             Private to you
           </p>
+          {!creating && collections.length < 20 && (
+            <button className="smart-start" aria-label="Smart collection" onClick={() => setSmart(true)}>
+              <Sparkles size={23} />
+              <span><strong>Smart collection</strong><small>Pick rules and titles update automatically.</small></span>
+              <Plus size={20} />
+            </button>
+          )}
           {creating && (
             <form
               onSubmit={(e) => {
@@ -115,6 +131,7 @@ export default function LibraryCollections({
                 <button key={c.id} onClick={() => open(c.id)}>
                   <Stack items={list} />
                   <span>
+                    {c.rules && <span className="smart-label"><Sparkles size={14} />Smart</span>}
                     <strong>{c.name}</strong>
                     <small>
                       {list.length} {list.length === 1 ? "title" : "titles"}

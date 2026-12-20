@@ -3,6 +3,7 @@ import {activityChanges,readHistory,validStamp,type Moment} from "./activity-his
 import { cleanCost, readCosts, type ServiceCost, type ServiceCosts } from "./subscriptions";
 import { isRegion, resolveRegion, type Region } from "./region";
 import {cleanManga,cleanMangaCollection,validMangaFields,type Manga,type MangaProgress,type MangaCollection} from "./manga-state";
+import { validRules, type SmartRules } from "./smart-collections";
 import { collectionId, collectionName, readCollections, type PersonalCollection } from "./collections";
 import { cleanPreset, isRecommendationMode, type FilterPreset, type RecommendationMode } from "./filter-presets";
 import { cleanFollowPerson, readFollows, validPersonPreferences, peopleFollowLimit, type FollowedPerson, type PersonPreferences } from "./people-following";
@@ -77,6 +78,7 @@ export type LibraryOperation =
   | { type: "region"; value: Region }
   | {type:"manga-progress";manga:Manga;fields:Partial<MangaProgress>|null}
   | {type:"collection";id:string;action:"create"|"rename"|"delete";name?:string}
+  | { type: "smart-collection"; action: "create" | "edit"; id: string; name: string; rules: SmartRules }
   | {type:"collection-member";id:string;key:string;value:boolean}
   | { type: "person-follow"; person: Person; value: boolean; at: number }
   | { type: "person-preferences"; id: number; fields: PersonPreferences; at: number }
@@ -144,15 +146,18 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       doc.preferences.region = op.value; continue;
     }
     if(op.type==="manga-progress"){const id=op.manga.id,old=doc.manga[id];if(op.fields===null)delete doc.manga[id];else {if(!old&&Object.keys(doc.manga).length>=500)throw Error("You can track up to 500 manga.");doc.manga[id]={manga:op.manga,progress:{...(old?.progress||{status:"planned",chapters:0,volumes:0}),...op.fields}};}continue;}
-    if(op.type === "collection" || op.type === "collection-member") {
+    if(op.type === "collection" || op.type === "smart-collection" || op.type === "collection-member") {
       const collections = {...doc.preferences.collections}, old = collections[op.id];
-      if(op.type === "collection") {
+      if(op.type === "collection" || op.type === "smart-collection") {
         if(op.action === "create" && !Object.prototype.hasOwnProperty.call(collections,op.id)) {
           if(readCollections(collections).length>=20)throw Error("You can have up to 20 collections.");
-          collections[op.id]={id:op.id,name:op.name!,members:{}};
+          collections[op.id] = { id: op.id, name: op.name!, members: {},
+            ...(op.type === "smart-collection" && { rules: op.rules }) };
+        } else if (op.action === "edit" && old?.rules) {
+          collections[op.id] = { ...old, name: op.name, rules: op.rules };
         } else if(op.action === "rename" && old) collections[op.id]={...old,name:op.name!};
         else if(op.action === "delete") collections[op.id]=null;
-      } else if(old) {
+      } else if(old && old.rules === undefined) {
         if (op.value) {
           // Film and TV collections predate the mixed shelf and use bare title keys.
           const available = op.key.startsWith("game:")
@@ -472,6 +477,12 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
   for (const op of body.operations) {
     if (op?.type === "region") { if (!isRegion(op.value)) return null; operations.push({ type: "region", value: op.value }); continue; }
     if(op?.type==="manga-progress"){const manga=cleanManga(op.manga);if(!manga||(op.fields!==null&&!validMangaFields(op.fields)))return null;operations.push({type:"manga-progress",manga,fields:op.fields});continue;}
+    if (op?.type === "smart-collection") {
+      if (!collectionId(op.id) || !collectionName(op.name) || !validRules(op.rules) ||
+          (op.action !== "create" && op.action !== "edit")) return null;
+      operations.push({ type: "smart-collection", action: op.action, id: op.id, name: op.name.trim(), rules: op.rules });
+      continue;
+    }
     if(op?.type === "collection") {
       if(!collectionId(op.id)||!["create","rename","delete"].includes(op.action)||(op.action!=="delete"&&!collectionName(op.name)))return null;
       operations.push({type:"collection",id:op.id,action:op.action,...(op.action!=="delete"?{name:op.name.trim()}:{})});continue;

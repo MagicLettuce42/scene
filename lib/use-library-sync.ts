@@ -5,6 +5,7 @@ import type {Manga,MangaProgress} from "./manga-state";
 import { canSchedule, type Change } from "./evening-plans";
 import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
+import type { SmartRules } from "./smart-collections";
 import {newCollectionId} from "./collections";
 import type { FilterPreset, RecommendationMode } from "./filter-presets";
 import type { Person } from "./people";
@@ -288,6 +289,11 @@ export function useLibrarySync(account: Account) {
     setPersonPreferences: (id: number, fields: PersonPreferences) => enqueue([{type:"person-preferences",id,fields,at:Date.now()}]),
     markPeopleUpdatesSeen: (ids: number[]) => {const at=Date.now();enqueue(ids.slice(0,20).map(id=>({type:"person-preferences" as const,id,fields:{seenThrough:at},at})));},
     createCollection: (name:string) => {const id=newCollectionId();enqueue([{type:"collection",id,action:"create",name}]);return id;},
+    saveSmartCollection: (name: string, rules: SmartRules, existingId?: string) => {
+      const id = existingId || newCollectionId();
+      const saved = enqueue([{ type: "smart-collection", action: existingId ? "edit" : "create", id, name, rules }]);
+      return saved ? id : null;
+    },
     renameCollection: (id:string,name:string) => enqueue([{type:"collection",id,action:"rename",name}]),
     deleteCollection: (id:string) => enqueue([{type:"collection",id,action:"delete"}]),
     collectionMember: (id:string,key:string,value:boolean) => enqueue([{type:"collection-member",id,key,value}]),
