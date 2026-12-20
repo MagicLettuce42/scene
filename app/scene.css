@@ -499,13 +499,6 @@ body {
 .scene-shelf-list .scene-thumbnail {
   width: 45px;
 }
-.scene-empty {
-  text-align: center;
-  padding: 30px 14px;
-}
-.scene-empty .scene-primary {
-  margin-top: 12px;
-}
 .scene-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

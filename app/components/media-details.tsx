@@ -49,7 +49,7 @@ export function MediaDetailsProvider({ library, children }: { library: Library; 
 export function MangaCover({ manga }: { manga: Manga }) {
   const [failed, setFailed] = useState(false);
   if (failed || !manga.poster) return <span className="poster-fallback">Cover unavailable</span>;
-  return <img src={manga.poster} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+  return <img src={manga.poster} onLoad={event => event.currentTarget.setAttribute("data-ready", "")} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
 }
 
 function MediaDialog({ item, library, close }: { item: Item; library: Library; close: () => void }) {

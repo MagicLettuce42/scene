@@ -147,9 +147,9 @@ async function resize(p, width) {
     const listed = await p.locator(".pick-grid").innerText();
     assert.doesNotMatch(listed,/Rental|Other service|Unconfirmed|Wrong country|Film 1|Film 2/);
     assert.match(listed,/The Bear/);
-    await button("Filters").click();
-    await p.locator("#catalogue-filters").waitFor();
-    await button("Filters").click();
+    await button("Filters and services").click();
+    await p.locator("dialog#catalogue-filters[open]").waitFor();
+    await p.keyboard.press("Escape");
     await button("See all moods").click();
     assert.equal(await p.locator(".mood-grid button").count(),8);
     await button("Whodunnits").click();

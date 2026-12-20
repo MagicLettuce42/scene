@@ -1,4 +1,5 @@
 "use client";
+import { SceneState } from "./scene-state";
 
 import { useEffect, useState } from "react";
 import {
@@ -375,16 +376,11 @@ export default function SceneHome({
               {controls}
             </>
           ) : (
-            <div className="scene-empty">
-              <p>
-                {waiting.size
-                  ? "You’re caught up. Your series will return here when new episodes arrive."
-                  : "Start a series, manga or game to keep your place here."}
-              </p>
-              <button className="scene-primary" onClick={search}>
-                Browse titles
-              </button>
-            </div>
+            <SceneState kind={waiting.size ? "finished" : "play"} title={waiting.size ? "You’re caught up" : "What’s first?"}
+              action="Browse titles" onAction={search}>
+              {waiting.size ? "Your series will return here when new episodes arrive."
+                : "Save a title or start tracking one to see it here."}
+            </SceneState>
           )}
         </section>
       )}

@@ -44,7 +44,7 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.mood-grid button::before, .calendar-spot::before {
+.mood-grid button::before {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -196,51 +196,7 @@
 .calendar-panel .scene-month h2 { font-size: 20px; }
 .calendar-panel .scene-week { margin: 5px 0 20px; gap: 5px; }
 .calendar-panel .scene-week button { min-height: 62px; border-radius: 13px; }
-.calendar-spot {
-  isolation: isolate;
-  position: relative;
-  overflow: hidden;
-  border-radius: 18px;
-  padding: 19px;
-  color: white;
-  background: #03182b;
-}
-.calendar-spot::before {
-  content: "";
-  left: 20%;
-  background: url("/posters/film-interstellar.jpg") center / cover;
-}
-.calendar-spot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, #03182b 3%, #041a2de6 40%, #04213940);
-}
-.calendar-spot small {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  text-transform: uppercase;
-  color: #75ecd2;
-  font-size: 11px;
-  letter-spacing: .09em;
-  font-weight: 760;
-}
-.calendar-spot h2 { color: white; font-size: 24px; margin: 10px 0 3px; }
-.calendar-spot p { color: #e0edf4; font-size: 14px; margin: 0 0 15px; }
-.calendar-spot button {
-  background: #77f0d2;
-  color: #081e33;
-  gap: 7px;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 15px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 740;
-}
+.calendar-ideas > .state-frame { margin: 0; }
 .calendar-suggestion .scene-row { gap: 12px; padding: 10px 0; }
 .calendar-suggestion .scene-row > svg { display: none; }
 .calendar-suggestion .scene-thumbnail { width: 38px; }
@@ -257,11 +213,6 @@
     grid-template-columns: repeat(2, minmax(0,1fr));
     gap: 32px;
   }
-  .calendar-spot { display: flex; flex-direction: column; align-items: start; justify-content: end; padding: 32px; min-height: 310px; }
-  .calendar-spot::before { left: 0; }
-  .calendar-spot::after { background: linear-gradient(0deg,#02101efc 1%,#031629cb 40%,transparent 82%); }
-  .calendar-spot h2 { font-size: 32px; }
-  .calendar-spot p { font-size: 16px; margin-bottom: 19px; }
   .calendar-ideas .scene-heading { margin-top: 0; }
   .calendar-suggestion .scene-thumbnail { width: 52px; }
   .calendar-suggestion .scene-row { padding: 15px 0; }
@@ -281,5 +232,4 @@
 @media (hover:hover) {
   .library-group button:hover, .search-explore .scene-browse button:hover { background: var(--surface-hover); }
   .pick-grid button:hover strong, .mood-grid button:hover { text-decoration: underline; }
-  .calendar-spot button:hover { background: #a2ffe7; }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { SceneLoading } from "./scene-state";
 import { correctedOffers } from "../../lib/availability-corrections";
 import { watchlistAvailability, availabilityLabels } from "../../lib/watchlist-availability";
 import ReleaseBadge from "./release-badge";
@@ -185,10 +186,10 @@ export function TitleCard({ title, ...props }: CardActions & { title: Title }) {
     </article>
   );
 }
-export function Skeletons({ count = 4, row = false, label = "Loading titles…" }: { count?: number; row?: boolean; label?: string }) {
+export function Skeletons({ count = 4, row = false, label = "Loading titles…", games = false }: { count?: number; row?: boolean; label?: string; games?: boolean }) {
   return (
-    <div className={row ? "discovery-row" : "poster-grid"} role="status">
-      <span className="sr-only">{label}</span>
+    <div className={row ? "discovery-row" : "poster-grid"} role="status" data-loading={games ? "games" : "titles"}>
+      {row ? <span className="sr-only">{label}</span> : <SceneLoading label={label} />}
       {Array.from({ length: count }, (_, i) => (
         <div className="skeleton-card" aria-hidden="true" key={i}>
           <div className="loading-shape" />

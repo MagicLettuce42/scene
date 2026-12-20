@@ -81,7 +81,8 @@ async function check(browser, gaming) {
     assert.equal(await current.innerText(), names[i]);
     assert((await running()).every(n => n <= 1));
   }
-  await page.waitForTimeout(450);
+  await page.waitForFunction(() => !document.querySelector("main").getAnimations().length &&
+    !document.querySelector(".scene-nav-track").getAnimations().length, null, { timeout: 3000 });
   assert.deepEqual(await running(), [0, 0]);
   assert(await page.evaluate(() => window.mainElement === document.querySelector("main")));
   await select("Search");

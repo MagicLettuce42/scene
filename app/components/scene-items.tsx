@@ -25,7 +25,9 @@ export function Cover({ item, priority = false }: { item: ShelfItem; priority?: 
       <img
         alt=""
         loading={priority ? "eager" : "lazy"}
+        key={item.manga.poster}
         src={item.manga.poster}
+        onLoad={event => event.currentTarget.setAttribute("data-ready", "")}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
       />

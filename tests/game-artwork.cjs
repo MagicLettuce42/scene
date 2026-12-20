@@ -63,6 +63,10 @@ async function check(engine) {
     await grid.locator('.game-placeholder').getByText("ASTRO BOT").waitFor();
     await grid.locator('img[src="/games/split-fiction-cover.jpg"]').evaluate(el => el.decode());
     assert.equal(await grid.locator('[data-game-art=logo]').evaluate(el => getComputedStyle(el).objectFit), "contain");
+    // Translated rectangles can round a 44px button down to 43.99997px in Chromium.
+    // Measure after both the page and Library panel have finished entering.
+    await p.waitForFunction(() => [...document.querySelectorAll("main, .library-panel")]
+      .every(el => !el.getAnimations().length), null, { timeout: 3000 });
     for (const width of [320, 390, 768, 1440]) {
       await p.setViewportSize({ width, height: 844 });
       const cards = await grid.locator(".progress-entry").evaluateAll(nodes => nodes.map(n => {

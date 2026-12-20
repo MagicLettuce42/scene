@@ -1,0 +1,136 @@
+/* The same empty panel can sit on its own or alongside recommendations. */
+.state-frame {
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+  margin-block: 18px;
+  --signal: var(--marquee, var(--accent));
+  --state-edge: color-mix(in srgb, var(--signal) 68%, #044535);
+}
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 50% 10%, color-mix(in srgb, var(--signal) 6%, transparent), transparent 72%),
+    linear-gradient(145deg, #142334, #0a141f 64%, #0c1924);
+  color: #f8fbff;
+  border: 1px solid #ffffff17;
+  border-radius: 22px;
+  padding: 14px 18px 26px;
+  text-align: center;
+  overflow: hidden;
+}
+.state-art {
+  color: var(--signal);
+  display: block;
+  width: min(232px, 80%);
+  height: auto;
+  flex: none;
+  margin-bottom: 8px;
+}
+.state-copy {
+  max-width: 390px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scene-app .state-copy > small {
+  display: block;
+  color: var(--signal);
+  font-weight: 740;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+.scene-app .state-copy > :is(h2, h4) {
+  font-size: clamp(23px, 6.5cqi, 32px);
+  color: #f8fbff;
+  font-weight: 790;
+  letter-spacing: -.04em;
+  margin: 0;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.scene-app .state-copy > p {
+  color: #c4d3e0;
+  font-size: clamp(14px, 3.8cqi, 16px);
+  line-height: 1.5;
+  margin: 10px 0 0;
+  text-wrap: pretty;
+}
+.scene-app .state-panel .scene-primary {
+  display: inline-flex;
+  max-width: 100%;
+  margin-top: 20px;
+  min-height: 46px;
+  border-radius: 13px;
+  padding-inline: 22px;
+  font-size: 15px;
+  color: var(--marquee-ink, #0b1524);
+  background: var(--signal);
+  white-space: normal;
+}
+@container (min-width: 640px) {
+  .state-panel {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    text-align: left;
+    padding: clamp(28px, 4cqi, 52px) clamp(34px, 6cqi, 80px);
+    gap: 24px;
+    background:
+      radial-gradient(ellipse at 82% 36%, color-mix(in srgb, var(--signal) 9%, transparent), transparent 58%),
+      linear-gradient(125deg, #0b1523, #122235);
+  }
+  .state-art {
+    width: min(42%, 360px);
+    margin: 0;
+  }
+}
+.state-loading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 640;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.state-wordmark {
+  flex: none;
+  width: 80px;
+  aspect-ratio: 1232/238;
+  background: var(--accent);
+  mask: url("/branding/scene-acid.svg") center / contain no-repeat;
+}
+.poster-grid > .state-loading {
+  grid-column: 1/-1;
+  margin-bottom: -8px;
+}
+.scene-app .poster-grid[data-loading="games"] .skeleton-card > div { aspect-ratio: 5/4; }
+.scene-app .skeleton-card > div {
+  border-radius: 13px;
+  background: linear-gradient(138deg, var(--surface-raised), color-mix(in srgb, var(--border) 68%, var(--surface)));
+}
+.scene-app .skeleton-card > span { background: var(--surface-raised); }
+@media (prefers-reduced-motion: no-preference) {
+  .state-figure {
+    transform-origin: center;
+    animation: state-lift 480ms cubic-bezier(.2,.86,.22,1) backwards;
+  }
+  .state-star { animation: state-glint 1.35s ease-in-out 3; }
+  .state-star:nth-child(even) { animation-delay: .3s; }
+  .state-wordmark {
+    background: linear-gradient(100deg, var(--accent) 30%, var(--text) 50%, var(--accent) 70%) 110% 50% / 260% 100%;
+    animation: state-light 1.5s ease-in-out 3;
+  }
+  .skeleton-card:nth-child(3n+1) .loading-shape::after { animation-delay: .16s; }
+  .skeleton-card:nth-child(3n+2) .loading-shape::after { animation-delay: .08s; }
+  .scene-thumbnail img[data-ready], .cinema-thumb img[data-ready],
+  .game-poster-open img[data-ready], .manga-poster img[data-ready],
+  .manga-shelf-art img[data-ready] { animation: scene-art-arrive 260ms ease-out; }
+  @keyframes state-light { to { background-position: -10% 50%; } }
+  @keyframes state-glint { 50% { opacity: .22; } }
+  @keyframes state-lift { from { opacity: 0; transform: translateY(9px) rotate(-5deg); } }
+}

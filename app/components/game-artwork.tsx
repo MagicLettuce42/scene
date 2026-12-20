@@ -49,6 +49,7 @@ function GameImage({ game, decorative, priority, original }: Props) {
       style={{ objectPosition: wide ? undefined : game.imagePosition }}
       referrerPolicy="no-referrer"
       loading={priority ? "eager" : "lazy"}
+      onLoad={event => event.currentTarget.setAttribute("data-ready", "")}
       onError={({ currentTarget }) => {
         const failedUrl = srcSet && currentTarget.currentSrc === retina ? retina : src;
         setFailed(previous => [...previous, failedUrl]);
