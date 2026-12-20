@@ -9,6 +9,7 @@ import EveningPlanner from "./evening-planner";
 import CalendarWeek, { weekLabel } from "./calendar-week";
 import { useReleaseDates } from "./use-release-dates";
 import { type SceneUpdate } from "../../lib/updates";
+import EntertainmentGoals, { GoalsShortcut } from "./entertainment-goals";
 import Wrapped from "./wrapped";
 import { recentFirst } from "../../lib/daily";
 import Friends from "./friends";
@@ -423,7 +424,7 @@ export default function SceneHub(props: Props) {
   const items = recentFirst(libraryItems(library), library.history);
   const [grid, setGrid] = useState(true);
   const [group, setGroup] = useState<ShelfGroup | "Collections">("In progress"),
-    [sheet, setSheet] = useState<"friends" | "wrapped" | "tune" | "item" | "picker" | "plan" | "episodes" | "edit-episode" | null>(null),
+    [sheet, setSheet] = useState<"goals" | "friends" | "wrapped" | "tune" | "item" | "picker" | "plan" | "episodes" | "edit-episode" | null>(null),
     [planKey, setPlanKey] = useState(""),
     [focus, setFocus] = useState(""),
     [date, setDate] = useState(""),
@@ -528,6 +529,8 @@ export default function SceneHub(props: Props) {
               </button>
             ))}
           </div>
+          {library.loaded && group === "In progress" &&
+            <GoalsShortcut library={library} year={Number(today.slice(0, 4))} open={() => setSheet("goals")} />}
           {!unresolved && group === "Saved" && <WatchlistRescue items={selected} library={library} today={today} notice={notice} view={view} />}
           {!unresolved && group === "Saved" && <DoubleBill library={library} today={today} open={actions.onOpen} notice={notice} />}
           {unresolved ? pending : group === "Collections" ? (
@@ -591,6 +594,11 @@ export default function SceneHub(props: Props) {
               actions.onOpen(title);
             }}
           />
+        </Sheet>
+      )}
+      {sheet === "goals" && (
+        <Sheet title="Entertainment goals" close={close}>
+          <EntertainmentGoals library={library} currentYear={Number(today.slice(0, 4))} />
         </Sheet>
       )}
       {sheet === "wrapped" && (

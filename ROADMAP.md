@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 20 December 2026** against [main at 66a86f7](https://github.com/MagicLettuce42/scene/commit/66a86f7874946f04cf8b34e1cc2ed6be0de4d3d5).
+**Reviewed 20 December 2026** against [main at 21549fa](https://github.com/MagicLettuce42/scene/commit/21549fa5a59d479d9173bc353a765b7bb24c0bd5).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**Current focus** is [Gaming Progress](#3-pick-up-where-you-left-off). Try logging a play session, changing platform and checking awards on both mobile and desktop. [Scene Swipe](#shelved--scene-swipe) is on hold.
+**Current focus** is [Entertainment Goals](#3-pick-up-where-you-left-off). Check annual targets on mobile and desktop, especially year changes, Undo and paused history. [Scene Swipe](#shelved--scene-swipe) is on hold.
 
 ## What we can build on
 
@@ -37,8 +37,8 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 ## 3. Pick up where you left off
 
 - [x] **Where Was I?** [Private notes](https://github.com/MagicLettuce42/scene/pull/24) are live on mobile and desktop in release `2c062085`. Save an episode, game checkpoint or manga chapter note in Library or title details. Spoiler-free mode hides notes and checkpoint names until revealed.
-- [ ] **Gaming Progress · In review.** Log [playtime, completion and platform](app/components/game-progress.tsx) in Library or game details. Browse progress on My games cards and open tracked PS5 trophies or Xbox achievements where a guide is available. Status, notes and awards stay independent of these stats.
-- [ ] **Entertainment Goals · Medium.** Set optional yearly targets for films watched, series finished, games completed and manga chapters read. [Activity history](lib/activity-history.ts) counts episodes, so record series completions separately. Respect paused or cleared history and reverse counts on Undo.
+- [x] **Gaming Progress.** [Playtime, completion and platform tracking](https://github.com/MagicLettuce42/scene/pull/25) are live on mobile and desktop in release `49e2cff3`. Open a saved game in Library or My games to update progress and check PS5 trophies or Xbox achievements where a guide is available.
+- [ ] **Entertainment Goals · In review.** Set [optional annual targets](app/components/entertainment-goals.tsx) for films watched, series finished, games finished and manga chapters read in Library → In progress. Plan next year separately. Counts use the last 3,000 changes in [private activity history](lib/activity-history.ts). Whole-series Watched marks count from this release onwards. Clearing activity resets counts and keeps targets.
 
 **Ready when** a member can resume on a second device with the correct private note and progress. Repeated sync must count each completion only once.
 
