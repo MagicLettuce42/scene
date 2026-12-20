@@ -3,7 +3,13 @@ import type { ShelfItem } from "./scene-shelf";
 import type { ServiceAnnouncement } from "./service-announcements";
 import { sameTitle, services, type Title } from "./catalogue";
 import type { SceneUpdate } from "./updates";
-export type DateEntry = { key: string; date: string; label: string };
+export type DateEntry = {
+  key: string;
+  date: string;
+  label: string;
+  episode?: { season: number; number: number };
+  chapter?: number;
+};
 export function catalogueDates(items: ShelfItem[], selected: string[]): DateEntry[] {
   const dates: DateEntry[] = [];
   for (const item of items) {
@@ -70,6 +76,7 @@ export function leavingMatches(
         date: e.date,
         title,
         name: title.name,
+        digestLabel: "Last day on " + name,
         description:
           "Last day on " +
           name +

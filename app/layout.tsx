@@ -22,6 +22,7 @@ import "./watchlist-rescue.css";
 import "./progress-notes.css";
 import "./game-progress.css";
 import "./entertainment-goals.css";
+import "./weekly-digest.css";
 import AppInstallProvider from "./components/app-install-provider";
 import BrowserTheme from "./components/browser-theme";
 import AppUpdateProvider from "./components/app-updates";

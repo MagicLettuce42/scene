@@ -29,6 +29,7 @@ import { useAccount } from "./scene-access";
 import GamingSettings, { type GamingSettingsProps } from "./gaming-settings";
 import HomeSettings from "./home-settings";
 import type { HomePreferences } from "../../lib/home-preferences";
+import { DigestSwitch } from "./digest-view";
 import { ReminderSettings } from "./release-reminders";
 import AvailabilityAlerts from "./availability-alerts";
 import type { Title } from "../../lib/catalogue";
@@ -243,9 +244,10 @@ export default function AccountPanel({
           id: "settings-notifications",
           title: "Notifications",
           Icon: Bell,
-          description: "Manage reminders and streaming alerts.",
+          description: "Manage your weekly digest, reminders and streaming alerts.",
           content: (
             <>
+              {profileLibrary && <DigestSwitch enabled={profileLibrary.weeklyDigest} toggle={profileLibrary.setWeeklyDigest} />}
               <ReminderSettings />
               <AvailabilityAlerts onOpen={onOpen} />
             </>

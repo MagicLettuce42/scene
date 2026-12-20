@@ -62,6 +62,7 @@ export type LibraryDocument = {
     sharePerformance?: boolean;
     spoilerFree?: boolean;
     progressNotes?: ProgressNote[];
+    weeklyDigest?: boolean;
     goals?: YearlyGoals;
     gameProgress?: GameStatsById;
     avatar?: string | null;
@@ -80,6 +81,7 @@ export type LibraryDocument = {
 };
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
+  | { type: "weekly-digest"; value: boolean }
   | GoalChange
   | GameProgressChange
   | NoteChange
@@ -272,6 +274,10 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       continue;
     }
     if (op.type === "recommendation-mode") { doc.preferences.recommendationMode = op.value; continue; }
+    if (op.type === "weekly-digest") {
+      doc.preferences.weeklyDigest = op.value;
+      continue;
+    }
     if (op.type === "goals") {
       doc.preferences.goals = applyGoals(doc.preferences.goals, op);
       continue;
@@ -435,6 +441,7 @@ export function projectLibrary(doc: LibraryDocument) {
       .map((p) => p.id),
     manga: cleanMangaCollection(doc.manga),
     games: cleanGameCollection(doc.games),
+    weeklyDigest: doc.preferences?.weeklyDigest === true,
     goals: readGoals(doc.preferences?.goals),
     gameProgress: readGameProgress(doc.preferences?.gameProgress),
     gameGuides: cleanGuideLibrary(doc.gameGuides),
@@ -609,6 +616,11 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
     if (op?.type === "recommendation-mode") {
       if (!isRecommendationMode(op.value)) return null;
       operations.push({ type: "recommendation-mode", value: op.value }); continue;
+    }
+    if (op?.type === "weekly-digest") {
+      if (typeof op.value !== "boolean") return null;
+      operations.push({ type: "weekly-digest", value: op.value });
+      continue;
     }
     if (op?.type === "goals") {
       const change = goalChange(op.year, op.fields);
