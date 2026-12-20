@@ -19,6 +19,7 @@ import "./game-guide.css";
 import "./scene-state.css";
 import "./smart-collections.css";
 import "./watchlist-rescue.css";
+import "./progress-notes.css";
 import AppInstallProvider from "./components/app-install-provider";
 import BrowserTheme from "./components/browser-theme";
 import AppUpdateProvider from "./components/app-updates";

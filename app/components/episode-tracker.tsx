@@ -1,7 +1,7 @@
 "use client";
 import SelectControl from "./select-control";
 import { useEffect, useState } from "react";
-import { Check, Play, RotateCcw, MonitorPlay } from "lucide-react";
+import { Check, Play, RotateCcw, MonitorPlay, NotebookPen } from "lucide-react";
 import SpoilerContent, { SpoilerSettings } from "./spoiler-content";
 import { type Title } from "../../lib/catalogue";
 import { cachedJSON } from "../../lib/client-cache";
@@ -21,9 +21,10 @@ export default function EpisodeTracker({
   progress,
   spoilerFree = false,
   onSpoilerFreeChange,
+  onNote,
   onTrack,
   onEpisodes,
-}: EpisodeActions & { title: Title; progress?: SeriesProgress; spoilerFree?: boolean; onSpoilerFreeChange?: (value: boolean) => void }) {
+}: EpisodeActions & { onNote?: (season: number, episode: number) => void; title: Title; progress?: SeriesProgress; spoilerFree?: boolean; onSpoilerFreeChange?: (value: boolean) => void }) {
   const [expanded, setExpanded] = useState(Boolean(progress?.tracking)),
     [catalogue, setCatalogue] = useState<EpisodeCatalogue | null>(null),
     [season, setSeason] = useState<number | null>(null),
@@ -192,6 +193,11 @@ export default function EpisodeTracker({
                         </small>
                       </span>
                       {done && <Check size={17} />}
+                      {onNote && <button className="pn-episode" type="button"
+                        aria-label={"Progress note for season " + season + ", episode " + e.number}
+                        onClick={() => onNote(season!, e.number)}>
+                        <NotebookPen size={18} aria-hidden="true" />
+                      </button>}
                     </div>
                   );
                 })}

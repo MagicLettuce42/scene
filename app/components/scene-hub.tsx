@@ -1,4 +1,6 @@
 "use client";
+import ProgressNotes from "./progress-notes";
+import { titleKey } from "../../lib/library-state";
 import { SceneLoading, SceneState } from "./scene-state";
 import { MediaDetailButton } from "./media-details";
 import { GameGuideButton } from "./game-guide-access";
@@ -667,6 +669,11 @@ export default function SceneHub(props: Props) {
               <p>{entry.group}</p>
             </div>
           </div>
+          {entry.format !== "movie" && <ProgressNotes library={library} target={
+            entry.format === "game" ? { kind: "game", id: entry.game.id }
+              : entry.format === "manga" ? { kind: "chapter", id: entry.manga.id, read: entry.progress.chapters }
+              : { kind: "episode", id: titleKey(entry.title), progress: entry.progress }
+          } />}
           {"title" in entry ? (
             <button className="scene-primary" onClick={() => view(entry)}>
               View title & options
