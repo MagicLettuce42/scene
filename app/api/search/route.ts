@@ -1,5 +1,6 @@
 import { regionalHandler } from "../../../lib/region-server";
 import { requireSceneMember } from "../../../lib/auth/server";
+import { hasTMDB, lookupImportId } from "../../../lib/tmdb";
 import { smartSearch } from "../../../lib/smart-search";
 async function handleGET(req: Request) {
   const access = await requireSceneMember(req);
@@ -9,7 +10,8 @@ async function handleGET(req: Request) {
   if (!/^\d{1,3}$/.test(rawPage) || Number(rawPage) < 1 || Number(rawPage) > 500)
     return Response.json({ error: "Choose a valid search page." }, { status: 400 });
   const page = Number(rawPage);
-  if (q.length < 2 || q.length > 100)
+  const importing = p.get("import") === "1" && p.get("suggest") === "1" && !p.has("stream");
+  if (q.length < (importing ? 1 : 2) || q.length > 100)
     return Response.json(
       { error: "Enter a title or person’s name between 2 and 100 characters." },
       { status: 400 },
@@ -41,9 +43,16 @@ async function handleGET(req: Request) {
     return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store, no-transform" } });
   }
   try {
+  if (importing && p.has("imdb")) {
+    const id = p.get("imdb")!, kind = p.get("kind");
+    if (!/^tt\d{5,12}$/.test(id) || (kind !== "movie" && kind !== "series"))
+      return Response.json({ error: "Invalid import lookup." }, { status: 400 });
+    const title = hasTMDB() ? await lookupImportId(id, kind) : null;
+    if (title) return Response.json({ titles: [title] }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   const catalogue = await smartSearch(q, page, p, { preview: p.get("suggest") === "1", signal: req.signal });
   return Response.json({ people: [], peopleHasMore: false, peopleMessage: null, ...catalogue, page, hasMore: "hasMore" in catalogue && catalogue.hasMore === true },
-    { headers: { "Cache-Control": "private, max-age=300", "Server-Timing": `search;dur=${Math.round(performance.now() - started)}` } });
+    { headers: { "Cache-Control": importing ? "private, no-store" : "private, max-age=300", "Server-Timing": `search;dur=${Math.round(performance.now() - started)}` } });
   } catch { return Response.json({ error: "More search results could not load. Please retry." }, { status: 503 }); }
 }
 

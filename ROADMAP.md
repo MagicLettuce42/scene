@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 20 December 2026** against [main at ef77657](https://github.com/MagicLettuce42/scene/commit/ef77657255d1a0b0844cd2b4bf9da4756215da64).
+**Reviewed 20 December 2026** against [main at eb7c865](https://github.com/MagicLettuce42/scene/commit/eb7c865f475a04d4a25a9cf00b12b9788a4c3e43).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**Current focus** is [Weekly Digest](#4-welcome-returning-and-new-members). Review the in-app summary, quiet weeks and opt-out behaviour. [Scene Swipe](#shelved--scene-swipe) is on hold.
+**Current focus** is [Import Library](#4-welcome-returning-and-new-members). Review Letterboxd and IMDb matches, repeat imports and changes made on another device. [Scene Swipe](#shelved--scene-swipe) is on hold.
 
 ## What we can build on
 
@@ -44,8 +44,8 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 
 ## 4. Welcome returning and new members
 
-- [ ] **Weekly Digest · In review.** Opt in from Updates → Weekly digest or Account → Notifications. [Your week in Scene](app/components/digest-view.tsx) combines seven days of private activity with upcoming episodes, chapters, releases and recent updates. Skip empty weeks, group duplicate notices and leave reminders and unread counts alone. In-app only.
-- [ ] **Import Library · Large.** Start with Letterboxd and IMDb exports, then add other documented formats. The [existing importer](lib/use-library-sync.ts) handles older Scene data. Preview matches, flag remakes and duplicates, let members resolve conflicts and preserve existing notes and progress.
+- [x] **Weekly Digest.** [Your weekly summary](https://github.com/MagicLettuce42/scene/pull/27) is live on mobile and desktop in release `b75a464c`. Opt in from Updates → Weekly digest or Account → Notifications. [Your week in Scene](app/components/digest-view.tsx) combines seven days of private activity with upcoming episodes, chapters, releases and recent updates. Skip empty weeks, group duplicate notices and leave reminders and unread counts alone. In-app only.
+- [ ] **Import Library · In review.** In Account → Import library, [review a CSV](app/components/import-panel.tsx) from Letterboxd or IMDb in groups of 25. Choose Watchlist or Watched, check remakes and skip duplicates. Keep existing notes and progress. Ratings, reviews and dates stay in the export. Consider more formats after testing these two.
 
 **Ready when** a repeated import creates no duplicates and past watches stay out of this week’s activity. A member can turn off the digest without losing release reminders.
 

@@ -1,3 +1,4 @@
+import { importChanges, type Destination } from "./library-import";
 import type { ServiceCost } from "./subscriptions";
 import type { Region } from "./region";
 import type {Manga,MangaProgress} from "./manga-state";
@@ -282,6 +283,37 @@ export function useLibrarySync(account: Account) {
     timer.current = setTimeout(() => runRef.current(), 250);
     return true;
   }
+  // An import is a confirmed, online write. Never replay a reviewed selection
+  // against a newer library or leave a failed batch in the offline queue.
+  async function importTitles(titles: Title[], field: Destination, revision: number) {
+    const current = envelope.current;
+    if (!mounted.current || sessionBoundary().userId !== account.id || !loaded ||
+        current.pending.length || running.current || !navigator.onLine)
+      throw Error("Wait for your library to sync, then try again.");
+    const changed = "Your library changed. Review the selection again.";
+    if (revision !== current.revision) throw Error(changed);
+    const batch = mutation(importChanges(titles, Object.values(current.base.entries), field));
+    if (new TextEncoder().encode(JSON.stringify(batch)).length > 740000)
+      throw Error("Choose fewer titles for this import.");
+    running.current = true;
+    setStatus("saving");
+    try {
+      const { r, data } = await request("POST", { revision, ...batch });
+      if (!mounted.current || sessionBoundary().userId !== account.id) throw Error("Sign in again.");
+      if (!r.ok && r.status !== 409) throw Error(data.error || "Could not import. Try again.");
+      acceptSnapshot(data);
+      persist();
+      if (r.status === 409) throw Error(changed);
+      if (undo.current && !canUndoMutation(envelope.current.base, undo.current.id, undo.current.before))
+        undo.current = null;
+    } finally {
+      running.current = false;
+      if (mounted.current && sessionBoundary().userId === account.id) {
+        if (envelope.current.pending.length) runRef.current();
+        else setStatus(navigator.onLine ? "saved" : "offline");
+      }
+    }
+  }
   function undoLastChange() {
     const record = undo.current, boundary = sessionBoundary();
     if (!record || record.userId !== account.id || boundary.userId !== account.id || record.epoch !== boundary.epoch ||
@@ -377,6 +409,9 @@ export function useLibrarySync(account: Account) {
     },
     ready,
     loaded,
+    importTitles,
+    importRevision: envelope.current.revision,
+    importEntries: Object.values(envelope.current.base.entries),
     status,
     message,
     storageWarning,
