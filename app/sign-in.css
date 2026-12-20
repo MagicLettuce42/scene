@@ -77,7 +77,7 @@
 }
 @keyframes launch-status { from { opacity: 0; } to { opacity: 1; } }
 
-/* Use the Scene wordmark's palette only while the public sign-in screen is shown. */
+/* Use the Scene wordmark's palette throughout the public account screens. */
 .account-page.scene-entry {
   --edge: clamp(24px, 5.5vw, 95px);
   display: grid;
@@ -205,8 +205,8 @@
 }
 .scene-entry .account-card a { text-decoration: none; }
 .scene-entry .account-card a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.scene-entry :is(.entry-email, .password-field) { display: block; position: relative; min-width: 0; }
-.scene-entry :is(.entry-email, .password-field) > svg {
+.scene-entry :is(.entry-field, .password-field) { display: block; position: relative; min-width: 0; }
+.scene-entry :is(.entry-field, .password-field) > svg {
   position: absolute;
   top: 50%;
   left: 16px;
@@ -214,7 +214,7 @@
   color: var(--muted);
   pointer-events: none;
 }
-.scene-entry .account-form :is(.entry-email, .password-field) input {
+.scene-entry .account-form :is(.entry-field, .password-field) :is(input, select) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -228,7 +228,7 @@
 }
 .scene-entry .account-form .password-field input { padding-right: 52px; }
 .scene-entry .account-form input::placeholder { color: #9baab6; opacity: 1; }
-.scene-entry .account-form input:focus {
+.scene-entry .account-form :is(input, select):focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
@@ -244,7 +244,7 @@
   padding: 0;
 }
 .scene-entry .account-form .password-toggle:hover { color: var(--text); }
-.scene-entry .account-form .button.primary, .scene-entry .passkey-signin .button.secondary {
+.scene-entry .account-card .button.primary, .scene-entry .account-card .button.secondary {
   display: flex;
   gap: 10px;
   width: 100%;
@@ -258,16 +258,16 @@
   font-size: 1rem;
   letter-spacing: -.015em;
 }
-.scene-entry .account-form .button.primary {
+.scene-entry .account-card .button.primary {
   margin: 4px 0 0;
   border: 0;
   font-weight: 850;
   color: var(--on-accent);
   background: var(--accent);
 }
-.scene-entry .account-form .button.primary:enabled:hover { background: var(--accent-hover); }
-.scene-entry .passkey-signin .button.secondary { color: var(--text); border: 1px solid var(--border); background: var(--surface-raised); }
-.scene-entry .passkey-signin .button.secondary:enabled:hover { background: var(--surface-hover); }
+.scene-entry .account-card .button.primary:not(:disabled):hover { background: var(--accent-hover); }
+.scene-entry .account-card .button.secondary { color: var(--text); border: 1px solid var(--border); background: var(--surface-raised); }
+.scene-entry .account-card .button.secondary:enabled:hover { background: var(--surface-hover); }
 .scene-entry .account-card .button:disabled { opacity: .55; cursor: default; }
 .scene-entry .passkey-signin { margin-top: 0; }
 .scene-entry .passkey-signin::before {
@@ -295,6 +295,57 @@
   margin: 20px 0 0;
 }
 .scene-entry .account-help a.text-button { display: inline-flex; padding: 0 0 0 2px; font-size: inherit; color: var(--accent); font-weight: 750; }
+
+/* Registration and recovery share the cinema scene, controls and contrast. */
+.account-page:not(.scene-entry) :is(.entry-field, .password-field) > svg { display: none; }
+.scene-entry .account-card h1:not(.sr-only) { margin: 0 0 10px; text-wrap: balance; }
+.scene-entry .account-intro,
+.scene-entry .signup-confirmation p {
+  margin: 0 0 22px;
+  font-size: .9375rem;
+  color: var(--muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.entry-status-icon { width: 42px; height: 42px; color: var(--accent); margin-bottom: 16px; }
+.scene-entry .signup-confirmation { display: grid; gap: 16px; }
+.scene-entry .signup-confirmation p { margin: 0; }
+.scene-entry .account-card a.button { text-decoration: none; }
+.scene-entry .account-card :is(.terms-agreement, .form-privacy-note) a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.entry-register .account-form { gap: 15px; }
+.entry-register .account-card .account-form label,
+.entry-register .entry-password { gap: 6px; }
+.entry-register .account-form .region-setting { margin: 0; }
+.entry-register .region-setting .entry-field select { appearance: none; padding-right: 42px; cursor: pointer; }
+.entry-register .entry-field > svg.region-arrow { left: auto; right: 15px; }
+.entry-register .account-card .account-form .terms-agreement {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: .9rem;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.entry-register .account-form .terms-agreement input { flex: none; margin: 1px 0; }
+.scene-entry .account-form .form-privacy-note {
+  font-size: .8125rem;
+  line-height: 1.5;
+  margin: -6px 0 0;
+  color: var(--muted);
+}
+.entry-recovery .account-card .account-help a { align-items: center; gap: 7px; min-height: 44px; }
+.entry-register .account-card :is(input, select) { scroll-margin-block: 72px; }
+@media (min-width: 901px) {
+  .entry-register .entry-stage { position: sticky; top: 0; align-self: start; }
+}
+@media (max-width: 900px) {
+  .scene-entry.entry-register .account-card { margin-top: 20px; }
+  .scene-entry.entry-register .account-form { gap: 14px; }
+}
 body:has(.scene-entry, .scene-launch) { background: #090e12; }
 body:has(.scene-entry, .scene-launch) .legal-footer {
   color: #98a8b5;
@@ -337,8 +388,8 @@ body:has(.scene-entry) .legal-footer :is(a, button):hover { color: white; text-d
   .entry-stage .scene-brand-mark.scene-acid { width: clamp(178px, 55vw, 246px); }
   .scene-entry .account-card { width: min(420px, calc(100% - 48px)); margin: 30px auto 32px; }
   .scene-entry .account-form { gap: 18px; }
-  .scene-entry .account-form :is(.entry-email, .password-field) input,
-  .scene-entry .account-form .button.primary, .scene-entry .passkey-signin .button.secondary { min-height: 52px; }
+  .scene-entry .account-form :is(.entry-field, .password-field) :is(input, select),
+  .scene-entry .account-card .button.primary, .scene-entry .account-card .button.secondary { min-height: 52px; }
   .scene-entry .passkey-signin::before { height: 56px; }
   .scene-entry .account-card .account-help { margin-top: 14px; }
   body:has(.scene-entry) .legal-footer { font-size: .75rem; padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
@@ -356,5 +407,5 @@ body:has(.scene-entry) .legal-footer :is(a, button):hover { color: white; text-d
   .scene-entry .passkey-signin::before { height: 46px; }
 }
 @media (forced-colors: active) {
-  .scene-entry .account-form .button.primary { border: 1px solid ButtonText; }
+  .scene-entry .account-card .button.primary { border: 1px solid ButtonText; }
 }
