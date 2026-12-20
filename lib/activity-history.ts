@@ -2,7 +2,7 @@ import { sameTitle, type Title } from "./catalogue";
 import type { LibraryDocument, Mutation } from "./library-state";
 import { validCalendarDate } from "./episode-calendar";
 
-export type MomentKind = "films" | "episodes" | "chapters" | "games" | "started";
+export type MomentKind = "films" | "series" | "episodes" | "chapters" | "games" | "started";
 export type Moment = { id: string; at: number; day: string; key: string; kind: MomentKind; amount: number };
 export function activityStamp(now = new Date()) {
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
@@ -28,7 +28,7 @@ export function readHistory(value: unknown): Moment[] {
         m &&
         typeof m.key === "string" &&
         typeof m.id === "string" &&
-        ["films", "episodes", "chapters", "games", "started"].includes(m.kind) &&
+        ["films", "series", "episodes", "chapters", "games", "started"].includes(m.kind) &&
         Number.isFinite(m.amount) &&
         typeof m.day === "string" &&
         validCalendarDate(m.day) &&
@@ -82,7 +82,10 @@ export function activityChanges(
         find = (doc: LibraryDocument) => Object.values(doc.entries).find((e) => sameTitle(e.title, op.title));
       const old = find(before),
         next = find(after);
-      if (op.title.kind === "movie") add(key, "films", Number(!!next?.watched) - Number(!!old?.watched));
+      if (op.type === "title") {
+        const kind = op.title.kind === "movie" ? "films" : "series";
+        add(key, kind, Number(!!next?.watched) - Number(!!old?.watched));
+      }
       if (next?.progress?.tracking && !old?.progress?.tracking) add(key, "started", 1);
       if (op.type === "episode") {
         const count = (entry: typeof old) =>
@@ -127,7 +130,7 @@ export function wrapped(history: Moment[], period: string) {
     days = new Set<string>(),
     titles = new Map<string, Set<string>>();
   for (const m of events) {
-    if (m.kind !== "started") counts[m.kind] = Math.round((counts[m.kind] + m.amount) * 10) / 10;
+    if (m.kind !== "started" && m.kind !== "series") counts[m.kind] = Math.round((counts[m.kind] + m.amount) * 10) / 10;
     days.add(m.day);
     const dates = titles.get(m.key) || new Set<string>();
     dates.add(m.day);

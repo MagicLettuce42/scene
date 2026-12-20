@@ -1,3 +1,4 @@
+import { applyGoals, goalChange, readGoals, type YearlyGoals, type GoalChange } from "./entertainment-goals";
 import { applyGameProgress, gameProgressChange, readGameProgress, type GameStatsById, type GameProgressChange } from "./game-progress";
 import { applyProgressNote, cleanNoteChange, readProgressNotes, type NoteChange, type ProgressNote } from "./progress-notes";
 import { validCalendarDate } from "./episode-calendar";
@@ -61,6 +62,7 @@ export type LibraryDocument = {
     sharePerformance?: boolean;
     spoilerFree?: boolean;
     progressNotes?: ProgressNote[];
+    goals?: YearlyGoals;
     gameProgress?: GameStatsById;
     avatar?: string | null;
     gaming?: boolean;
@@ -78,6 +80,7 @@ export type LibraryDocument = {
 };
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
+  | GoalChange
   | GameProgressChange
   | NoteChange
   | GuideChange
@@ -269,6 +272,10 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       continue;
     }
     if (op.type === "recommendation-mode") { doc.preferences.recommendationMode = op.value; continue; }
+    if (op.type === "goals") {
+      doc.preferences.goals = applyGoals(doc.preferences.goals, op);
+      continue;
+    }
     if (op.type === "game-progress") {
       doc.preferences.gameProgress = applyGameProgress(doc.preferences.gameProgress, op);
       continue;
@@ -428,6 +435,7 @@ export function projectLibrary(doc: LibraryDocument) {
       .map((p) => p.id),
     manga: cleanMangaCollection(doc.manga),
     games: cleanGameCollection(doc.games),
+    goals: readGoals(doc.preferences?.goals),
     gameProgress: readGameProgress(doc.preferences?.gameProgress),
     gameGuides: cleanGuideLibrary(doc.gameGuides),
     gameDetails: cleanGameSnapshots(doc.gameDetails),
@@ -601,6 +609,12 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
     if (op?.type === "recommendation-mode") {
       if (!isRecommendationMode(op.value)) return null;
       operations.push({ type: "recommendation-mode", value: op.value }); continue;
+    }
+    if (op?.type === "goals") {
+      const change = goalChange(op.year, op.fields);
+      if (!change) return null;
+      operations.push(change);
+      continue;
     }
     if (op?.type === "game-progress") {
       const change = gameProgressChange(op.id, op.fields);

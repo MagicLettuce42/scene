@@ -112,7 +112,7 @@ export default function Wrapped({
       <details>
         <summary>Private activity history</summary>
         <p>
-          Your last 3,000 changes sync with your account. Pausing also pauses recent activity sorting.
+          Your last 3,000 changes sync with your account. Pausing also pauses goal progress and recent activity sorting.
           Existing progress stays intact.
         </p>
         <button
@@ -123,7 +123,7 @@ export default function Wrapped({
         </button>
         {confirm ? (
           <>
-            <p>Clear the dated history for all months and years?</p>
+            <p>Clear activity for all months and years? This resets goal counts too. Your targets and library will stay.</p>
             <button
               className="scene-row-link"
               onClick={() => {
