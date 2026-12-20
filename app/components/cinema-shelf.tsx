@@ -45,7 +45,7 @@ function Artwork({ item }: { item: ShelfItem }) {
   const [failed, setFailed] = useState<string[]>([]);
   const { backdrop, pending } = useShelfBackdrop(item);
   const poster =
-    "title" in item ? item.title.poster : item.format === "game" ? item.game.image : item.manga.poster;
+    "title" in item ? item.title.poster : item.format === "game" ? item.game.wideImage || item.game.image : item.manga.poster;
   const wide = backdrop && !failed.includes(backdrop) ? backdrop : null;
   const src = wide || (poster && !failed.includes(poster) ? poster : null);
   return (

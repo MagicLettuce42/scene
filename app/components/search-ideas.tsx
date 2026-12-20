@@ -115,7 +115,7 @@ export function ReadingAndGames({ query, library, onStatus, searchManga, setting
       {items.length ? (
         <div className="poster-grid">
           {items.map((game) => (
-            <GameSearchCard inPicks key={game.id} game={game} collection={library.games} onStatus={onStatus} />
+            <GameSearchCard key={game.id} game={game} collection={library.games} onStatus={onStatus} />
           ))}
         </div>
       ) : (

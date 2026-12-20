@@ -63,7 +63,7 @@ function MediaDialog({ item, library, close }: { item: Item; library: Library; c
   }, []);
   const game = "sourceUrl" in item;
   const Icon = game ? Gamepad2 : BookOpen;
-  const art = game ? <GameArtwork game={item} decorative /> : <MangaCover manga={item} />;
+  const art = game ? <GameArtwork game={item} decorative original priority /> : <MangaCover manga={item} />;
   const status = game ? library.games[item.id] : library.manga[item.id]?.progress.status;
   const progress = !game && library.manga[item.id]?.progress;
   const chapterLimit = (!game && item.chapters) || 100000;

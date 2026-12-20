@@ -765,7 +765,8 @@ html:has(.media-dialog[open]) { overflow: hidden; }
 .media-dialog { overscroll-behavior: contain; }
 .media-dialog .hero-print img[data-game-art="square"] { aspect-ratio: 1; }
 .media-dialog .hero-print img:is([data-game-art="logo"], [data-game-art="wide"]) { aspect-ratio: 16/9; }
-.media-dialog .hero-print img[data-game-art="logo"] { background: #fff; padding: 8px; }
+.media-dialog .hero-print img[data-game-art="logo"] { padding: 8px; }
+.media-dialog .hero-print .game-placeholder { aspect-ratio: 2/3; height: auto; }
 .media-dialog .hero-text { text-align: left; }
 .media-dialog .media-choices {
   display: grid;

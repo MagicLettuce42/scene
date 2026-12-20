@@ -19,7 +19,7 @@ export type HubProps = {
 };
 export function Cover({ item, priority = false }: { item: ShelfItem; priority?: boolean }) {
   const [failed, setFailed] = useState(false);
-  if (item.format === "game") return <GameArtwork game={item.game} decorative />;
+  if (item.format === "game") return <GameArtwork game={item.game} priority={priority} decorative />;
   if (item.format === "manga")
     return item.manga.poster && !failed ? (
       <img

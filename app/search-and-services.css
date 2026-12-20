@@ -137,20 +137,17 @@
   align-items: start;
 }
 
-/* Give mixed formats the same slot and keep controls clear of the artwork. */
-.game-picks .game-search-card .poster-wrap[class*="game-art-"] {
-  aspect-ratio: 5 / 4;
-}
-.game-picks .pick-meta {
+/* Leave the game art unobstructed in results and suggestions. */
+.game-search-card .pick-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
 }
-.game-picks .game-search-card .pick-meta .type-tag {
+.game-search-card .pick-meta .type-tag {
   margin: 0;
 }
-.game-picks .pick-meta .save-button {
+.game-search-card .pick-meta .save-button {
   position: static;
   opacity: 1;
   width: 44px;
@@ -159,7 +156,7 @@
   background: transparent;
   color: var(--text);
 }
-.game-picks .pick-meta .save-button.saved {
+.game-search-card .pick-meta .save-button.saved {
   color: var(--accent);
   background: var(--accent-soft);
 }

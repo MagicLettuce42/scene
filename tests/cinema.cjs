@@ -220,7 +220,9 @@ const ops = [
       new URL(r.url()).pathname === "/api/library" && r.request().method() === "POST" &&
       r.request().postDataJSON().operations.some((op) => op.type === "theme" && op.value === "electric-yellow"));
     await quiet.locator("#settings-appearance .theme-option").filter({ hasText: "Electric Yellow" }).click();
-    await quiet.locator('html[data-theme="electric-yellow"]').waitFor();
+    // The settings dialog can lock the root layout. Verify both the active theme and its visible selection.
+    await quiet.locator('html[data-theme="electric-yellow"] #settings-appearance .theme-option.selected')
+      .filter({ hasText: "Electric Yellow" }).waitFor();
     assert((await saved).ok());
     assert.equal(empty.document.preferences.theme, "electric-yellow");
     await noOverflow(quiet);

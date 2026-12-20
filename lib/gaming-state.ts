@@ -29,6 +29,8 @@ export type Game = {
   edition?: string;
   sourceUrl: string;
   image: string;
+  /** Optional local landscape artwork for shelves and cards. */
+  wideImage?: string;
   imageLayout?: "wide" | "square" | "portrait" | "logo";
   /** Crop anchor for artwork with an off-centre title or subject. */
   imagePosition?: string;

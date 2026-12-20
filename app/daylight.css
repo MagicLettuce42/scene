@@ -45,9 +45,7 @@ html:not([data-theme="daylight"]):not([data-theme="pearl"]) .scene-brand-mark .s
 .cast-list{align-items:flex-start}.cast-list>.cast-person{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;align-self:flex-start;text-align:left}.cast-list>.cast-person img{display:block;flex-shrink:0}.cast-list>.cast-person .cast-placeholder{flex-shrink:0}.cast-list>.cast-person strong{min-height:3em;overflow-wrap:anywhere}
 .manga-view{max-width:1200px}.manga-view h1{font-size:32px;font-weight:800;margin-bottom:12px}.manga-view>p{margin-bottom:20px}.manga-search{margin:24px 0}.manga-search input{flex:1;min-width:120px}.manga-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:24px 0}.manga-card{min-width:0;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--surface);display:flex;flex-direction:column;align-items:stretch;gap:12px}.manga-poster{display:grid;place-items:center;aspect-ratio:2/3;overflow:hidden;background:var(--surface-raised);border-radius:10px}.manga-poster img{width:100%;height:100%;object-fit:contain}.manga-card h2{font-size:19px;font-weight:800;overflow-wrap:anywhere}.manga-card label,.manga-view>label{display:grid;gap:8px;font-size:13px}.manga-card input,.manga-card select,.manga-search input,.manga-view>label>select{width:100%;min-width:0;padding:10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text);font-size:16px;min-height:44px}.manga-card details{font-size:13px}.manga-card summary{min-height:44px;cursor:pointer}.manga-card form{display:grid;gap:12px}.manga-counts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.manga-card .text-button{min-height:44px}.manga-view>.inline-actions{gap:12px;margin:20px 0;flex-wrap:wrap}.manga-search .inline-actions{flex-wrap:wrap;gap:12px;margin-top:8px}@media(max-width:800px){.manga-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.manga-card{padding:12px}.manga-counts{grid-template-columns:1fr}.manga-card .button{white-space:normal}.manga-card h2{font-size:16px}}@media(max-width:480px){.manga-grid{grid-template-columns:1fr}.manga-poster{max-width:200px;width:100%;align-self:center}}
 
-.daylight-shell .poster-wrap:is(.game-art-wide, .game-art-logo) { aspect-ratio: 16/9; }
-.daylight-shell .poster-wrap.game-art-square { aspect-ratio: 1; }
-.daylight-shell .poster-wrap.game-art-portrait { aspect-ratio: 2/3; }
+.daylight-shell .poster-wrap.game-cover { aspect-ratio: 5/4; border: 0; }
 .daylight-shell .poster-wrap .game-poster-open {
   position: absolute;
   inset: 0;
@@ -55,7 +53,10 @@ html:not([data-theme="daylight"]):not([data-theme="pearl"]) .scene-brand-mark .s
   height: 100%;
   width: 100%;
 }
-.daylight-shell .game-card, .daylight-shell .game-search-card { align-self: start; }
+.daylight-shell .game-search-card { align-self: start; }
+.daylight-shell .game-card { align-self: stretch; }
+.daylight-shell .game-card .game-card-body { padding: 12px; overflow-wrap: anywhere; }
+.daylight-shell .game-card h3 { font-size: 1rem; font-weight: 750; line-height: 1.2; }
 
 .manga-shelf-art{width:100%;aspect-ratio:2/3;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:var(--surface-raised)}.manga-shelf-art img{width:100%;height:100%;object-fit:contain}.manga-shelf-card h4{font-size:14px;font-weight:800;margin-top:9px;overflow-wrap:anywhere}.manga-shelf-card>.text-button{min-height:44px}.media-shelf .discover-heading{gap:16px}.media-shelf .discover-heading>.text-button{flex-shrink:0}
 

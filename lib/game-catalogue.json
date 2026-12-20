@@ -11,7 +11,8 @@
     "sourceUrl": "https://www.playstation.com/en-gb/games/marvels-wolverine/",
     "image": "/games/wolverine.webp",
     "checked": "2026-10-18",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "center top"
   },
   {
     "id": "forza-horizon-6",
@@ -41,7 +42,8 @@
     "sourceUrl": "https://www.nintendo.com/en-gb/Games/Nintendo-Switch-2-games/Mario-Kart-World-2790000.html",
     "image": "/games/mario-kart-world.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "center top"
   },
   {
     "id": "split-fiction",
@@ -57,6 +59,7 @@
     "released": true,
     "sourceUrl": "https://www.ea.com/en/games/split-fiction/split-fiction",
     "image": "/games/split-fiction-cover.jpg",
+    "wideImage": "/games/split-fiction.webp",
     "checked": "2026-10-18",
     "imageLayout": "portrait",
     "imagePosition": "center top"
@@ -76,6 +79,7 @@
     "released": true,
     "sourceUrl": "https://www.supergiantgames.com/blog/hades2-faq/",
     "image": "/games/hades-ii-cover.jpg",
+    "wideImage": "/games/hades-ii.webp",
     "checked": "2026-10-18",
     "imageLayout": "portrait"
   },
@@ -91,7 +95,8 @@
     "sourceUrl": "https://www.nintendo.com/en-gb/Games/Nintendo-Switch-2-games/Donkey-Kong-Bananza-2785804.html",
     "image": "/games/donkey-kong-bananza.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "right center"
   },
   {
     "id": "astro-bot",
@@ -105,7 +110,8 @@
     "sourceUrl": "https://www.playstation.com/en-gb/games/astro-bot/",
     "image": "/games/astro-bot.webp",
     "checked": "2026-10-18",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "50% 65%"
   },
   {
     "id": "baldurs-gate-3",
@@ -120,6 +126,7 @@
     "released": true,
     "sourceUrl": "https://baldursgate3.game/",
     "image": "/games/baldurs-gate-3-cover.jpg",
+    "wideImage": "/games/baldurs-gate-3.webp",
     "checked": "2026-10-18",
     "imageLayout": "portrait",
     "imagePosition": "50% 14%"
@@ -166,7 +173,8 @@
     "released": true,
     "image": "/games/god-of-war-ragnarok.webp",
     "checked": "2026-10-18",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "50% 20%"
   },
   {
     "id": "spider-man-2",
@@ -242,7 +250,8 @@
     "released": true,
     "image": "/games/ratchet-clank-rift-apart.webp",
     "checked": "2026-10-18",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "center top"
   },
   {
     "id": "the-last-of-us-part-i",
@@ -258,7 +267,7 @@
     "image": "/games/the-last-of-us-part-i.webp",
     "checked": "2026-10-18",
     "imageLayout": "square",
-    "imagePosition": "50% 26%"
+    "imagePosition": "50% 42%"
   },
   {
     "id": "death-stranding-2",
@@ -287,7 +296,8 @@
     "released": true,
     "image": "/games/demons-souls.webp",
     "checked": "2026-10-18",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "50% 28%"
   },
   {
     "id": "elden-ring",
@@ -302,6 +312,7 @@
     "sourceUrl": "https://en.bandainamcoent.eu/elden-ring/elden-ring",
     "released": true,
     "image": "/games/elden-ring-cover.jpg",
+    "wideImage": "/games/elden-ring.webp",
     "checked": "2026-10-18",
     "imageLayout": "portrait"
   },
@@ -319,6 +330,7 @@
     "sourceUrl": "https://www.cyberpunk.net/gb/en/",
     "released": true,
     "image": "/games/cyberpunk-2077-cover.jpg",
+    "wideImage": "/games/cyberpunk-2077.webp",
     "checked": "2026-10-18",
     "edition": "Ultimate Edition",
     "imageLayout": "portrait"
@@ -354,6 +366,7 @@
     "sourceUrl": "https://www.expedition33.com/",
     "released": true,
     "image": "/games/expedition-33-cover.jpg",
+    "wideImage": "/games/expedition-33.webp",
     "checked": "2026-10-18",
     "imageLayout": "portrait"
   },
@@ -390,7 +403,8 @@
     "released": true,
     "image": "/games/street-fighter-6.webp",
     "checked": "2026-10-18",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "50% 62%"
   },
   {
     "id": "tekken-8",
@@ -457,7 +471,8 @@
     "released": true,
     "image": "/games/jedi-survivor.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "center top"
   },
   {
     "id": "zelda-tears-kingdom",
@@ -578,7 +593,8 @@
     "released": true,
     "image": "/games/luigis-mansion-3.webp",
     "checked": "2026-10-18",
-    "imageLayout": "wide"
+    "imageLayout": "wide",
+    "imagePosition": "25% 50%"
   },
   {
     "id": "indiana-jones",
@@ -595,7 +611,8 @@
     "released": true,
     "image": "/games/indiana-jones.webp",
     "checked": "2026-10-18",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "center top"
   },
   {
     "id": "age-of-empires-iv",
@@ -643,11 +660,17 @@
     "released": true,
     "image": "/games/halo-infinite.webp",
     "checked": "2026-10-18",
-    "imageLayout": "square"
+    "imageLayout": "square",
+    "imagePosition": "center top"
   },
   {
     "id": "gta-vi",
-    "aliases": ["GTA VI", "GTA 6", "GTA6", "Grand Theft Auto 6"],
+    "aliases": [
+      "GTA VI",
+      "GTA 6",
+      "GTA6",
+      "Grand Theft Auto 6"
+    ],
     "name": "Grand Theft Auto VI",
     "summary": "Jason and Lucia’s story unfolds across Vice City and the state of Leonida.",
     "genre": "Action & adventure",
@@ -820,7 +843,8 @@
     "image": "/games/resident-evil-4-2005.jpg",
     "checked": "2026-11-04",
     "edition": "Original game · HD edition",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "50% 26%"
   },
   {
     "id": "resident-evil-5",
@@ -838,7 +862,8 @@
     "sourceUrl": "https://store.steampowered.com/app/21690/",
     "image": "/games/resident-evil-5.jpg",
     "checked": "2026-11-04",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "50% 56%"
   },
   {
     "id": "resident-evil-6",
@@ -856,7 +881,8 @@
     "sourceUrl": "https://store.steampowered.com/app/221040/",
     "image": "/games/resident-evil-6.jpg",
     "checked": "2026-11-04",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "50% 18%"
   },
   {
     "id": "resident-evil-7",
@@ -940,7 +966,8 @@
     "sourceUrl": "https://store.steampowered.com/app/222480/",
     "image": "/games/resident-evil-revelations.jpg",
     "checked": "2026-11-04",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "center top"
   },
   {
     "id": "resident-evil-revelations-2",
@@ -958,6 +985,7 @@
     "sourceUrl": "https://store.steampowered.com/app/287290/",
     "image": "/games/resident-evil-revelations-2.jpg",
     "checked": "2026-11-04",
-    "imageLayout": "portrait"
+    "imageLayout": "portrait",
+    "imagePosition": "center top"
   }
 ]
