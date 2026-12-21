@@ -13,6 +13,31 @@ export function frameType(bytes: Uint8Array) {
   return null;
 }
 
+
+// Compare at a few centre crops, using bilinear interpolation of the existing
+// reference. Never increase the size of the downloaded index.
+function gridDistance(grid: Uint8Array, ref: Uint8Array, trim: number) {
+  let sum = 0;
+  const scale = 1 - trim * 2;
+  for (let y = 0; y < rows; y++) {
+    const py = y * scale + trim * (rows - 1);
+    const y0 = Math.floor(py), fy = py - y0;
+    for (let x = 0; x < cols; x++) {
+      const px = x * scale + trim * (cols - 1);
+      const x0 = Math.floor(px), fx = px - x0;
+      const off = (y0 * cols + x0) * 3;
+      for (let c = 0; c < 3; c++) {
+        const a = off + c, b = a + cols * 3;
+        const value = (ref[a] * (1 - fx) + ref[a + 3] * fx) * (1 - fy)
+          + (ref[b] * (1 - fx) + ref[b + 3] * fx) * fy;
+        sum += (grid[(y * cols + x) * 3 + c] - value) ** 2;
+      }
+    }
+  }
+  return Math.sqrt(sum / grid.length);
+}
+
+
 export function compareFrames(grid: Uint8Array, references: Reference[]): FrameResult {
   if (grid.length !== rows * cols * 3) return null;
   // Several editions have both landscape and portrait art. They should never
@@ -22,7 +47,12 @@ export function compareFrames(grid: Uint8Array, references: Reference[]): FrameR
     if (ref.grid.length !== grid.length) continue;
     let sum = 0;
     for (let i = 0; i < grid.length; i++) sum += (grid[i] - ref.grid[i]) ** 2;
-    const distance = Math.sqrt(sum / grid.length);
+    let distance = Math.sqrt(sum / grid.length);
+    if (distance >= 10 && distance < 75) {
+      for (const trim of [.036, .059, .09, .128]) {
+        distance = Math.min(distance, Math.max(10, gridDistance(grid, ref.grid, trim)));
+      }
+    }
     if (distance < (distinct.get(ref.id)?.distance ?? Infinity))
       distinct.set(ref.id, { id: ref.id, src: ref.src, distance });
   }

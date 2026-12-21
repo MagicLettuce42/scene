@@ -55,6 +55,8 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
 
   async function check(image: File | string, sample?: string) {
     const { signal } = start("Checking artwork…");
+    const entry = heading.current?.closest(".ss-entry");
+    if (entry && entry.getBoundingClientRect().top < 60) entry.scrollIntoView({ block: "start" });
     setQuery(""); setScan({ sample });
     let src: string | undefined;
     try {

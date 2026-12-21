@@ -48,6 +48,19 @@ async function run() {
         }, bytes.toString("base64"));
         assert.equal(compareFrames(new Uint8Array(grid), index)?.id, ref.id, ref.src);
       }
+      // Capture a cropped screenshot at a phone width, distinct from its source asset.
+      await page.setViewportSize({ width: 320, height: 180 });
+      const source = entries.find(row => row.id === "film-interstellar");
+      const poster = fs.readFileSync(path.resolve(__dirname, "../public" + source.src));
+      await page.setContent('<style>body{margin:0;overflow:hidden}img{width:100vw;height:100vh;transform:scale(1.12)}</style><img>');
+      await page.locator("img").evaluate(async (image, data) => {
+        image.src = "data:image/jpeg;base64," + data;
+        await image.decode();
+      }, poster.toString("base64"));
+      const shot = await page.screenshot({type:"jpeg", quality:76});
+      const crop = await page.evaluate(async data => [...(await window.exports.readFrame(data)).grid],
+        "data:image/jpeg;base64," + shot.toString("base64"));
+      assert.equal(compareFrames(new Uint8Array(crop), index)?.id, source.id);
       assert.deepEqual(requests, []);
       console.log(engine.name(), "PASS all", entries.length, "images for", expected.length, "titles and unrelated image");
     } finally { await browser.close(); }
