@@ -1,75 +1,96 @@
 # Scene roadmap
 
-**Reviewed 21 December 2026** against [main at 6162d5a](https://github.com/MagicLettuce42/scene/commit/6162d5a061da766f266a3b0e51859bbe26b173a7).
+**21 December 2026** · [Repository reviewed at af74883](https://github.com/MagicLettuce42/scene/commit/af74883eab8fb056d178e2af248f13cc1865a591) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
 
-Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
+## “I have 35 minutes. What can I finish?”
 
-**All four planned stages and [Search by Screenshot](#search-by-screenshot) are live.** The next focus is testing screenshots that look different from the available stills. [Scene Match](#shelved--scene-match) and [Scene Swipe](#shelved--scene-swipe) are on hold.
+The next release should make that question easy to answer from your library. Open **Tonight** on your phone and see the film you bookmarked on your laptop, with 32 minutes left and a current streaming option. Beside it, see the next 24-minute episode of a series you follow. Prefer to play or read? Set aside half an hour in **Calendar**.
 
-## What we can build on
+Start by making streaming listings consistent. Then bring film progress to **Jump back in**. Together, those changes give Tonight the information it needs.
 
-| Area | Already in Scene |
-| --- | --- |
-| Look and feel | [Cinema sign-in](app/components/sign-in-art.tsx), [title artwork and fallbacks](app/components/title-hero.tsx), [save feedback](app/components/scene-motion.tsx), a compact [mobile footer](https://github.com/MagicLettuce42/scene/pull/10) and automatic [wide artwork on Home](https://github.com/MagicLettuce42/scene/pull/11). |
-| Discovery | [For You](app/api/for-you/route.ts) uses likes and ratings to explain recommendations. [Tonight](lib/tonight.ts) supplies moods and time limits. [Pick together](app/components/pick-together.tsx) finds choices from two watchlists. |
-| Library | [One shelf](lib/scene-shelf.ts) brings all four formats together. Members can make [manual collections](app/components/library-collections.tsx), save [filter presets](lib/filter-presets.ts) and plan [individual episodes](app/components/episode-planner.tsx). |
-| Progress | [TV episodes](app/components/episode-tracker.tsx), [game statuses](lib/gaming-state.ts), [guide trophies and achievements](app/components/game-guide.tsx) and [manga chapters and volumes](lib/manga-state.ts) already have tracking. [Monthly and yearly recaps](app/components/wrapped.tsx) use recorded activity. |
+| Order | Proposed work | Effort | Why now |
+| --- | --- | --- | --- |
+| Now · 1 | Consistent streaming availability | Small | A saved title can qualify for a collection and fail the planner’s availability check. |
+| Now · 2 | Film progress and private bookmarks | Medium | Film is the missing format in Jump back in. |
+| Next · 3 | Tonight, by time available | Medium | Use the first two changes to suggest something that fits. |
+| Next · 4 | Find anything in Library | Medium | Imports can add hundreds of titles to browse. |
+| Next · 5 | Goals in Wrapped | Small | People can set annual goals but have to leave the recap to see how they did. |
+| Explore · 6 | Personal game and manga picks | Large | Extend the recommendation explanations Scene already gives films and TV. |
 
-## 1. Finish the visual redesign
+The order and effort estimates are proposals. Library search and Wrapped can ship independently. [Screenshot recognition](#search-by-screenshot) has a separate test plan.
 
-- [x] **Sign-up and password reset.** [Registration and recovery now match the cinema sign-in screen](https://github.com/MagicLettuce42/scene/pull/16).
-- [x] **Title details.** [Updated artwork, information and actions across films, TV, games and manga](https://github.com/MagicLettuce42/scene/pull/17).
-- [x] **Mobile navigation and motion.** [Tab highlight, icon lift and page entrance](https://github.com/MagicLettuce42/scene/pull/19) are live in release `78c3e78e`. Reduce Motion keeps navigation immediate.
-- [x] **Game artwork.** [Wide features, 5:4 game cards and cover fallbacks](https://github.com/MagicLettuce42/scene/pull/20) are live on mobile and desktop in release `624ea54e`.
-- [x] **Empty and loading states.** [Illustrated Library, Search and Calendar screens, retry actions and the loading wordmark](https://github.com/MagicLettuce42/scene/pull/21) are live on mobile and desktop in release `db2a39dc`.
+## Now
 
-**Motion direction.** Use a brief wordmark entrance on sign-in, a soft reveal for backdrops and a small confirmation when saving. Extend [the CSS transitions](app/globals.css) and [GSAP feedback](app/components/scene-motion.tsx). Test a short Blender animation of the [electric yellow wordmark](public/branding/scene-acid.svg) for a one-off welcome. Keep the static logo available, honour reduced motion and let people use the page immediately. Skip repeat splash screens.
+### 1. Make “On my services” mean the same thing everywhere
 
-**Ready when** a new member can register, recover access and save a title at phone and desktop sizes, including with missing artwork or motion disabled. Extend [cinema layout checks](tests/cinema-polish.cjs) and [sign-up checks](tests/signup.cjs).
+In a local test, a saved 90-minute film had a 25-hour-old Netflix listing. [Smart Collections](lib/smart-collections.ts) still matched it, [Watchlist](lib/watchlist-availability.ts) returned “Check availability” and the [evening planner](lib/evening-plans.ts) excluded it.
 
-## 2. Rediscover the library
+- [ ] Apply one rule for region, selected services, provider corrections and the existing 24-hour freshness window. Count subscription and free offers only.
+- [ ] Keep the title saved when a listing expires. Show **Check availability** with a retry action and explain why the title dropped out of a filtered list.
 
-- [x] **Smart Collections.** [Private, automatically updating collections](https://github.com/MagicLettuce42/scene/pull/22) are live on mobile and desktop in release `4c368cf2`. Save filters and see why each title matches. Manual collections remain separate.
-- [x] **Watchlist Rescue.** [Library → Saved](https://github.com/MagicLettuce42/scene/pull/23) is live on mobile and desktop in release `9f7e2dd7`. Revisit titles saved at least 90 days ago or browse undated saves separately. Plan a date, snooze for 30 days or remove a title from Saved. Each action supports Undo.
+**Release check** — Extend the [collection tests](tests/smart-collections.cjs) to run the same saved film through all three views with a fresh, expired, missing and rental-only listing. Switch between the UK and US, then retry after a provider outage. A refresh must preserve the save date and [Rescue](lib/watchlist-rescue.ts) snooze.
 
-**Ready when** marking a film watched removes it from both suggestions without changing a manual collection. Check that another device reflects the change, Undo restores the original save date and a streaming availability check never changes it.
+### 2. Pick up a film where you stopped
 
-## 3. Pick up where you left off
+[Home](app/components/scene-home.tsx) offers **Mark watched** for a film. [Where Was I?](lib/progress-notes.ts) already covers episodes, game checkpoints and chapters. Give films the same continuity.
 
-- [x] **Where Was I?** [Private notes](https://github.com/MagicLettuce42/scene/pull/24) are live on mobile and desktop in release `2c062085`. Save an episode, game checkpoint or manga chapter note in Library or title details. Spoiler-free mode hides notes and checkpoint names until revealed.
-- [x] **Gaming Progress.** [Playtime, completion and platform tracking](https://github.com/MagicLettuce42/scene/pull/25) are live on mobile and desktop in release `49e2cff3`. Open a saved game in Library or My games to update progress and check PS5 trophies or Xbox achievements where a guide is available.
-- [x] **Entertainment Goals.** [Annual targets](https://github.com/MagicLettuce42/scene/pull/26) are live on mobile and desktop in release `7409ad5e`. Set individual targets for films, series, games and manga in Library → In progress. Plan next year separately. Counts use the last 3,000 changes in [private activity history](lib/activity-history.ts). Whole-series Watched marks count from this release onwards. Clearing activity resets counts and keeps targets.
+- [ ] Add **Save my place** to film details. Enter hours and minutes, optionally add a private note, then edit or clear the bookmark. The member sets the position manually. Scene makes no assumption about playback in another app.
+- [ ] Show the film in [Library → In progress](app/components/library-progress.tsx) and Jump back in. Keep the bookmark when runtime is unknown and omit the time remaining. Keep paused films out of Rescue and support them in Smart Collections.
 
-**Ready when** a member can resume on a second device with the correct private note and progress. Repeated sync must count each completion only once.
+**Release check** — Save 1h 08m into a 100-minute film on desktop. The phone shows 32 minutes left. Spoiler-free mode conceals the note. Marking watched counts once towards goals, and Undo restores the bookmark. Check [sync recovery](tests/undo-sync.cjs) and keep notes out of shared lists.
 
-## 4. Welcome returning and new members
+## Next
 
-- [x] **Weekly Digest.** [Your weekly summary](https://github.com/MagicLettuce42/scene/pull/27) is live on mobile and desktop in release `b75a464c`. Opt in from Updates → Weekly digest or Account → Notifications. [Your week in Scene](app/components/digest-view.tsx) combines seven days of private activity with upcoming episodes, chapters, releases and recent updates. Skip empty weeks, group duplicate notices and leave reminders and unread counts alone. In-app only.
-- [x] **Import Library.** [Letterboxd and IMDb imports](https://github.com/MagicLettuce42/scene/pull/28) are live on mobile and desktop in release `c124f16f`. Open Account → Import library to [review a CSV](app/components/import-panel.tsx) in groups of 25. Choose Watchlist or Watched, check remakes and skip duplicates. Existing notes and progress are preserved. Ratings, reviews and dates stay in the export.
+### 3. Let Tonight work with the time you have
 
-**Ready when** a repeated import creates no duplicates and past watches stay out of this week’s activity. A member can turn off the digest without losing release reminders.
+- [ ] Connect [Tonight’s time choices](lib/tonight.ts) to the [calendar planner](app/components/evening-planner.tsx). Offer up to three choices from the library first. Explain each one with remaining minutes, a released episode number or a confirmed service.
+- [ ] Offer a timed session for a game in Playing or a manga in Reading. Let the member choose the length. Scheduling a session never records playtime or marks a chapter complete.
+
+**Release check** — In the [planner tests](tests/evening-plans.cjs), offer the paused film and a 24-minute episode as separate options for a 35-minute window. Exclude a 40-minute episode, future episodes and unknown runtimes from guaranteed fits. Respect Gaming off, hidden formats and existing plans. Leave the calendar unchanged until the member confirms.
+
+### 4. Search the whole library in one place
+
+- [ ] Bring the search already used in the [calendar picker](app/components/scene-hub.tsx) and [collection editor](app/components/library-collections.tsx) to Library itself. Search [all four formats](lib/scene-shelf.ts) across Saved, In progress and Finished. Show status, year or edition to distinguish similar titles.
+- [ ] Add **View imported titles** after [CSV review](app/components/import-panel.tsx). Show what was added and offer a way back to unresolved matches without retaining the CSV.
+
+**Release check** — After a [multi-page import](tests/library-import.cjs), pick the right remake by year, open its details and return to the same filters and scroll position. Reimporting adds no duplicates. Library queries stay on the device.
+
+### 5. Put annual goals beside the year in review
+
+- [ ] Add an optional goals section to [Wrapped](app/components/wrapped.tsx). Show finished series separately from watched episodes. Use the same [counting rules](lib/entertainment-goals.ts) as Library and offer to copy selected targets into the next year.
+- [ ] Explain what the [last 3,000 activity changes](lib/activity-history.ts) cover. Flag incomplete periods when known. Respect paused or cleared history and keep imported watches out of this week’s activity.
+
+**Release check** — A whole-series finish counts once in Goals, Wrapped and the [Weekly Digest](lib/weekly-digest.ts) for the relevant periods. A January correction reverses a December finish. Copying goals preserves existing next-year targets.
+
+## Explore
+
+### 6. Give game and manga picks a reason
+
+[For You](lib/personal-recommendations.ts) can explain a suggestion using a film or series someone liked. The [game and manga shelves](app/components/media-shelves.tsx) use platforms and catalogue selections. Start with a small optional **More like this** shelf after a member finishes a game or manga.
+
+- [ ] Trial games first using genre and platform. Explain the connection in one line and let members dismiss the suggestion. Exclude editions already in My games and respect Gaming off.
+- [ ] Check whether reliable manga categories are available before extending the trial. The [current manga record](lib/manga-state.ts) has no genre field. Keep general discovery available when there’s too little evidence.
+
+**Trial check** — With Gaming off, no game suggestion appears. A dismissed title stays hidden after refresh. Testers can explain each suggested connection. Keep the shelf optional in [Home settings](app/components/home-settings.tsx).
 
 ## Search by Screenshot
 
-**[Released on mobile and desktop](https://github.com/MagicLettuce42/scene/pull/30) in `52421f2b`.** Open Search → Search by screenshot. Scene compares the image with built-in artwork on the device, then suggests a title from visible English text or a compatible installed model. Check or edit the suggestion before searching. Only confirmed search text and public catalogue identifiers leave the device for lookup.
+[Image search](https://github.com/MagicLettuce42/scene/pull/30) and [Saved and Popular comparisons](https://github.com/MagicLettuce42/scene/pull/31) shipped on mobile and desktop. Confirmed text searches the wider catalogue. Visual comparison checks up to nine supported titles at a time, with up to three images per title. Screenshots stay on the device.
 
-- [x] Compare 125 images covering all 75 built-in titles, plus compact colour grids for the original three sample stills. Look up films, TV and games through Scene’s configured catalogue providers. Check artwork and stills for up to three leading provider candidates. Keep text results available when reference images cannot load.
-- [x] Respect Gaming preferences, distinguish a visual match from a text result and preserve remake and game edition choices. Clear the screenshot on dismissal or sign-out.
-- [x] Run the [artwork variation check](tests/screenshot-variations.cjs) in Chromium. The 75 built-in titles produced 75 correct resized matches, 75 correct zoomed matches, 73 correct matches with subtitles and 74 with black bars. There were three misses and no wrong titles. These are variations on known artwork.
-- [x] **Compare without a title · `68d32207`.** Choose Saved or Popular to check up to nine titles at a time. Saved includes watchlist entries and Play later games with supported catalogue IDs. Popular draws on trending films and TV and frequently rated games. Gaming must be on for either group to include games. The browser compares up to three public images per title. The screenshot stays on the device.
-- [x] [Test unfamiliar frames](tests/screenshot-open-films.cjs) from two open films using three reference stills per film and seven unrelated titles. Both browsers declined all 24 cases when the correct title was removed and all 24 simulated ties between editions.
-- [ ] Test more films, episodes, gameplay and genuine remake pairs on a physical iPhone. Record misses separately from wrong results. Keep title search available for shots that look different from every reference.
-
-### What the first film test showed
-
-A similar shot often works. Changing to another scene in the same film defeated this comparison in every test. These are selected examples with known reference stills and no vision model. They cannot predict success across the catalogue.
+The [two-film test](tests/screenshot-open-films.cjs) used three reference stills per film and seven unrelated titles. A nearby frame often worked. A different shot from the same film failed every time.
 
 | Browser | Nearby frames matched | Different shots matched | Misses | Wrong titles |
 | --- | ---: | ---: | ---: | ---: |
 | Chromium | 12/12 | 0/12 | 12 | 0 |
 | WebKit | 11/12 | 0/12 | 13 | 0 |
 
-### Repeating the checks
+- [ ] Repeat on a physical iPhone and desktop with rights-cleared TV scenes, gameplay, genuine remake pairs and titles missing from the candidate list. Record wrong answers, misses and time to result separately.
+- [ ] Compare a larger set of reference stills against the same test cases. Expand only if more distinct shots match without increasing wrong answers or exceeding the current [request limits](lib/screenshot-compare.ts). Keep **No clear match** and editable title search. Cloud image processing remains outside this plan.
+
+<details>
+<summary>Reproduce the screenshot checks and see media credits</summary>
+
+Both browsers declined all 24 absent-title cases and all 24 simulated ties. The separate Chromium artwork check covered 75 titles under four transformations. It returned 297 correct matches, three misses and no wrong titles.
 
 Run [the artwork checks](tests/screenshot-match.cjs) and [the variation checks](tests/screenshot-variations.cjs) with the same compiled CommonJS fixture directory as the browser suite. Include `lib/screenshot-compare.ts`, `app/api/search/frames/route.ts` and `app/api/search/popular/route.ts` in the compilation. When new posters or game art arrive, run `node scripts/index-screenshots.cjs <fixture-directory>` from the project root and recompile before testing. [Provider checks](tests/screenshot-frames.cjs) and [browser checks](tests/screenshot-search.cjs) use fixture accounts and provider responses. Run [the stills flow](tests/screenshot-stills.cjs) with `SCENE_TEST_WEBKIT=1` to include mobile WebKit.
 
@@ -84,14 +105,23 @@ SCENE_TEST_WEBKIT=1 node tests/screenshot-open-films.cjs "$QA" frames
 
 Preview frame sources include [Dune via T3](https://www.t3.com/active/outdoors/did-the-water-from-air-clothes-of-dune-just-become-a-reality), [Severance via Architectural Digest](https://www.admagazine.com/articulos/severance-convierte-una-oficina-en-un-cuarto-de-miedo-con-su-diseno-de-set) and [Cyberpunk 2077 via NoobFeed](https://www.noobfeed.com/articles/geforce-rtx-5080-performance-cyberpunk-2077-path-tracing-dlss-4-tested).
 
-## Shelved · Scene Match
+</details>
 
-[Draft #29](https://github.com/MagicLettuce42/scene/pull/29) was closed without merging. The [preview branch](https://github.com/MagicLettuce42/scene/tree/feature/scene-match) keeps the four-title knockout for reference. [Movie Night voting](app/components/movie-night.tsx) stays unchanged.
+## What’s already shipped
 
-## Shelved · Scene Swipe
+The four stages of the previous roadmap are complete. [Search by Screenshot](#search-by-screenshot) followed in releases `52421f2b` and `68d32207`.
 
-The [sample recommendation deck](https://github.com/MagicLettuce42/scene/pull/18) is closed without merging. The preview branch retains the touch and keyboard prototype for reference. No release or library integration is planned.
+| Area | Shipped |
+| --- | --- |
+| Design | [Animated sign-in](https://github.com/MagicLettuce42/scene/pull/12), [touch-friendly logo](https://github.com/MagicLettuce42/scene/pull/14), [opening screen and nine themes](https://github.com/MagicLettuce42/scene/pull/15), [registration and recovery](https://github.com/MagicLettuce42/scene/pull/16), [title details](https://github.com/MagicLettuce42/scene/pull/17), [mobile navigation](https://github.com/MagicLettuce42/scene/pull/19), [game artwork](https://github.com/MagicLettuce42/scene/pull/20) and [empty and loading states](https://github.com/MagicLettuce42/scene/pull/21). |
+| Library | [Smart Collections](https://github.com/MagicLettuce42/scene/pull/22) and [Watchlist Rescue](https://github.com/MagicLettuce42/scene/pull/23). |
+| Progress | [Where Was I?](https://github.com/MagicLettuce42/scene/pull/24), [Gaming Progress](https://github.com/MagicLettuce42/scene/pull/25) and [Entertainment Goals](https://github.com/MagicLettuce42/scene/pull/26). |
+| Returning and new members | [Weekly Digest](https://github.com/MagicLettuce42/scene/pull/27) and [Letterboxd and IMDb imports](https://github.com/MagicLettuce42/scene/pull/28). |
 
-## Keeping this current
+### Shelved
 
-Effort estimates are relative. Check an item when it merges, link the change and record any remaining rollout step. For library changes, verify older saves, private account boundaries and recovery after a failed sync. For visual changes, check narrow phones, desktop, keyboard controls and reduced motion.
+[Scene Swipe](https://github.com/MagicLettuce42/scene/pull/18) and [Scene Match](https://github.com/MagicLettuce42/scene/pull/29) remain closed. [Movie Night](app/components/movie-night.tsx) and [Pick together](app/components/pick-together.tsx) remain available.
+
+## How to ship each change
+
+Preview the smallest useful change on mobile and desktop. Check narrow screens, keyboard navigation, reduced motion, missing artwork and slow connections. For library changes, test existing saves, account switching, offline retries and Undo. Run the [repository checks](README.md#checks) and relevant feature tests. Link the merged change here and record the live version after production verification.
