@@ -57,7 +57,7 @@ export function ItemRow({
   sub?: string;
 }) {
   return (
-    <button className="scene-row" data-format={item.format} onClick={click} aria-pressed={selected}>
+    <button type="button" className="scene-row" data-format={item.format} onClick={click} aria-pressed={selected}>
       <span className="scene-thumbnail">
         <Cover item={item} />
       </span>

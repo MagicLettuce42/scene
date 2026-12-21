@@ -1,5 +1,5 @@
-import { correctedOffers } from "./availability-corrections";
-import { services } from "./catalogue";
+import { serviceListing } from "./watchlist-availability";
+import type { Region } from "./region";
 import { gamePlatforms, isGamePlatform, type GamePlatform } from "./gaming-state";
 import type { ShelfItem } from "./scene-shelf";
 
@@ -53,7 +53,7 @@ export function describeRules(rules: SmartRules) {
 }
 
 // Use the same region-projected items as Library. Never store the matching title IDs.
-export function matchReason(item: ShelfItem, rules: SmartRules, selected: string[]): string | null {
+export function collectionMatch(item: ShelfItem, rules: SmartRules, selected: string[], now = new Date(), region?: Region) {
   if (rules.format !== "all" && item.format !== rules.format) return null;
   const paused = item.format === "manga" && item.progress.status === "paused";
   const stage = item.group === "Finished" ? "finished" : item.group === "In progress" ? "active"
@@ -70,14 +70,20 @@ export function matchReason(item: ShelfItem, rules: SmartRules, selected: string
   }
   if (rules.onServices) {
     if (item.format !== "movie" && item.format !== "series") return null;
-    const offer = correctedOffers(item.title, item.title.offers).find(o =>
-      selected.includes(o.key) && (o.type === "sub" || o.type === "free"));
-    if (!offer) return null;
-    reason.push(services.find(s => s.key === offer.key)?.name || offer.name);
+    if (!selected.length) return null;
+    const listing = serviceListing(item.title, selected, now, region);
+    if (listing.status === "unchecked") return { pending: true as const };
+    if (!listing.service) return null;
+    reason.push(listing.service);
   }
   if (rules.platform) {
     if (item.format !== "game" || !item.game.platforms.includes(rules.platform)) return null;
     reason.push(platformName(rules.platform)!);
   }
-  return reason.join(" · ");
+  return { pending: false as const, reason: reason.join(" · ") };
+}
+
+export function matchReason(item: ShelfItem, rules: SmartRules, selected: string[], now = new Date(), region?: Region) {
+  const result = collectionMatch(item, rules, selected, now, region);
+  return result && !result.pending ? result.reason : null;
 }

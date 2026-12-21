@@ -1,4 +1,5 @@
 "use client";
+import { serviceListing } from "../../lib/watchlist-availability";
 import GameProgress from "./game-progress";
 import ProgressNotes from "./progress-notes";
 import { titleKey } from "../../lib/library-state";
@@ -42,7 +43,7 @@ import { mangaStatuses } from "../../lib/manga-state";
 import { shelfFormats, type HomePreferences } from "../../lib/home-preferences";
 import { type Surface } from "./scene-navigation";
 import SceneHome from "./scene-home";
-import { Cover, ItemRow, serviceLabel, type HubProps } from "./scene-items";
+import { Cover, ItemRow, type HubProps } from "./scene-items";
 import { calendarFile, calendarPlans, episodeLabel, type CalendarPlan } from "../../lib/episode-plans";
 import EpisodePlanner from "./episode-planner";
 import LibraryCollections from "./library-collections";
@@ -156,7 +157,7 @@ function CalendarIdeas({
     if (episodePlans.has(item.key)) return false;
     if (item.format === "game") return item.game.date ? item.game.date <= stamp : item.game.released;
     if (item.format === "manga") return item.progress.status !== "paused" && (!item.manga.startDate || item.manga.startDate <= stamp);
-    return !findFeedback(library.feedback, item.title)?.hidden && serviceLabel(item.title, library.selected);
+    return !findFeedback(library.feedback, item.title)?.hidden && serviceListing(item.title, library.selected, new Date(), library.region).service;
   });
   const candidates = [
     ...available.filter(item => item.group === "In progress"),
@@ -189,7 +190,7 @@ function CalendarIdeas({
           <div className="library-group">
             {picks.map(item => {
               const ep = summaries.get(item.key)?.episode;
-              const service = "title" in item ? serviceLabel(item.title, library.selected) : undefined;
+              const service = "title" in item ? serviceListing(item.title, library.selected, new Date(), library.region).service : undefined;
               const sub = [ep && "S" + ep.season + " E" + ep.number, service].filter(Boolean).join(" · ");
               return (
                 <div key={item.key} className="calendar-suggestion">
@@ -534,7 +535,7 @@ export default function SceneHub(props: Props) {
           {!unresolved && group === "Saved" && <WatchlistRescue items={selected} library={library} today={today} notice={notice} view={view} />}
           {!unresolved && group === "Saved" && <DoubleBill library={library} today={today} open={actions.onOpen} notice={notice} />}
           {unresolved ? pending : group === "Collections" ? (
-            <LibraryCollections {...{ items, library, show, search }} />
+            <LibraryCollections {...{ items, library, show, search, view }} />
           ) : selected.length > 0 && (
             <>
               <div className="library-arrange">

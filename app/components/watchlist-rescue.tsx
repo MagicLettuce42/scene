@@ -1,11 +1,12 @@
 "use client";
 
+import { serviceListing } from "../../lib/watchlist-availability";
 import { useState } from "react";
 import { AlarmClock, BookmarkMinus, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, History, RotateCcw } from "lucide-react";
 import { addDays, validCalendarDate } from "../../lib/episode-calendar";
 import { rescueAge, rescueCandidates, snoozeDays } from "../../lib/watchlist-rescue";
 import type { ShelfItem } from "../../lib/scene-shelf";
-import { Cover, serviceLabel, type HubProps } from "./scene-items";
+import { Cover, type HubProps } from "./scene-items";
 import { friendlyDate } from "./plan-date";
 
 type Props = Pick<HubProps, "library" | "notice"> & {
@@ -18,7 +19,7 @@ function info(item: ShelfItem, selected: string[]) {
   if (item.format === "game" || item.format === "manga") return item.subtitle;
   return [item.format === "movie" ? "Film" : "TV series", item.title.year,
     item.format === "movie" && item.title.runtime && item.title.runtime + " min",
-    serviceLabel(item.title, selected)].filter(Boolean).join(" · ");
+    serviceListing(item.title, selected).service].filter(Boolean).join(" · ");
 }
 
 function RescuePick({ item, view, library, notice, today }: Omit<Props, "items"> & { item: ShelfItem }) {

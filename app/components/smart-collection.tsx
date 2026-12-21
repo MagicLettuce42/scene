@@ -5,12 +5,14 @@ import { ArrowLeft, Check, Layers, Pencil, Sparkles } from "lucide-react";
 import type { PersonalCollection } from "../../lib/collections";
 import { gamePlatforms, type GamePlatform } from "../../lib/gaming-state";
 import type { ShelfItem } from "../../lib/scene-shelf";
-import { describeRules, durations, formatNames, genresFor, matchReason, stagesFor, type SmartRules } from "../../lib/smart-collections";
+import { describeRules, durations, formatNames, genresFor, collectionMatch, stagesFor, type SmartRules } from "../../lib/smart-collections";
 import { Cover, ItemRow, type HubProps } from "./scene-items";
 import SelectControl from "./select-control";
 
 type Props = Pick<HubProps, "library"> & {
   items: ShelfItem[];
+  now: Date;
+  view: (item: ShelfItem) => void;
   collection?: PersonalCollection;
   show: (item: ShelfItem) => void;
   open: (id: string) => void;
@@ -41,7 +43,7 @@ function Summary({ rules, matches }: { rules: SmartRules; matches: ShelfItem[] }
   );
 }
 
-export default function SmartCollection({ items, collection, library, open, show }: Props) {
+export default function SmartCollection({ items, collection, library, open, show, view, now }: Props) {
   const [editing, setEditing] = useState(!collection);
   const [confirm, setConfirm] = useState(false);
   const [name, setName] = useState(collection?.name || "");
@@ -51,17 +53,27 @@ export default function SmartCollection({ items, collection, library, open, show
   const rules = editing ? draft : collection!.rules!;
   const { format } = rules;
   const stages = stagesFor(format);
-  const matches = items.flatMap(item => {
-    const reason = matchReason(item, rules, library.selected);
-    return reason ? [{ item, reason }] : [];
-  });
+  const pending: ShelfItem[] = [];
+  const matches: { item: ShelfItem; reason: string }[] = [];
+  for (const item of items) {
+    const result = collectionMatch(item, rules, library.selected, now, library.region);
+    if (result?.pending) pending.push(item);
+    else if (result) matches.push({ item, reason: result.reason });
+  }
   const genres = new Set(items.filter(i => i.format === format).flatMap(genresFor)
     .filter(g => g && g.length <= 80 && g === g.trim()));
   if (rules.genre) genres.add(rules.genre);
   const hint = format === "game" && !library.gamingEnabled ? "Turn on Gaming to see games here."
     : rules.onServices && !library.selected.length ? "Choose streaming services in your profile or switch off the services filter."
-    : !matches.length ? "No matches yet. Titles will appear here when they fit these rules." : "";
+    : !matches.length && !pending.length ? "No matches yet. Titles will appear here when they fit these rules." : "";
   const summary = <Summary rules={rules} matches={matches.map(m => m.item)} />;
+  const recheck = pending.length > 0 && (
+    <details className="smart-recheck smart-wide">
+      <summary>Check availability ({pending.length})</summary>
+      <p>These titles fit your other rules. They’ll appear here when Scene confirms a free or included listing on your services. Open a title to check again.</p>
+      {pending.map(item => <ItemRow key={item.key} item={item} sub="Check availability" click={() => view(item)} />)}
+    </details>
+  );
   const back = <button className="world-back" onClick={() => open("")}><ArrowLeft size={16} />All collections</button>;
 
   if (!editing && collection) return (
@@ -80,6 +92,7 @@ export default function SmartCollection({ items, collection, library, open, show
           <ItemRow key={item.key} item={item} sub={reason} click={() => show(item)} />
         ))}
       </div>
+      {recheck}
     </section>
   );
 
@@ -138,6 +151,7 @@ export default function SmartCollection({ items, collection, library, open, show
             <span aria-hidden="true" />
           </button>
         )}
+        {recheck}
         {hint && <p className="smart-wide">{hint}</p>}
         <button type="submit" className="scene-primary smart-wide" disabled={!collection && library.collections.length >= 20}>
           <Check size={18} />{collection ? "Save changes" : "Save smart collection"}

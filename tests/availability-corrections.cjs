@@ -23,7 +23,7 @@ try {
   assert.equal(filtered.length,0,'a stale saved offer must not match a Disney filter');
   const html = renderToStaticMarkup(React.createElement(WatchOptions,{title:stale,offers:stale.offers,selected:['disney']}));
   assert.doesNotMatch(html,/<strong>Disney Plus/);
-  assert.match(html,/No subscription or free options/);
+  assert.match(html,/No confirmed options on your services/);
   const card = renderToStaticMarkup(React.createElement(TitleCard,{title:stale,selected:['disney'],offer:'all',feedback:[],isSaved:()=>false,onSave(){},onOpen(){},onFeedback(){}}));
   assert.doesNotMatch(card,/Disney Plus/);
 } finally { Date.now = clock; }
