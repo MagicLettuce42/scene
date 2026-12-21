@@ -20,6 +20,7 @@ import "./scene-state.css";
 import "./smart-collections.css";
 import "./watchlist-rescue.css";
 import "./progress-notes.css";
+import "./film-progress.css";
 import "./game-progress.css";
 import "./entertainment-goals.css";
 import "./weekly-digest.css";

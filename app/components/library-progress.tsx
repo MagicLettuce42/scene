@@ -50,6 +50,9 @@ function ProgressRow({
       progress = { value: watched, total };
       if (released) mark = () => onEpisodes(item.title, season, [number], true);
     }
+  } else if (item.format === "movie" && item.filmMinutes) {
+    if (item.title.runtime && item.title.runtime > item.filmMinutes)
+      progress = { value:item.filmMinutes, total:item.title.runtime };
   } else if (item.format === "game") {
     const chosen = gamePlatforms.filter(
       (p) => library.gamingPlatforms.includes(p.id) && item.game.platforms.includes(p.id),
@@ -96,7 +99,7 @@ function ProgressRow({
           <span>Mark watched</span>
         </button>
       ) : (
-        (item.format === "manga" || item.format === "game") && (
+        (item.format === "manga" || item.format === "game" || item.format === "movie") && (
           <button className="row-action" onClick={() => show(item)} aria-label={"Update " + item.name}>
             <Ellipsis size={20} />
             <span>Update</span>

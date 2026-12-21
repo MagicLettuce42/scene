@@ -1,5 +1,6 @@
 "use client";
 import { serviceListing } from "../../lib/watchlist-availability";
+import FilmProgress from "./film-progress";
 import GameProgress from "./game-progress";
 import ProgressNotes from "./progress-notes";
 import { titleKey } from "../../lib/library-state";
@@ -679,6 +680,7 @@ export default function SceneHub(props: Props) {
               <p>{entry.group}</p>
             </div>
           </div>
+          {entry.format === "movie" && <FilmProgress library={library} title={entry.title} />}
           {entry.format === "game" && <GameProgress key={entry.key} game={entry.game} library={library} />}
           {entry.format !== "movie" && <ProgressNotes library={library} target={
             entry.format === "game" ? { kind: "game", id: entry.game.id }

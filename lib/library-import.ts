@@ -106,6 +106,7 @@ export function matchExport(row: ExportRow, titles: Title[], entries: LibraryEnt
 
 export function importConflict(entry: LibraryEntry, field: Destination) {
   if (entry.hidden) return "Hidden in Scene";
+  if (field === "watched" && entry.filmPlace) return "Film in progress";
   if (entry[field] === true) return field === "saved" ? "Already saved" : "Already watched";
   if (entry[field] === false) return "Keeping your Scene choice";
   return "";

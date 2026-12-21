@@ -1,4 +1,5 @@
 "use client";
+import FilmProgress from "./components/film-progress";
 import ProgressNotes, { type NoteHandle } from "./components/progress-notes";
 import { MediaDetailsProvider } from "./components/media-details";
 import { GameGuideProvider } from "./components/game-guide-access";
@@ -694,7 +695,8 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   function onFeedback(t: Title, action: FeedbackAction) {
     const previous = findFeedback(feedback, t);
     library.clearUndo();
-    setUndoFeedback({ title: t, previous, action });
+    const finishingFilm = action === "watched" && library.filmPlaces.some(row => sameTitle(row.title, t));
+    setUndoFeedback(finishingFilm ? null : { title: t, previous, action });
     const value = !previous?.[action];
     library.activity(t, {
       [action]: value,
@@ -2215,6 +2217,13 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                 <TitleExtrasPanel onPerson={openPerson} title={detail} tracking={detailProgress?.tracking} {...cardActions} hideWatched={hideWatched}>
                   <ReleaseBadge release={detail.upcomingRelease} detail />
                   <ReminderButton title={detail} />
+                  {detail.kind === "movie" && library.canUndo && library.undoFilm && sameTitle(detail, library.undoFilm) &&
+                    <div className="film-place fp-panel" role="status">
+                      <div className="fp-line"><strong>Marked as watched</strong>
+                        <button type="button" onClick={undoLastFeedback}>Undo</button>
+                      </div>
+                    </div>}
+                  {detail.kind === "movie" && <FilmProgress library={library} title={detail} />}
                   {detail.kind === "series" && (
                     <ProgressNotes ref={seriesNotes} library={library}
                       target={{ kind: "episode", id: titleKey(detail), progress: detailProgress }} />
