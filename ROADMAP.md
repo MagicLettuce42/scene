@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 21 December 2026** against [main at af35e93](https://github.com/MagicLettuce42/scene/commit/af35e939707edc0cf610a73b77d973032d609ed2).
+**Reviewed 21 December 2026** against [main at e17e9ea](https://github.com/MagicLettuce42/scene/commit/e17e9ea2323a286d762ba1401538999899a020f5).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**All four planned stages are live.** [Search by Screenshot](#search-by-screenshot) is in release checks. [Scene Match](#shelved--scene-match) and [Scene Swipe](#shelved--scene-swipe) are on hold.
+**All four planned stages and [Search by Screenshot](#search-by-screenshot) are live.** The next focus is recognising scenes without readable titles. [Scene Match](#shelved--scene-match) and [Scene Swipe](#shelved--scene-swipe) are on hold.
 
 ## What we can build on
 
@@ -51,11 +51,16 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 
 ## Search by Screenshot
 
-**In release checks.** Open Search → Search by screenshot. Scene compares the image with built-in artwork on the device, then suggests a title from visible English text or a compatible installed model. Check or edit the suggestion before searching. Only confirmed search text and public catalogue identifiers leave the device for lookup.
+**[Released on mobile and desktop](https://github.com/MagicLettuce42/scene/pull/30) in `52421f2b`.** Open Search → Search by screenshot. Scene compares the image with built-in artwork on the device, then suggests a title from visible English text or a compatible installed model. Check or edit the suggestion before searching. Only confirmed search text and public catalogue identifiers leave the device for lookup.
 
 - [x] Compare 125 images covering all 75 built-in titles, plus compact colour grids for the original three sample stills. Look up films, TV and games through Scene’s configured catalogue providers. Check artwork and stills for up to three leading provider candidates. Keep text results available when reference images cannot load.
 - [x] Respect Gaming preferences, distinguish a visual match from a text result and preserve remake and game edition choices. Clear the screenshot on dismissal or sign-out.
-- [ ] Improve recognition for text-free scenes. Measure missed and incorrect matches on a labelled set of unfamiliar stills, crops and subtitled frames. Keep Scene Match and Scene Swipe on hold.
+- [x] Run the [artwork variation check](tests/screenshot-variations.cjs) in Chromium. The 75 built-in titles produced 75 correct resized matches, 75 correct zoomed matches, 73 correct matches with subtitles and 74 with black bars. There were three misses and no wrong titles. These are variations on known artwork.
+- [ ] Test unfamiliar scenes without readable titles. Start with rights-cleared frames that differ from each title’s cover, including similar-looking remakes and titles outside the catalogue. Report wrong answers and misses separately, including on a phone without an installed vision model.
+
+### Repeating the checks
+
+Run [the artwork checks](tests/screenshot-match.cjs) and [the variation checks](tests/screenshot-variations.cjs) with the same compiled CommonJS fixture directory as the browser suite. Include `lib/screenshot-match.ts` in the compilation. When new posters or game art arrive, run `node scripts/index-screenshots.cjs <fixture-directory>` from the project root and recompile before testing. [Provider checks](tests/screenshot-frames.cjs) and [browser checks](tests/screenshot-search.cjs) use fixture accounts and provider responses.
 
 Preview frame sources include [Dune via T3](https://www.t3.com/active/outdoors/did-the-water-from-air-clothes-of-dune-just-become-a-reality), [Severance via Architectural Digest](https://www.admagazine.com/articulos/severance-convierte-una-oficina-en-un-cuarto-de-miedo-con-su-diseno-de-set) and [Cyberpunk 2077 via NoobFeed](https://www.noobfeed.com/articles/geforce-rtx-5080-performance-cyberpunk-2077-path-tracing-dlss-4-tested).
 
