@@ -905,3 +905,22 @@ export async function tmdbFrames(id: string): Promise<string[]> {
   }
   return stills;
 }
+
+// Weekly candidates for a member-initiated still comparison. This is a single
+// public metadata lookup. Details and streaming offers load on opening a title.
+export async function popularScreens() {
+  if (!hasTMDB()) return [];
+  const data = await tmdb("trending/all/week", { page: "1" });
+  const rows: unknown[] = Array.isArray(data?.results) ? data.results : [];
+  const picks: Title[] = [];
+  for (const row of rows.slice(0, 20)) {
+    if (!row || typeof row !== "object") continue;
+    const value = row as Record<string, unknown>;
+    if ((value.media_type !== "movie" && value.media_type !== "tv") || value.adult ||
+      typeof value.id !== "number" || !Number.isSafeInteger(value.id) || value.id < 1 ||
+      typeof (value.title || value.name) !== "string") continue;
+    const title = normalizeTMDB(value, value.media_type);
+    picks.push({ ...title, checked: undefined });
+  }
+  return picks;
+}

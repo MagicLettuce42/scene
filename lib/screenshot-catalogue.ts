@@ -1,4 +1,3 @@
-import { compareFrames, readFrame, type Reference } from "./screenshot-match";
 import { sceneFetch } from "./auth/client";
 import { titleForRegion, titles, type Title } from "./catalogue";
 import { clientRegion } from "./region-client";
@@ -55,52 +54,39 @@ export async function searchByName(text: string, gaming: boolean, signal: AbortS
   return { items: ordered, notice: warnings.filter(Boolean).join(" ") };
 }
 
-// Download bounded public thumbnails into the browser. Only a catalogue ID
-// goes to the reference endpoint, and only after the user submits a query.
-export async function compareResults(grid: Uint8Array, items: Item[], signal: AbortSignal) {
-  const candidates = items.filter(t => /^(?:tmdb-(?:movie|tv)|igdb)-[1-9]\d{0,9}$/.test(t.id)).slice(0, 3);
-  if (!candidates.length) return null;
-  const reader = new AbortController();
-  const stop = () => reader.abort();
-  signal.throwIfAborted();
-  signal.addEventListener("abort", stop, { once: true });
-  const timer = setTimeout(stop, 4500);
-  const refs: Reference[] = [];
-  const allowed = /^https:\/\/(?:image\.tmdb\.org\/t\/p\/w(?:185|300)|images\.igdb\.com\/igdb\/image\/upload\/t_(?:cover_big|screenshot_med))\/[A-Za-z0-9_-]{1,110}\.jpg$/;
-  const queue: { id: string; src: string }[] = [];
-  try {
-    const params = new URLSearchParams();
-    for (const t of candidates) {
-      params.append("id", t.id);
-      const poster = artwork(t)?.replace("/t/p/w500/", "/t/p/w185/");
-      const backdrop = "kind" in t && t.backdrop?.replace("/t/p/w780/", "/t/p/w300/");
-      for (const src of [poster, backdrop]) if (src && allowed.test(src)) queue.push({ id: t.id, src });
-    }
-    const found = await sceneFetch("/api/search/frames?" + params, { signal: reader.signal })
-      .then(async r => r.ok ? (await r.json() as { frames?: Record<string, string[]> }).frames : null).catch(() => null);
-    for (const { id } of candidates) {
-      for (const src of (found?.[id] || []).slice(0,4)) {
-        if (allowed.test(src) && !queue.some(entry => entry.id === id && entry.src === src)) queue.push({ id, src });
-      }
-    }
-    // Keep mobile decode and network concurrency low, including for remakes.
-    async function compareNext() {
-      while (queue.length && !reader.signal.aborted) {
-        const row = queue.shift()!;
-        try {
-          const response = await fetch(row.src, { signal: reader.signal, redirect: "error", credentials: "omit", referrerPolicy: "no-referrer" });
-          if (!response.ok || Number(response.headers.get("content-length")) > 750000) continue;
-          const blob = await response.blob();
-          if (blob.size > 750000 || reader.signal.aborted) continue;
-          const sample = await readFrame(new File([blob], "art"));
-          refs.push({ ...row, grid: sample.grid });
-        } catch { /* Missing or CORS-restricted artwork leaves the text result intact. */ }
-      }
-    }
-    await Promise.all([compareNext(), compareNext(), compareNext()]);
-    return compareFrames(grid, refs);
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener("abort", stop);
+const providerId = /^(?:tmdb-(?:movie|tv)|igdb)-[1-9]\d{0,9}$/;
+
+// Saved titles can retain an older local key after their TMDB ID is known.
+// Keep the local key for opening and saving. Only send the provider ID.
+export function stillId(item: Item) {
+  if (providerId.test(item.id)) return item.id;
+  if ("kind" in item && item.tmdbId) {
+    const id = "tmdb-" + (item.kind === "movie" ? "movie" : "tv") + "-" + item.tmdbId;
+    if (providerId.test(id)) return id;
   }
+  return null;
+}
+
+// Mix the available formats so the first comparison can include games even
+// when someone has a long film watchlist.
+export function candidates(screen: Title[], play: Game[], gaming: boolean): Item[] {
+  const groups: Item[][] = [screen.filter(t => t.kind === "movie"), screen.filter(t => t.kind === "series")];
+  if (gaming) groups.push(play);
+  const items = new Map<string, Item>();
+  const length = Math.max(...groups.map(group => group.length));
+  for (let i = 0; i < length; i++) {
+    for (const group of groups) {
+      const item = group[i];
+      const id = item && stillId(item);
+      if (id && !items.has(id)) items.set(id, item);
+    }
+  }
+  return Array.from(items.values());
+}
+
+export async function popularCandidates(gaming: boolean, signal: AbortSignal) {
+  const response = await sceneFetch("/api/search/popular?gaming=" + (gaming ? 1 : 0), { signal });
+  if (!response.ok) throw Error("Popular titles unavailable");
+  const result = await response.json() as { titles: Title[]; games: Game[] };
+  return candidates(result.titles, result.games, gaming);
 }

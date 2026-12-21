@@ -1565,8 +1565,8 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           {searchPageOpen ? (
             <div className="search-explore">
               {exploreSearch && <>
-                {ready && <ScreenshotSearch key={account.id} gaming={library.gamingEnabled}
-                  actions={cardActions} gameStatus={library.games}
+                {ready && <ScreenshotSearch key={account.id + library.region} gaming={library.gamingEnabled}
+                  actions={cardActions} gameStatus={library.games} saved={saved} gameDetails={library.gameDetails}
                   playLater={game => setGameStatus(game.id, "later", game)} />}
                 {ready && <SearchIdeas selected={activeServices} gaming={library.gamingEnabled} search={q=>{
                   setQuery(q);setSearchScope("all");setShowFilters(false);void search(undefined,q);

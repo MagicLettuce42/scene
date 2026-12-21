@@ -19,7 +19,12 @@ async function readLines(image: string, signal: AbortSignal): Promise<string[]> 
     await worker.setParameters({ tessedit_pageseg_mode: reader.PSM.SPARSE_TEXT });
     const { data } = await worker.recognize(image, {}, { blocks: true });
     const lines = (data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines))
-      .filter(line => line.confidence >= 45)
+      // Textures can look like two-letter words. Keep short titles such as
+      // "Up" only when the text reader has a strong signal.
+      .filter(line => {
+        const size = line.text.replace(/[^\p{L}\p{N}]/gu, "").length;
+        return line.confidence >= (size <= 2 ? 90 : size <= 4 ? 72 : 45);
+      })
       .sort((a,b) => ((b.bbox.y1 - b.bbox.y0) * b.confidence) - ((a.bbox.y1 - a.bbox.y0) * a.confidence))
       .map(line => line.text);
     return cleanLines(lines);

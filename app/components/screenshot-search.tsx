@@ -3,12 +3,16 @@
 import { useRef, useState } from "react";
 import { Bookmark, Check, ChevronRight, ScanLine } from "lucide-react";
 import type { Game, GameCollection } from "../../lib/gaming-state";
+import type { Title } from "../../lib/catalogue";
+import { candidates } from "../../lib/screenshot-catalogue";
 import type { CardActions } from "./catalogue-cards";
 import { MediaDetailButton } from "./media-details";
 import ScreenshotFinder from "./screenshot-finder";
 
-export default function ScreenshotSearch({ gaming, actions, gameStatus, playLater }: {
+export default function ScreenshotSearch({ gaming, actions, gameStatus, playLater, saved, gameDetails }: {
   gaming: boolean;
+  saved: Title[];
+  gameDetails: Record<string, Game>;
   actions: Pick<CardActions, "isSaved" | "onOpen" | "onSave">;
   gameStatus: GameCollection;
   playLater: (game: Game) => void;
@@ -26,7 +30,9 @@ export default function ScreenshotSearch({ gaming, actions, gameStatus, playLate
     }}>
       <ScanLine size={22}/>Search by screenshot<ChevronRight size={19}/>
     </button> :
-      <ScreenshotFinder key={String(gaming)} gaming={gaming} close={() => {
+      <ScreenshotFinder key={String(gaming)} gaming={gaming}
+        library={candidates(saved, Object.values(gameDetails).filter(game => gameStatus[game.id] === "later").reverse(), gaming)}
+        close={() => {
         open(false);
         requestAnimationFrame(() => trigger.current?.focus());
       }} actions={item => {

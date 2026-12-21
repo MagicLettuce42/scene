@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, CircleCheck, CircleHelp, Film, Gamepad2, ImagePlus, LoaderCircle,
+import { Check, ChevronDown, CircleCheck, CircleHelp, Film, Gamepad2, ImagePlus, LoaderCircle, Library, TrendingUp,
   LockKeyhole, Monitor, ScanLine, Search, SearchX, X } from "lucide-react";
 import { artworkIndex, compareFrames, readFrame, type FrameResult } from "../../lib/screenshot-match";
-import { artwork, builtIn, compareResults, format, metadata, samples, searchByName, type Item } from "../../lib/screenshot-catalogue";
+import { artwork, builtIn, popularCandidates, format, metadata, samples, searchByName, type Item } from "../../lib/screenshot-catalogue";
+import { batchSize, compareResults, hasDetail } from "../../lib/screenshot-compare";
 import { onSessionBoundaryChange } from "../../lib/auth/session-boundary";
 
+type Pool = "saved" | "popular";
 type Scan = {
   src?: string;
   grid?: Uint8Array;
@@ -16,13 +18,17 @@ type Scan = {
   items?: Item[];
   hints?: string[];
   notice?: string;
+  popularItems?: Item[];
+  offsets?: Partial<Record<Pool, number>>;
+  compared?: Pool;
 };
-type Props = { gaming: boolean; actions: (item: Item) => ReactNode; close: () => void };
+type Props = { library: Item[]; gaming: boolean; actions: (item: Item) => ReactNode; close: () => void };
 const icons = [Film, Monitor, Gamepad2];
 
-export default function ScreenshotFinder({ gaming, actions, close }: Props) {
+export default function ScreenshotFinder({ library, gaming, actions, close }: Props) {
   const [scan, setScan] = useState<Scan>({});
   const [busy, setBusy] = useState("");
+  const [progress, report] = useState<{ finished: number; total: number } | null>(null);
   const [query, setQuery] = useState("");
   const [selected, select] = useState(0);
   const [compare, toggleCompare] = useState(false);
@@ -30,6 +36,7 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
   const task = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const resultPanel = useRef<HTMLDivElement>(null);
   const match = scan.items?.[selected];
   const poster = match && artwork(match);
   const reference = match && scan.reference?.id === match.id ? scan.reference : null;
@@ -38,18 +45,32 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
 
   function reset() {
     task.current?.abort();
-    setBusy(""); setScan({}); setQuery(""); select(0); toggleCompare(false);
+    report(null); setBusy(""); setScan({}); setQuery(""); select(0); toggleCompare(false);
     heading.current?.focus({ preventScroll: true });
   }
   useEffect(() => {
     const off = onSessionBoundaryChange(reset);
     return () => { off(); task.current?.abort(); };
   }, []);
+  // On small screens, the form can shrink by several rows when the user
+  // chooses a comparison. Keep the outcome clear of the fixed navigation.
+  useEffect(() => {
+    if (busy || !scan.src) return;
+    const frame = requestAnimationFrame(() => {
+      const panel = resultPanel.current;
+      if (!panel) return;
+      const { top, height } = panel.getBoundingClientRect();
+      if (top < 70 || top + Math.min(height, 300) > innerHeight - 68)
+        panel.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [busy, scan.src]);
+
   function start(status: string) {
     task.current?.abort();
     const controller = new AbortController();
     task.current = controller;
-    select(0); toggleCompare(false); setBusy(status);
+    select(0); toggleCompare(false); report(null); setBusy(status);
     return controller;
   }
 
@@ -58,29 +79,30 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
     const entry = heading.current?.closest(".ss-entry");
     if (entry && entry.getBoundingClientRect().top < 60) entry.scrollIntoView({ block: "start" });
     setQuery(""); setScan({ sample });
-    let src: string | undefined;
+    let capture: Awaited<ReturnType<typeof readFrame>> | undefined;
     try {
-      const capture = await readFrame(image);
+      capture = await readFrame(image);
       if (signal.aborted) return;
-      src = capture.src;
+      const { src } = capture;
       setScan({ src, sample });
       const [index] = await Promise.all([artworkIndex().catch(() => []),
         new Promise(resolve => setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650))]);
       if (signal.aborted) return;
-      const reference = compareFrames(capture.grid, index);
+      const reference = hasDetail(capture.grid) ? compareFrames(capture.grid, index) : null;
       const item = reference && builtIn(reference.id, gaming);
       if (item) {
         setScan({ src, grid: capture.grid, sample, reference, items: [item] });
         return;
       }
+      setScan({ src, grid: capture.grid });
       setBusy("Reading on this device…");
       const { readScreenshot } = await import("../../lib/screenshot-reader");
       const { choices, failed } = await readScreenshot(src, signal);
       if (signal.aborted) return;
       setQuery(choices[0] || "");
-      setScan({ src, grid: capture.grid, hints: choices, notice: failed ? "The image reader couldn’t load. Enter a title to keep searching." : "" });
+      setScan({ src, grid: capture.grid, hints: choices, notice: failed ? "Couldn’t read the text on this device." : "" });
     } catch (error) {
-      if (!signal.aborted) setScan(src ? { src, hints: [], notice: "Couldn’t read a title. Try a closer crop or type a name." }
+      if (!signal.aborted) setScan(capture ? { ...capture, hints: [], notice: "Couldn’t read a title. Try a closer crop or type a name." }
         : { error: error instanceof Error ? error.message : "Try a different screenshot." });
     } finally {
       if (!signal.aborted) setBusy("");
@@ -91,16 +113,18 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
     if (busy || query.trim().length < 2) return;
     const controller = start("Searching Scene…");
     const timer = setTimeout(() => {
+      if (controller.signal.aborted) return;
       controller.abort(); setBusy(""); setScan({ ...scan, notice: "Search timed out. Try again." });
     }, 20000);
     try {
       const result = await searchByName(query, gaming, controller.signal);
       if (controller.signal.aborted) return;
       setBusy("Comparing catalogue images…");
-      const reference = scan.grid ? await compareResults(scan.grid, result.items, controller.signal).catch(() => null) : null;
+      const comparison = scan.grid ? await compareResults(scan.grid, result.items, controller.signal).catch(() => null) : null;
+      const reference = comparison?.reference;
       if (controller.signal.aborted) return;
       if (reference) select(Math.max(0, result.items.findIndex(t => t.id === reference.id)));
-      setScan({ ...scan, ...result, reference });
+      setScan({ ...scan, ...result, reference, compared: undefined });
     } catch {
       if (!controller.signal.aborted) setScan({ ...scan, notice: "Search is unavailable. Check your connection and try again." });
     } finally {
@@ -108,10 +132,65 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
       if (!controller.signal.aborted) setBusy("");
     }
   }
+  async function checkStills(pool: Pool) {
+    if (!scan.grid || !scan.src) return;
+    const controller = start("Finding stills…");
+    const { signal } = controller;
+    const timeout = setTimeout(() => {
+      if (signal.aborted) return;
+      controller.abort();
+      setScan({ ...scan, notice: "The check timed out. Please try again." });
+      setBusy("");
+    }, 20000);
+    try {
+      const items = pool === "saved" ? library : scan.popularItems ?? await popularCandidates(gaming, signal);
+      if (signal.aborted) return;
+      const offset = scan.offsets?.[pool] ?? 0;
+      const group = items.slice(offset, offset + batchSize);
+      setBusy("Comparing stills…");
+      const { reference, count } = await compareResults(scan.grid, group, signal, {
+        mode: "stills",
+        progress(finished, total) {
+          if (!signal.aborted) report({ finished, total });
+        },
+      });
+      if (signal.aborted) return;
+      const found = reference && group.find(item => item.id === reference.id);
+      const more = offset + group.length < items.length;
+      const label = pool === "saved" ? "saved" : "popular";
+      const summary = count + " " + label + (count === 1 ? " title" : " titles");
+      setScan({ ...scan, reference, items: found ? [found] : undefined,
+        popularItems: pool === "popular" ? items : scan.popularItems,
+        offsets: { ...scan.offsets, [pool]: count && more ? offset + group.length : 0 },
+        compared: pool,
+        notice: !count ? "No stills were available. Try again or search by title." :
+          found ? undefined : "No clear match among " + summary + "." +
+            (count < group.length ? " Some stills were unavailable." : ""),
+      });
+    } catch {
+      if (!signal.aborted) setScan({ ...scan, notice: "Stills are unavailable. Try again or search by title." });
+    } finally {
+      clearTimeout(timeout);
+      if (!signal.aborted) { report(null); setBusy(""); }
+    }
+  }
+
   function edit() {
-    setScan({ src: scan.src, grid: scan.grid, hints: scan.hints ?? [] });
+    setScan({ ...scan, reference: null, items: undefined, compared: undefined, notice: undefined });
     select(0); toggleCompare(false);
   }
+  const stillOptions = scan.grid && hasDetail(scan.grid) && <div className="ss-stills">
+    <h4>Compare without a title</h4>
+    <div>
+      {library.length > 0 && <button type="button" onClick={() => void checkStills("saved")}>
+        <Library size={17}/>{scan.offsets?.saved ? "More saved" : "Saved"}
+      </button>}
+      <button type="button" onClick={() => void checkStills("popular")}>
+        <TrendingUp size={17}/>{scan.offsets?.popular ? "More popular" : "Popular"}
+      </button>
+    </div>
+    <small>Works best with a similar shot. Scene fetches stills for up to {batchSize} titles by catalogue ID.</small>
+  </div>;
   const pick = () => input.current?.click();
   const name = scan.sample ? scan.sample + " sample" : "Your screenshot";
   return <section className="ss-finder" aria-label="Search by screenshot" tabIndex={0}
@@ -140,11 +219,15 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
           {busy ? <><LoaderCircle size={29} className="spin"/>Cancel search</> : <><ImagePlus size={34}/>Choose a screenshot</>}
         </button>}
       </div>
-      <div className="ss-result" aria-live="polite" aria-atomic="true">
-        {busy ? <div className="ss-other"><ScanLine size={36}/><h3>{busy}</h3></div> :
+      <div ref={resultPanel} className="ss-result" aria-live="polite" aria-atomic="true">
+        {busy ? <div className="ss-other"><ScanLine size={36}/><h3>{busy}</h3>
+          {progress && <progress aria-label="Stills checked" value={progress.finished} max={progress.total}/>}
+          {busy === "Reading on this device…" && stillOptions}
+        </div> :
         match ? <div className="ss-found" key={match.id}>
           <div className="ss-status">{exact ? <CircleCheck size={17}/> : <CircleHelp size={17}/>}
             {exact ? "Image matched" : reference ? "Possible match" : "Catalogue result"}
+            {scan.compared && <small>{scan.compared === "saved" ? "Saved" : "Popular"}</small>}
           </div>
           <div className="ss-title">
             {/* eslint-disable-next-line @next/next/no-img-element -- Catalogue artwork. */}
@@ -165,19 +248,21 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
           <div className="ss-actions">{actions(match)}</div>
           <button type="button" className="ss-edit" onClick={edit}>Search another title</button>
         </div> : scan.src ? <form className="ss-review" onSubmit={e => { e.preventDefault(); void search(); }}>
-          <SearchX size={28}/>
-          <h3>{scan.items ? "No results for that title" : scan.hints?.length ? "Check the title" : "No clear match"}</h3>
-          <p>{scan.hints?.length ? "Check the suggestion before searching. Remove any private text." :
-            "Try a closer crop with a visible title, or enter a name below."}</p>
+          <h3><SearchX size={22}/>{scan.items ? "No results for that title" : scan.hints?.length ? "Check the title" : "No clear match"}</h3>
+          {scan.notice && <p role="status">{scan.notice}</p>}
+          {!scan.hints?.length && stillOptions}
+          <p>{scan.hints?.length ? "Review the suggestion and remove any private text before searching." :
+            stillOptions ? "Or enter a title" : "Try a clearer frame or enter a title."}</p>
           {(scan.hints?.length ?? 0) > 1 && <div className="ss-list">{scan.hints?.map(hint =>
             <button key={hint} type="button" aria-pressed={hint === query} onClick={() => setQuery(hint)}>{hint}</button>)}</div>}
           <input type="text" aria-label="Title to search" placeholder={gaming ? "Film, TV series or game" : "Film or TV series"}
             value={query} autoComplete="off" maxLength={100} onChange={e => setQuery(e.target.value)}/>
           <button type="submit" className="ss-primary" disabled={query.trim().length < 2}><Search size={17}/>Search catalogue</button>
+          {!!scan.hints?.length && stillOptions}
         </form> : <div className="ss-other">{scan.error ? <><CircleHelp size={36}/><h3>Can’t read that image</h3><p role="alert">{scan.error}</p></>
           : <><ScanLine size={36}/><h3>What’s on screen?</h3>
-            <p>Choose a poster, cover or frame with a visible title. Crop out menus and subtitles for a closer match.</p></>}</div>}
-        {scan.notice && !busy && <p className="ss-notice">{scan.notice}</p>}
+            <p>Choose a screenshot, poster or game cover. If the title is missing, compare the frame with catalogue stills.</p></>}</div>}
+        {match && scan.notice && !busy && <p className="ss-notice">{scan.notice}</p>}
       </div>
       <div className="ss-samples">
         <h3>Try a sample</h3>
@@ -200,6 +285,6 @@ export default function ScreenshotFinder({ gaming, actions, close }: Props) {
       </div>
     </div>
     {dragging && <div className="ss-drop"><ImagePlus/>Drop an image to search</div>}
-    <p className="ss-private"><LockKeyhole size={15}/><span>Images stay on this device. Only the text you confirm goes to catalogue search.</span></p>
+    <p className="ss-private"><LockKeyhole size={15}/><span>Images stay on this device. Scene sends only confirmed search text or catalogue IDs to look up titles.</span></p>
   </section>;
 }
