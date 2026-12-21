@@ -1677,7 +1677,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
                 onOpen={openTitle}
               />
             ) : watchlistTab === "shared" ? (
-              <SharedWatchlists startMovieNight={movieNightEntry}
+              <SharedWatchlists startMovieNight={movieNightEntry} library={library}
                 accountId={account.id}
                 onOpen={openTitle}
                 inviteToken={sharedToken}

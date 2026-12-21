@@ -25,5 +25,5 @@ export default function LibraryImport({ userId, library }: {
   return <ImportPanel lookup={lookup} entries={library.importEntries}
     waiting={!library.loaded || library.pending > 0 || library.status !== "saved"}
     retry={library.syncNow}
-    save={(titles, field) => library.importTitles(titles, field, library.importRevision)} />;
+    save={(titles, field) => library.importTitles(titles, field, library.revision)} />;
 }

@@ -3,6 +3,7 @@ import type { ServiceCost } from "./subscriptions";
 import type { Region } from "./region";
 import type {Manga,MangaProgress} from "./manga-state";
 "use client";
+import { winnerPlan, winnerChanges } from "./scene-match";
 import { canSchedule, type Change } from "./evening-plans";
 import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
@@ -283,24 +284,24 @@ export function useLibrarySync(account: Account) {
     timer.current = setTimeout(() => runRef.current(), 250);
     return true;
   }
-  // An import is a confirmed, online write. Never replay a reviewed selection
-  // against a newer library or leave a failed batch in the offline queue.
-  async function importTitles(titles: Title[], field: Destination, revision: number) {
+  // Never replay a reviewed selection against a newer library or leave a
+  // failed import or calendar confirmation in the offline queue.
+  async function writeReviewed(revision: number, prepare: (doc: LibraryDocument) => Mutation) {
     const current = envelope.current;
     if (!mounted.current || sessionBoundary().userId !== account.id || !loaded ||
         current.pending.length || running.current || !navigator.onLine)
       throw Error("Wait for your library to sync, then try again.");
     const changed = "Your library changed. Review the selection again.";
     if (revision !== current.revision) throw Error(changed);
-    const batch = mutation(importChanges(titles, Object.values(current.base.entries), field));
+    const batch = prepare(current.base);
     if (new TextEncoder().encode(JSON.stringify(batch)).length > 740000)
-      throw Error("Choose fewer titles for this import.");
+      throw Error("This update is too large. Try fewer titles.");
     running.current = true;
     setStatus("saving");
     try {
       const { r, data } = await request("POST", { revision, ...batch });
       if (!mounted.current || sessionBoundary().userId !== account.id) throw Error("Sign in again.");
-      if (!r.ok && r.status !== 409) throw Error(data.error || "Could not import. Try again.");
+      if (!r.ok && r.status !== 409) throw Error(data.error || "Could not save. Try again.");
       acceptSnapshot(data);
       persist();
       if (r.status === 409) throw Error(changed);
@@ -409,8 +410,12 @@ export function useLibrarySync(account: Account) {
     },
     ready,
     loaded,
-    importTitles,
-    importRevision: envelope.current.revision,
+    importTitles: (titles: Title[], field: Destination, revision: number) =>
+      writeReviewed(revision, doc => mutation(importChanges(titles, Object.values(doc.entries), field))),
+    winnerPlan: (winner: Title) => winnerPlan(visible(envelope.current), winner),
+    planWinner: (winner: Title, date: string, revision: number) =>
+      writeReviewed(revision, doc => ({ ...mutation(winnerChanges(doc, winner, date)), ...activityStamp() })),
+    revision: envelope.current.revision,
     importEntries: Object.values(envelope.current.base.entries),
     status,
     message,

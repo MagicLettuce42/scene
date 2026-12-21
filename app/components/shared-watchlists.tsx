@@ -22,17 +22,21 @@ import {
   newId,
 } from "../../lib/shared-lists";
 import { sharedRequest } from "../../lib/use-shared-lists";
+import SceneMatch from "./scene-match";
+import type { HubProps } from "./scene-items";
 import MovieNight from "./movie-night";
 import { Poster } from "./catalogue-cards";
 export default function SharedWatchlists({
   accountId,
   startMovieNight = false,
+  library,
   onOpen,
   inviteToken,
   onDismissInvite,
 }: {
   accountId: string;
   startMovieNight?: boolean;
+  library: HubProps["library"];
   onOpen: (title: Title) => void;
   inviteToken: string;
   onDismissInvite: () => void;
@@ -511,6 +515,10 @@ export default function SharedWatchlists({
             }} />
           </div>
           <div hidden={step!==2} className="movie-night-voting">
+          {step === 2 && <SceneMatch key={accountId + ":" + active.id}
+            items={items} onOpen={onOpen} onFind={() => setStep(1)}
+            planFor={library.winnerPlan} plan={(title, day) => library.planWinner(title, day, library.revision)}
+            waiting={busy || loading || !library.loaded || library.status !== "saved" || library.pending > 0} />}
           <div className="shared-voting-heading">
             <p className="fine-print">Vote for as many titles as you like. Most votes rise to the top.</p>
             <button
