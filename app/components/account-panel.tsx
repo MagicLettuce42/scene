@@ -17,6 +17,7 @@ import {
   LogOut,
   Globe2,
   Database,
+  FileUp,
 } from "lucide-react";
 import { AccountSettingsShell, type AccountGroup } from "./account-settings-section";
 import PersonalProfile from "./personal-profile";
@@ -35,6 +36,7 @@ import AvailabilityAlerts from "./availability-alerts";
 import type { Title } from "../../lib/catalogue";
 import InstallScene from "./install-scene";
 import { AppUpdateSettings } from "./app-updates";
+import LibraryImport from "./library-import";
 import AccountDataControls from "./account-data-controls";
 import ThemePicker from "./theme-picker";
 import { themes, type ThemeId } from "../../lib/themes";
@@ -296,6 +298,12 @@ export default function AccountPanel({
     {
       title: "Privacy & security",
       items: [
+        profileLibrary ? {
+          id: "settings-import",
+          title: "Import library",
+          Icon: FileUp,
+          content: <LibraryImport key={account.id} userId={account.id} library={profileLibrary} />,
+        } : null,
         {
           id: "settings-security",
           title: "Security & sessions",

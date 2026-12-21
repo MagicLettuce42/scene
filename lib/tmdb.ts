@@ -209,6 +209,20 @@ const searchGenreNames: Record<number, string> = {
   10765: "Sci-Fi & Fantasy", 10766: "Soap", 10767: "Talk", 10768: "War & Politics",
 };
 export type SearchOptions = { preview?: boolean; signal?: AbortSignal; onTitle?: (title: Title, index: number) => void };
+// Resolve an IMDb export ID without loading every result’s full details.
+export async function lookupImportId(imdb: string, kind: Title["kind"]) {
+  const data = await tmdb("find/" + imdb, { external_source: "imdb_id" });
+  const rows = kind === "movie" ? data.movie_results : data.tv_results;
+  if (!Array.isArray(rows) || rows.length !== 1) return null;
+  const match = rows[0];
+  if (match.adult || !Number.isSafeInteger(match.id) || match.id <= 0 || !(match.title || match.name)) return null;
+  const result = await checkedSearchRows({
+    results: [{ ...match, media_type: kind === "movie" ? "movie" : "tv" }],
+  }, 1, { preview: true });
+  const title = result.titles[0];
+  return title && (!title.imdbId || title.imdbId === imdb) ? { ...title, imdbId: imdb } : null;
+}
+
 export async function searchTMDB(q: string, page = 1, options: SearchOptions = {}) {
   const data = await tmdb("search/multi", { query: q, include_adult: "false", page: String(page) });
   return checkedSearchRows(data, page, options);
