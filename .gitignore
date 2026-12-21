@@ -64,3 +64,6 @@ next-env.d.ts
 *.partial-*
 
 /supabase/.temp/
+
+# Generated from locked dependencies by scripts/prepare-screenshot-reader.mjs
+/public/scene-ocr-v1/
