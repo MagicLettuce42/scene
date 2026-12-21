@@ -19,7 +19,7 @@ export function stagesFor(format: SmartRules["format"]) {
   return {
     any: "Any status",
     saved: ({ all: "Saved", movie: "Unwatched", series: "To watch", game: "Play later", manga: "Want to read" })[format],
-    ...(format !== "movie" && { active: ({ all: "In progress", series: "Watching", game: "Playing", manga: "Reading" })[format] }),
+    active: ({ all: "In progress", movie: "Watching", series: "Watching", game: "Playing", manga: "Reading" })[format],
     ...(format === "manga" && { paused: "On hold" }),
     finished: format === "movie" || format === "series" ? "Watched" : "Finished",
   };

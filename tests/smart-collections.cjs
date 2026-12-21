@@ -15,7 +15,8 @@ const valid = op => validateMutation({ revision: 0, id: "smart-collection-test",
 assert.ok(valid(create));
 for (const patch of [{ name: " " }, { id: "__proto__" }, { action: "delete" }, { rules: null }])
   assert.equal(valid({ ...create, ...patch }), null);
-for (const bad of [{ stage: "active" }, { format: "manga" }, { format: "toString" }, { minutes: -1 },
+assert.ok(valid({ ...create, rules: { ...rules, stage:"active" } }));
+for (const bad of [{ stage: "unknown" }, { format: "manga" }, { format: "toString" }, { minutes: -1 },
   { genre: ["Drama"] }, { platform: "ps5" }, { titleIds: [] }, { onServices: "yes" }])
   assert.equal(valid({ ...create, rules: { ...rules, ...bad } }), null);
 const offer = { key: "netflix", name: "Netflix", type: "sub", url: "https://example.invalid" };
