@@ -147,3 +147,13 @@
   .smart-toggle > span:last-child::before { transition: transform .18s ease; }
   .smart-fan .scene-thumbnail { animation: scene-art-arrive .26s ease-out; }
 }
+.smart-recheck {
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.smart-detail > .smart-recheck { margin-top: 16px; }
+.smart-recheck summary { padding: 14px 0; cursor: pointer; font-weight: 740; color: var(--accent); }
+.smart-recheck p { font-size: 14px; color: var(--muted); line-height: 1.45; margin: 0 0 12px; }
+.smart-recheck[open] { padding-bottom: 12px; }

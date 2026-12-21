@@ -1,4 +1,5 @@
 "use client";
+import { useAvailabilityClock } from "./use-availability-clock";
 import SmartCollection from "./smart-collection";
 import { matchReason } from "../../lib/smart-collections";
 import { SceneState } from "./scene-state";
@@ -34,10 +35,12 @@ export default function LibraryCollections({
   items,
   library,
   show,
+  view,
   search,
 }: Pick<HubProps, "library" | "search"> & {
   items: ShelfItem[];
   show: (item: ShelfItem) => void;
+  view: (item: ShelfItem) => void;
 }) {
   const [smart, setSmart] = useState(false);
   const [id, setId] = useState("");
@@ -46,11 +49,12 @@ export default function LibraryCollections({
   const [confirm, setConfirm] = useState(false);
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
+  const now = useAvailabilityClock();
   const { collections } = library;
   const current = collections.find((c) => c.id === id);
   const members = (collection: (typeof collections)[number]) =>
     items.filter(item => collection.rules
-      ? matchReason(item, collection.rules, library.selected) !== null
+      ? matchReason(item, collection.rules, library.selected, now, library.region) !== null
       : collection.members[memberKey(item)] === true);
   const visible = current && !current.rules ? members(current) : [];
   const full = current && Object.values(current.members).filter(Boolean).length >= 500;
@@ -70,7 +74,7 @@ export default function LibraryCollections({
     }
   }
   if (smart || current?.rules) {
-    return <SmartCollection key={current?.id || "new"} collection={current} {...{ items, library, open, show }} />;
+    return <SmartCollection key={current?.id || "new"} collection={current} {...{ items, library, open, show, view, now }} />;
   }
   const matches = items.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()));
   return (

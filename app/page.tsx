@@ -17,6 +17,7 @@ import FranchiseGuide, { FranchiseLinks } from "./components/franchise-guide";
 import { franchiseFor } from "../lib/franchises";
 import { MoodGrid, ServicePicks } from "./components/search-explore";
 import PersonalCollections from "./components/personal-collections";
+import { useAvailabilityClock } from "./components/use-availability-clock";
 import {titleKey} from "../lib/library-state";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SectionBoundary from "./components/section-boundary";
@@ -920,7 +921,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
       }
     } catch {
       if (seq === detailRequest.current)
-        setDetailError("Availability could not be refreshed. The previous listing is shown; please check the provider before relying on it.");
+        setDetailError("Availability could not be refreshed. Try again or check directly with the provider.");
     } finally {
       if (seq === detailRequest.current) setDetailBusy(false);
     }
@@ -955,7 +956,9 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     ? library.progressEntries.find(e => sameTitle(e.title, detail))?.progress
     : undefined;
   const maskStory = !!detail && library.spoilerFree && !findFeedback(feedback, detail)?.watched;
-  const detailOffers = detail ? correctedOffers(detail, mergeViewingOffers(detail.offers, directOffers || [])) : [];
+  const expiredListing = detail && (detailBusy || detailError) &&
+    watchlistAvailability(detail, activeServices, new Date(), library.region) === "unchecked";
+  const detailOffers = detail ? correctedOffers(detail, mergeViewingOffers(expiredListing ? [] : detail.offers, directOffers || [])) : [];
   const checkedDate = detail?.checked
       ? new Date(detail.checked).toLocaleDateString("en-GB", {
           day: "numeric",
@@ -989,6 +992,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           : Array.from(new Set(base.flatMap((t) => t.genres))).sort(),
     [base, browsing, browse.genres, view, submitted, discoverGenres],
   );
+  const availabilityTime = useAvailabilityClock(view === "watchlist" && !submitted);
   const matchingTitles = useCallback((filters: BrowseFilters) => {
     const { provider, genre, hideWatched, availability, extra } = filters;
     const services = selected.includes(provider) ? [provider] : selected;
@@ -997,16 +1001,16 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
         ? base.filter(
             (t) =>
               (genre === "all" || t.genres.includes(genre)) &&
-              (provider === "mine" || myOffers(t.offers, services).length > 0) &&
+              (provider === "mine" || watchlistAvailability(t, services, availabilityTime, library.region) === "available") &&
               (watchlistTab !== "saved" ||
                 availability === "all" ||
-                watchlistAvailability(t, services) === availability),
+                watchlistAvailability(t, services, availabilityTime, library.region) === availability),
           )
         : filterTitles(base, { kind, genre, offer, provider: "all", mine: true, selected: services });
     return (
       view === "watchlist" && !submitted ? scoped : visibleSuggestions(scoped, feedback, !guide && hideWatched)
     ).filter((t) => matchesExtra(t, extra));
-  }, [base, kind, offer, selected, view, submitted, feedback, guide, watchlistTab]);
+  }, [base, kind, offer, selected, view, submitted, feedback, guide, watchlistTab, availabilityTime, library.region]);
   const filtered = useMemo(() => {
     const a = matchingTitles({ provider: activeProvider, genre, sort, hideWatched, extra, availability });
     return browsing
@@ -1186,7 +1190,7 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
   };
   const scopedTracking = activeProvider === "mine"
     ? library.tracking
-    : library.tracking.filter((item) => myOffers(item.title.offers, activeServices).length > 0);
+    : library.tracking.filter(item => watchlistAvailability(item.title, activeServices, availabilityTime, library.region) === "available");
   const excluded = [
     ...saved,
     ...feedback.filter((f) => f.watched || f.hidden || f.liked).map((f) => f.title),

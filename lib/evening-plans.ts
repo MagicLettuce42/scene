@@ -1,11 +1,10 @@
-import { sameTitle, servicesForRegion, type Title } from "./catalogue";
+import { sameTitle, type Title } from "./catalogue";
 import { addDays, validCalendarDate } from "./episode-calendar";
 import { episodeKey, episodeLabel, type CalendarPlan } from "./episode-plans";
 import { findFeedback, type Feedback } from "./preferences";
 import type { Region } from "./region";
 import { localDay, type ShelfItem } from "./scene-shelf";
-import { matchedServices } from "./subscriptions";
-import { watchlistAvailability } from "./watchlist-availability";
+import { serviceListing } from "./watchlist-availability";
 
 export type ScreenItem = Extract<ShelfItem, { title: Title }>;
 type Context = {
@@ -59,15 +58,8 @@ export function eveningDays(start: string, today: string, plans: Record<string, 
 export function watchService(item: ScreenItem, library: Context, now: Date) {
   const { title } = item;
   const flags = findFeedback(library.feedback, title);
-  if (
-    item.group === "Finished" ||
-    flags?.hidden ||
-    flags?.watched ||
-    watchlistAvailability(title, library.selected, now) !== "available"
-  )
-    return;
-  const keys = matchedServices(title, library.region, library.selected);
-  return servicesForRegion(library.region).find((s) => keys.includes(s.key))?.name;
+  if (item.group === "Finished" || flags?.hidden || flags?.watched) return;
+  return serviceListing(title, library.selected, now, library.region).service;
 }
 export function screenCandidates(items: ShelfItem[], library: Context, now: Date) {
   const scheduled = new Set(Object.keys(library.plans).map((key) => key.replace(/:s\d+:e\d+$/, "")));

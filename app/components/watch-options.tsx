@@ -1,5 +1,6 @@
 import { ArrowUpRight, Info, ChevronDown } from "lucide-react";
 import { availabilityUrl, safeUrl, type Title, type Offer } from "../../lib/catalogue";
+import { correctedOffers } from "../../lib/availability-corrections";
 import { groupViewingOffers } from "../../lib/viewing-options";
 import { ServiceMark } from "./catalogue-cards";
 import ProviderSearch from "./provider-search";
@@ -81,7 +82,7 @@ export default function WatchOptions({
   selected: string[];
   checking?: boolean;
 }) {
-  const { included } = groupViewingOffers(offers, selected);
+  const { included } = groupViewingOffers(correctedOffers(title, offers), selected);
   if (checking && !included.length)
     return (
       <div className="film-services film-check" role="status">

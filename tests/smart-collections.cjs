@@ -20,7 +20,7 @@ for (const bad of [{ stage: "active" }, { format: "manga" }, { format: "toString
   assert.equal(valid({ ...create, rules: { ...rules, ...bad } }), null);
 const offer = { key: "netflix", name: "Netflix", type: "sub", url: "https://example.invalid" };
 const film = { id: "film90", kind: "movie", name: "Short story", genres: ["Drama"], runtime: 90,
-  year: 2024, offers: [offer], availabilityRegion: "GB", poster: null, summary: "" };
+  year: 2024, live: true, checked: new Date().toISOString(), offers: [offer], availabilityRegion: "GB", poster: null, summary: "" };
 const manga = { id: "kitsu-67", name: "Reading test", slug: "reading-test", poster: null,
   summary: "", publication: "current", chapters: 10, volumes: 1 };
 const add = title => ({ type: "title", title, fields: { saved: true } });
@@ -136,8 +136,43 @@ async function run(engine) {
     await sync(cs => cs.length === 1);
     assert.deepEqual(projectLibrary(f.document).collections, projectLibrary(base).collections);
     assert.deepEqual(f.document.entries, base.entries);
+    // Recheck a stale title through the normal detail dialog. A failed request
+    // must leave the entry intact, and a successful retry must restore the match.
+    const stale = { ...film, checked:new Date(Date.now() - 25*3600000).toISOString() };
+    const record = {savedOn:"2026-03-02", snoozedUntil:"2027-01-01"};
+    const key = "screen:" + titleKey(stale);
+    const saved = applyOperations(doc, [{type:"refresh",title:stale}]);
+    saved.preferences.saveRecords = { [key]:record };
+    f.document = saved;
+    let tries = 0;
+    await p.route("**/api/title/film90?*", r => {
+      assert.equal(new URL(r.request().url()).searchParams.get("refresh"),"1");
+      return ++tries === 1 ? r.fulfill({status:503,json:{}}) :
+        r.fulfill({json:{title:{...film, checked:new Date().toISOString()}}});
+    });
+    await p.setViewportSize(engine === webkit ? {width:390,height:844} : {width:1440,height:920});
+    await visit();
+    await p.locator(".collection-tiles").getByText("Short films").click();
+    await count("0 matches");
+    const pending = p.locator(".smart-recheck");
+    await pending.locator("summary").click();
+    await pending.getByRole("button",{name:"Short story Check availability"}).waitFor();
+    await noOverflow(p);
+    const before = f.writes;
+    await pending.getByRole("button",{name:"Short story Check availability"}).click();
+    await p.locator(".title-modal").getByText(/Availability could not be refreshed/).waitFor();
+    assert.equal(await p.locator(".title-modal .film-service").count(),0);
+    assert.equal(f.writes,before);
+    await p.locator(".title-modal").getByRole("button",{name:"Try again",exact:true}).click();
+    await p.locator(".title-modal .film-service").first().waitFor();
+    await btn("Close dialog").click();
+    await count("1 match");
+    await sync(() => f.writes > before);
+    assert.deepEqual(f.document.preferences.saveRecords[key],record);
+    assert.equal(tries,2);
+    assert.equal(await pending.count(),0);
     assert.deepEqual(errors, []);
-    console.log("PASS", engine.name(), "create, persist, edit, cancel and delete, four widths, manual titles preserved");
+    console.log("PASS", engine.name(), "create, persist, edit, cancel and delete, four widths, manual titles preserved, outage and retry");
   } finally { await browser.close(); }
 }
 (async () => {

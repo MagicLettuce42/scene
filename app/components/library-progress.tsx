@@ -1,10 +1,11 @@
 "use client";
+import { serviceListing } from "../../lib/watchlist-availability";
 import { useState } from "react";
 import { Check, ChevronRight, Ellipsis } from "lucide-react";
 import { validCalendarDate } from "../../lib/episode-calendar";
 import { gamePlatforms, gamePlatformLabels } from "../../lib/gaming-state";
 import { type ShelfGroup, type ShelfItem } from "../../lib/scene-shelf";
-import { Cover, ItemRow, serviceLabel, type HubProps } from "./scene-items";
+import { Cover, ItemRow, type HubProps } from "./scene-items";
 import { useSeriesSummaries, type SeriesSummary } from "./resume-series";
 
 type Props = Pick<HubProps, "library" | "onEpisodes"> & {
@@ -217,7 +218,7 @@ export default function LibraryProgress({
                 key={item.key}
                 item={item}
                 click={() => show(item)}
-                sub={"title" in item ? serviceLabel(item.title, library.selected) : undefined}
+                sub={"title" in item ? serviceListing(item.title, library.selected, new Date(), library.region).service : undefined}
               />
             ))}
           </div>

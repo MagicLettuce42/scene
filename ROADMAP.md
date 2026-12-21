@@ -10,7 +10,7 @@ Start by making streaming listings consistent. Then bring film progress to **Jum
 
 | Order | Proposed work | Effort | Why now |
 | --- | --- | --- | --- |
-| Now · 1 | Consistent streaming availability | Small | A saved title can qualify for a collection and fail the planner’s availability check. |
+| 1 · 4ad47a98 | Consistent streaming availability | Small | Saved films use the same rules in Smart Collections, Watchlist and the planner. |
 | Now · 2 | Film progress and private bookmarks | Medium | Film is the missing format in Jump back in. |
 | Next · 3 | Tonight, by time available | Medium | Use the first two changes to suggest something that fits. |
 | Next · 4 | Find anything in Library | Medium | Imports can add hundreds of titles to browse. |
@@ -23,12 +23,12 @@ The order and effort estimates are proposals. Library search and Wrapped can shi
 
 ### 1. Make “On my services” mean the same thing everywhere
 
-In a local test, a saved 90-minute film had a 25-hour-old Netflix listing. [Smart Collections](lib/smart-collections.ts) still matched it, [Watchlist](lib/watchlist-availability.ts) returned “Check availability” and the [evening planner](lib/evening-plans.ts) excluded it.
+The original test used a saved 90-minute film with a 25-hour-old Netflix listing. [Smart Collections](lib/smart-collections.ts) still matched it, [Watchlist](lib/watchlist-availability.ts) returned “Check availability” and the [evening planner](lib/evening-plans.ts) excluded it.
 
-- [ ] Apply one rule for region, selected services, provider corrections and the existing 24-hour freshness window. Count subscription and free offers only.
-- [ ] Keep the title saved when a listing expires. Show **Check availability** with a retry action and explain why the title dropped out of a filtered list.
+- [x] Apply one rule for region, selected services, provider corrections and the existing 24-hour freshness window. Count subscription and free offers only.
+- [x] Keep the title saved when a listing expires. Show **Check availability** with a retry action and explain why the title dropped out of a filtered list.
 
-**Release check** — Extend the [collection tests](tests/smart-collections.cjs) to run the same saved film through all three views with a fresh, expired, missing and rental-only listing. Switch between the UK and US, then retry after a provider outage. A refresh must preserve the save date and [Rescue](lib/watchlist-rescue.ts) snooze.
+**Release 4ad47a98** — [Consistency checks](tests/service-consistency.cjs) cover UK and US listings, the 24-hour boundary, missing checks, rentals, corrections and upcoming releases. The [browser tests](tests/smart-collections.cjs) simulate an outage and retry. The save date and [Rescue](lib/watchlist-rescue.ts) snooze survive the refresh.
 
 ### 2. Pick up a film where you stopped
 

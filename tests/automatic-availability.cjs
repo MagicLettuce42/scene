@@ -30,6 +30,7 @@ const context = {
   setBrowse: update => state.browse = update(state.browse),
   titleEndpoint: title => `/api/title/${title.id}?kind=movie`,
   cachedJSON: (...args) => { requests.push(args); return pending.shift()(); },
+  readCache: () => undefined,
   writeCache: (...args) => writes.push(args),
   library: { refreshTitles: titles => saved.push(titles) },
 };
