@@ -123,3 +123,10 @@ export async function igdbFrames(ids: string[]): Promise<Record<string, string[]
   }
   return result;
 }
+
+// Rank by rating volume. Return only provider IDs that can supply screenshots.
+export async function popularGames(): Promise<Game[]> {
+  if (!igdbConfigured()) return [];
+  const rows = await query(`fields ${fields}; where (themes = null | themes != (42)) & screenshots != null & total_rating_count > 0; sort total_rating_count desc; limit 20;`);
+  return rows.map(normalizeIGDB).filter((g): g is Game => g?.source === "igdb").slice(0, 9);
+}

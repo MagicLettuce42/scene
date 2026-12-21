@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 21 December 2026** against [main at e17e9ea](https://github.com/MagicLettuce42/scene/commit/e17e9ea2323a286d762ba1401538999899a020f5).
+**Reviewed 21 December 2026** against [main at 6162d5a](https://github.com/MagicLettuce42/scene/commit/6162d5a061da766f266a3b0e51859bbe26b173a7).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**All four planned stages and [Search by Screenshot](#search-by-screenshot) are live.** The next focus is recognising scenes without readable titles. [Scene Match](#shelved--scene-match) and [Scene Swipe](#shelved--scene-swipe) are on hold.
+**All four planned stages and [Search by Screenshot](#search-by-screenshot) are live.** The next focus is testing screenshots that look different from the available stills. [Scene Match](#shelved--scene-match) and [Scene Swipe](#shelved--scene-swipe) are on hold.
 
 ## What we can build on
 
@@ -56,11 +56,31 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 - [x] Compare 125 images covering all 75 built-in titles, plus compact colour grids for the original three sample stills. Look up films, TV and games through Scene’s configured catalogue providers. Check artwork and stills for up to three leading provider candidates. Keep text results available when reference images cannot load.
 - [x] Respect Gaming preferences, distinguish a visual match from a text result and preserve remake and game edition choices. Clear the screenshot on dismissal or sign-out.
 - [x] Run the [artwork variation check](tests/screenshot-variations.cjs) in Chromium. The 75 built-in titles produced 75 correct resized matches, 75 correct zoomed matches, 73 correct matches with subtitles and 74 with black bars. There were three misses and no wrong titles. These are variations on known artwork.
-- [ ] Test unfamiliar scenes without readable titles. Start with rights-cleared frames that differ from each title’s cover, including similar-looking remakes and titles outside the catalogue. Report wrong answers and misses separately, including on a phone without an installed vision model.
+- [x] **Compare without a title · `68d32207`.** Choose Saved or Popular to check up to nine titles at a time. Saved includes watchlist entries and Play later games with supported catalogue IDs. Popular draws on trending films and TV and frequently rated games. Gaming must be on for either group to include games. The browser compares up to three public images per title. The screenshot stays on the device.
+- [x] [Test unfamiliar frames](tests/screenshot-open-films.cjs) from two open films using three reference stills per film and seven unrelated titles. Both browsers declined all 24 cases when the correct title was removed and all 24 simulated ties between editions.
+- [ ] Test more films, episodes, gameplay and genuine remake pairs on a physical iPhone. Record misses separately from wrong results. Keep title search available for shots that look different from every reference.
+
+### What the first film test showed
+
+A similar shot often works. Changing to another scene in the same film defeated this comparison in every test. These are selected examples with known reference stills and no vision model. They cannot predict success across the catalogue.
+
+| Browser | Nearby frames matched | Different shots matched | Misses | Wrong titles |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium | 12/12 | 0/12 | 12 | 0 |
+| WebKit | 11/12 | 0/12 | 13 | 0 |
 
 ### Repeating the checks
 
-Run [the artwork checks](tests/screenshot-match.cjs) and [the variation checks](tests/screenshot-variations.cjs) with the same compiled CommonJS fixture directory as the browser suite. Include `lib/screenshot-match.ts` in the compilation. When new posters or game art arrive, run `node scripts/index-screenshots.cjs <fixture-directory>` from the project root and recompile before testing. [Provider checks](tests/screenshot-frames.cjs) and [browser checks](tests/screenshot-search.cjs) use fixture accounts and provider responses.
+Run [the artwork checks](tests/screenshot-match.cjs) and [the variation checks](tests/screenshot-variations.cjs) with the same compiled CommonJS fixture directory as the browser suite. Include `lib/screenshot-compare.ts`, `app/api/search/frames/route.ts` and `app/api/search/popular/route.ts` in the compilation. When new posters or game art arrive, run `node scripts/index-screenshots.cjs <fixture-directory>` from the project root and recompile before testing. [Provider checks](tests/screenshot-frames.cjs) and [browser checks](tests/screenshot-search.cjs) use fixture accounts and provider responses. Run [the stills flow](tests/screenshot-stills.cjs) with `SCENE_TEST_WEBKIT=1` to include mobile WebKit.
+
+To repeat the optional film test, download the [Big Buck Bunny trailer](https://download.blender.org/peach/trailer/trailer_400p.ogg) and [Sintel trailer](https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4) into a local `frames` directory. Both are © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). These commands sample and resize the frames locally. Keep the media outside the repository and replace `$QA` with the compiled fixture directory.
+
+```sh
+mkdir -p frames/bunny frames/sintel
+ffmpeg -i frames/trailer_400p.ogg -vf "fps=2,scale=384:-2" -start_number 0 -q:v 2 frames/bunny/%03d.jpg
+ffmpeg -i frames/sintel_trailer-480p.mp4 -vf "fps=2,scale=384:-2" -start_number 0 -q:v 2 frames/sintel/%03d.jpg
+SCENE_TEST_WEBKIT=1 node tests/screenshot-open-films.cjs "$QA" frames
+```
 
 Preview frame sources include [Dune via T3](https://www.t3.com/active/outdoors/did-the-water-from-air-clothes-of-dune-just-become-a-reality), [Severance via Architectural Digest](https://www.admagazine.com/articulos/severance-convierte-una-oficina-en-un-cuarto-de-miedo-con-su-diseno-de-set) and [Cyberpunk 2077 via NoobFeed](https://www.noobfeed.com/articles/geforce-rtx-5080-performance-cyberpunk-2077-path-tracing-dlss-4-tested).
 

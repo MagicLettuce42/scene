@@ -5,7 +5,7 @@ onSessionBoundaryChange(() => { current = "GB"; });
 export const clientRegion = () => current;
 export function setClientRegion(value: unknown) { current = resolveRegion(value); }
 export function isRegionalPath(path: string) {
-  return /^\/api\/(?:browse|discover|for-you|search|tonight|people(?:\/following)?|upcoming(?:\/services)?|services\/activity|movie-night|reminders|availability-alerts|library\/refresh)(?:\?|$)/.test(path) || path.startsWith("/api/title/");
+  return /^\/api\/(?:browse|discover|for-you|search(?:\/popular)?|tonight|people(?:\/following)?|upcoming(?:\/services)?|services\/activity|movie-night|reminders|availability-alerts|library\/refresh)(?:\?|$)/.test(path) || path.startsWith("/api/title/");
 }
 export function regionalPath(path: string, region = current) {
   if (!isRegionalPath(path)) return path;

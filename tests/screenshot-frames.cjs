@@ -5,10 +5,12 @@ const path = require("node:path");
 const compiled = name => require(path.resolve(process.argv[2], name + ".js"));
 const auth = compiled("lib/auth/server");
 const { GET } = compiled("app/api/search/frames/route");
+const popular = compiled("app/api/search/popular/route").GET;
 /* eslint-enable @typescript-eslint/no-require-imports */
 async function test() {
   const query = params => GET(new Request("https://scene.invalid/api/search/frames?" + params));
-  let calls = 0;
+  const trending = q => popular(new Request("https://scene.invalid/api/search/popular?" + q));
+  let calls = 0, gameFeeds = 0;
   const fetcher = globalThis.fetch, member = auth.requireSceneMember;
   const vars = ["TMDB_API_KEY", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET"];
   const before = vars.map(key => process.env[key]);
@@ -17,8 +19,19 @@ async function test() {
     globalThis.fetch = async (url, options) => {
       calls++;
       const u = new URL(url);
+      if (u.pathname.endsWith("/trending/all/week")) return Response.json({ results:[
+        { id:12, media_type:"movie", title:"Film", genre_ids:[] },
+        { id:13, media_type:"person", name:"Person" },
+        { id:14, media_type:"tv", name:"Series", genre_ids:[] },
+        { id:15, media_type:"movie", title:"Excluded", adult:true },
+      ] });
       if (u.hostname === "id.twitch.tv") return Response.json({access_token:"test",expires_in:7200});
       if (u.hostname === "api.igdb.com") {
+        if (options.body.includes("sort total_rating_count desc")) {
+          gameFeeds++;
+          return Response.json([{ id:89, slug:"fixture-game", name:"Fixture game", themes:[] },
+            { id:91, slug:"excluded", name:"Excluded", themes:[42] }]);
+        }
         assert.match(options.body, /where id = \(72\)/);
         return Response.json([{id:72,screenshots:[{image_id:"frame72"},{image_id:"../../x"}]},
           {id:42,screenshots:[{image_id:"unrequested"}]}]);
@@ -31,7 +44,10 @@ async function test() {
     };
     auth.requireSceneMember = async () => ({error: new Response(null,{status:401})});
     assert.equal((await query("id=igdb-72")).status, 401);
+    assert.equal((await trending("gaming=1")).status, 401);
     auth.requireSceneMember = async () => ({error:null});
+    for (const q of ["", "gaming=2", "gaming=0&gaming=1", "gaming=1&image=test"])
+      assert.equal((await trending(q)).status,400);
     for (const q of ["", "id=tmdb-x-10", "id=https://bad.invalid", "id=igdb-72&img=abc",
       "id=igdb-1&id=igdb-2&id=igdb-3&id=igdb-4"]) assert.equal((await query(q)).status,400);
     assert.equal(calls,0);
@@ -42,7 +58,16 @@ async function test() {
       "tmdb-tv-11":[], "igdb-72":["https://images.igdb.com/igdb/image/upload/t_screenshot_med/frame72.jpg"],
     }});
     assert.equal(calls,4);
-    console.log("PASS membership, request bounds, source filtering and provider thumbnail IDs");
+    const screen = await trending("gaming=0&region=GB");
+    assert.match(screen.headers.get("cache-control"), /no-store/);
+    const picks = await screen.json();
+    assert.deepEqual(picks.titles.map(t => t.id), ["tmdb-movie-12","tmdb-tv-14"]);
+    assert.deepEqual(picks.games, []);
+    assert.equal(gameFeeds,0);
+    const all = await (await trending("gaming=1&region=GB")).json();
+    assert.deepEqual(all.games.map(g => g.id), ["igdb-89"]);
+    assert.equal(gameFeeds,1);
+    console.log("PASS member access, request bounds, provider filtering, thumbnail IDs and popular titles with Gaming on/off");
   } finally {
     globalThis.fetch = fetcher;
     auth.requireSceneMember = member;
