@@ -80,6 +80,7 @@ import SceneHub from "./components/scene-hub";
 import SceneNavigation, {BrowseLinks, type Surface} from "./components/scene-navigation";
 import WeeklyDigest from "./components/weekly-digest";
 import UpdatesInbox, { useSceneUpdates } from "./components/updates-inbox";
+import ScreenshotSearch from "./components/screenshot-search";
 import { SearchIdeas, ReadingAndGames } from "./components/search-ideas";
 import { discoveryQuery } from "../lib/discovery-queries";
 import { parseSearchIntent } from "../lib/search-intent";
@@ -1057,9 +1058,9 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
     }
     return () => controller.abort();
   }, [submitted, library.gamingEnabled]);
-  function setGameStatus(id: string, status: GameStatus | null) {
+  function setGameStatus(id: string, status: GameStatus | null, snapshot?: Game) {
     setUndoFeedback(null);
-    library.setGameStatus(id, status, gameResults.find(game => game.id === id) || library.gameDetails[id]);
+    library.setGameStatus(id, status, snapshot || gameResults.find(game => game.id === id) || library.gameDetails[id]);
     setToast(
       status === "later"
         ? "Added to Play later"
@@ -1564,6 +1565,9 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
           {searchPageOpen ? (
             <div className="search-explore">
               {exploreSearch && <>
+                {ready && <ScreenshotSearch key={account.id} gaming={library.gamingEnabled}
+                  actions={cardActions} gameStatus={library.games}
+                  playLater={game => setGameStatus(game.id, "later", game)} />}
                 {ready && <SearchIdeas selected={activeServices} gaming={library.gamingEnabled} search={q=>{
                   setQuery(q);setSearchScope("all");setShowFilters(false);void search(undefined,q);
                 }}/>}

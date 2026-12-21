@@ -889,3 +889,19 @@ export async function personFilmographyTMDB(
     message: failed ? "Some viewing options could not load. Retry to check them." : null,
   };
 }
+
+// A small selection of public reference images, requested by catalogue ID.
+// Fetch title metadata with the images so the normal adult exclusion still applies.
+export async function tmdbFrames(id: string): Promise<string[]> {
+  const match = /^tmdb-(movie|tv)-([1-9]\d{0,9})$/.exec(id);
+  if (!match || !hasTMDB()) return [];
+  const data = await tmdb(match[1] + "/" + match[2], { append_to_response: "images", include_image_language: "null,en" });
+  if (!data || data.adult || data.id !== Number(match[2])) return [];
+  const stills: string[] = [];
+  for (const row of (Array.isArray(data.images?.backdrops) ? data.images.backdrops : [])) {
+    if (typeof row?.file_path === "string" && /^\/[a-zA-Z0-9_-]{1,110}\.jpg$/.test(row.file_path))
+      stills.push("https://image.tmdb.org/t/p/w300" + row.file_path);
+    if (stills.length === 4) break;
+  }
+  return stills;
+}

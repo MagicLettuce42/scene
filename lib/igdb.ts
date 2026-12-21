@@ -104,3 +104,22 @@ export async function igdbGameDetails(ids: string[]): Promise<Map<string, Game>>
   return result;
 }
 export const selectedGameMatches = (q: string) => searchGames(q, true);
+
+export async function igdbFrames(ids: string[]): Promise<Record<string, string[]>> {
+  if (!igdbConfigured() || !ids.length || ids.length > 3 || ids.some(id => !/^igdb-[1-9]\d{0,9}$/.test(id))) return {};
+  const list = ids.map(id => id.slice(5)).join(",");
+  const rows = await query(`fields id,screenshots.image_id,themes; where id = (${list}) & (themes = null | themes != (42)); limit 3;`);
+  const result: Record<string, string[]> = {};
+  for (const row of rows) {
+    const id = "igdb-" + row?.id;
+    if (!ids.includes(id) || row.themes?.includes(42) || !Array.isArray(row.screenshots)) continue;
+    const shots: string[] = [];
+    for (const shot of row.screenshots) {
+      if (typeof shot?.image_id === "string" && /^[a-zA-Z0-9_]{1,100}$/.test(shot.image_id))
+        shots.push("https://images.igdb.com/igdb/image/upload/t_screenshot_med/" + shot.image_id + ".jpg");
+      if (shots.length === 4) break;
+    }
+    result[id] = shots;
+  }
+  return result;
+}
