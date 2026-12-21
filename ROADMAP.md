@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**Reviewed 20 December 2026** against [main at eb7c865](https://github.com/MagicLettuce42/scene/commit/eb7c865f475a04d4a25a9cf00b12b9788a4c3e43).
+**Reviewed 21 December 2026** against [main at 9ace978](https://github.com/MagicLettuce42/scene/commit/9ace9788533bc58773aca89776a76dd10859aad3).
 
 Help people find something they’ll enjoy tonight, return to a story without losing their place and rediscover forgotten favourites across film, TV, games and manga.
 
-**Current focus** is [Import Library](#4-welcome-returning-and-new-members). Review Letterboxd and IMDb matches, repeat imports and changes made on another device. [Scene Swipe](#shelved--scene-swipe) is on hold.
+**All four planned stages are live.** [Search by Screenshot](#next-idea-to-explore) is the next idea to explore. [Scene Match](#shelved--scene-match) and [Scene Swipe](#shelved--scene-swipe) are on hold.
 
 ## What we can build on
 
@@ -45,16 +45,17 @@ Help people find something they’ll enjoy tonight, return to a story without lo
 ## 4. Welcome returning and new members
 
 - [x] **Weekly Digest.** [Your weekly summary](https://github.com/MagicLettuce42/scene/pull/27) is live on mobile and desktop in release `b75a464c`. Opt in from Updates → Weekly digest or Account → Notifications. [Your week in Scene](app/components/digest-view.tsx) combines seven days of private activity with upcoming episodes, chapters, releases and recent updates. Skip empty weeks, group duplicate notices and leave reminders and unread counts alone. In-app only.
-- [ ] **Import Library · In review.** In Account → Import library, [review a CSV](app/components/import-panel.tsx) from Letterboxd or IMDb in groups of 25. Choose Watchlist or Watched, check remakes and skip duplicates. Keep existing notes and progress. Ratings, reviews and dates stay in the export. Consider more formats after testing these two.
+- [x] **Import Library.** [Letterboxd and IMDb imports](https://github.com/MagicLettuce42/scene/pull/28) are live on mobile and desktop in release `c124f16f`. Open Account → Import library to [review a CSV](app/components/import-panel.tsx) in groups of 25. Choose Watchlist or Watched, check remakes and skip duplicates. Existing notes and progress are preserved. Ratings, reviews and dates stay in the export.
 
 **Ready when** a repeated import creates no duplicates and past watches stay out of this week’s activity. A member can turn off the digest without losing release reminders.
 
-## Ideas to test later
+## Next idea to explore
 
-| Idea | Effort | First experiment |
-| --- | --- | --- |
-| Scene Match | Medium | Run a four-title knockout from a shared shortlist. Hand the winner to the evening planner and compare the experience with [Movie Night voting](app/components/movie-night.tsx). |
-| Search by Screenshot | Large | Try a private, opt-in lookup for film, TV and game screenshots. Show possible matches and an uncertain result. Decide how to process and delete images before accepting uploads. |
+**Search by Screenshot · Large.** Try a private, opt-in lookup for films, TV series and games. Start with sample screenshots and show possible matches, including a clear result when the evidence is uncertain. Decide how to process and delete images before accepting uploads.
+
+## Shelved · Scene Match
+
+[Draft #29](https://github.com/MagicLettuce42/scene/pull/29) was closed without merging. The [preview branch](https://github.com/MagicLettuce42/scene/tree/feature/scene-match) keeps the four-title knockout for reference. [Movie Night voting](app/components/movie-night.tsx) stays unchanged.
 
 ## Shelved · Scene Swipe
 
