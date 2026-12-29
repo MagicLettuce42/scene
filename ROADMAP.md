@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**29 December 2026** · [Resume check release b694afb](https://github.com/MagicLettuce42/scene/commit/b694afbb780ac03c7b7476f613931ad29ee745ed) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
+**29 December 2026** · [Interrupted downloads release ceba187](https://github.com/MagicLettuce42/scene/commit/ceba18733c12e7dfcceb4d97a64541874318e42b) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
 
 ## Recent releases
 
-In **Search → Search by screenshot**, try **Saved** or **Popular**. If an image check times out, choose **Resume check** to finish the same group. **Check more stills** starts an optional second comparison after a miss.
+In **Search → Search by screenshot**, try **Saved** or **Popular**. If a download stops or times out, choose **Resume check** to retry only the missing images. **Check more stills** starts an optional second comparison after a miss.
 
 | Order and version | Feature | Effort | What changed |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ In **Search → Search by screenshot**, try **Saved** or **Popular**. If an imag
 | 4 · f8eda4b7 | [Goals in Wrapped](https://github.com/MagicLettuce42/scene/pull/36) | Small | See progress against annual goals and carry selected targets forward. |
 | 5 · b6ac97c1 | [Search by Screenshot](https://github.com/MagicLettuce42/scene/pull/38) | Small | Recognise narrow black side bars, reject weak colour matches and offer a second check. |
 | 6 · 017adbb6 | [Resume check](https://github.com/MagicLettuce42/scene/pull/39) | Small | Finish a timed-out check without reloading completed images. |
+| 7 · fdfe4417 | [Interrupted downloads](https://github.com/MagicLettuce42/scene/pull/40) | Small | Resume after a dropped connection or temporary server error. |
 
 The remaining [Search by Screenshot checks](#search-by-screenshot) cover real devices and the accuracy of visual matches.
 
@@ -67,7 +68,8 @@ After a miss in **Saved** or **Popular**, choose **Check more stills** if extra 
 - [x] Check the positions of light and dark areas before accepting a colour match. This rejected an incorrect match between two dark scenes when the right film was absent. Trim narrow black bars at the sides of a screenshot.
 - [x] Compare different moments from two NASA TV launches and a gameplay clip. Both browsers matched 30 of 108 frames on the first check and 49 with extra stills. They missed 59, returned no wrong titles and declined all 108 trials with the right title absent.
 - [x] Verify **Resume check** on mobile and desktop when a thumbnail takes longer than the deadline.
-- [ ] Review [interrupted downloads](#interrupted-downloads-in-review) before release.
+- [x] Verify [interrupted downloads](#interrupted-downloads) on mobile and desktop.
+- [ ] Keep completed comparisons when a slow **Popular** list leaves less than 12 seconds for images. With a simulated 9.2-second list delay and one stalled image, both browsers lost 26 completed comparisons at the 20-second limit.
 - [ ] Test on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Check remakes with similar artwork and interrupted downloads. Keep screenshot processing on the device.
 
 The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
@@ -98,11 +100,13 @@ On a slow connection, the first and ninth titles shared the same still. With a s
 
 In the same test both browsers paused after 18 of 27 images. Resuming took about 4.9 seconds and returned **No clear match**. With a 300 ms delay per image, the full first check took 3.3–3.4 seconds. These are single runs with controlled response delays and fixture accounts. Physical iPhone, Wi-Fi and mobile data measurements remain open.
 
-### Interrupted downloads (in review)
+### Interrupted downloads
 
 Two simulated editions shared a still. In release `017adbb6`, losing the newer edition’s image before the timeout made the older edition look like a match. Both browsers reproduced it.
 
-The draft extends **Resume check** to dropped connections and temporary server errors. In the [browser tests](tests/screenshot-stills.cjs), Scene retried just the missing image and returned **No clear match** when the stills tied. If an image is gone, Scene offers title search. If the [catalogue response](tests/screenshot-frames.cjs) is incomplete, Scene keeps the same group and skips image downloads until you try again.
+**Release fdfe4417** · Desktop Chromium and mobile WebKit emulation passed the [browser tests](tests/screenshot-stills.cjs) on the live app with simulated accounts, catalogue responses and network failures. After a disconnect or a temporary server error, **Resume check** requested only the missing image. Scene kept the typed title, returned **No clear match** when the stills tied and made no library writes.
+
+If an image is gone, Scene offers title search. If the [catalogue response](tests/screenshot-frames.cjs) is incomplete, Scene keeps the same group and skips image downloads until you try again.
 
 <details>
 <summary>Reproduce the screenshot checks and see media credits</summary>
