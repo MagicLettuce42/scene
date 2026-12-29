@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**29 December 2026** · [Interrupted downloads release ceba187](https://github.com/MagicLettuce42/scene/commit/ceba18733c12e7dfcceb4d97a64541874318e42b) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
+**29 December 2026** · [Shared images release 0171c08](https://github.com/MagicLettuce42/scene/commit/0171c08d646801eb657d407ca929522ef5c6bba8) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
 
 ## Recent releases
 
-In **Search → Search by screenshot**, try **Saved** or **Popular**. If a download stops or times out, choose **Resume check** to retry only the missing images. **Check more stills** starts an optional second comparison after a miss.
+In **Search → Search by screenshot**, try **Saved** or **Popular**. If a download stops or times out, choose **Resume check** to retry only the missing images. If several titles use the matching image, choose an edition by year and format. **Check more stills** starts an optional second comparison after a miss.
 
 | Order and version | Feature | Effort | What changed |
 | --- | --- | --- | --- |
@@ -15,6 +15,8 @@ In **Search → Search by screenshot**, try **Saved** or **Popular**. If a downl
 | 5 · b6ac97c1 | [Search by Screenshot](https://github.com/MagicLettuce42/scene/pull/38) | Small | Recognise narrow black side bars, reject weak colour matches and offer a second check. |
 | 6 · 017adbb6 | [Resume check](https://github.com/MagicLettuce42/scene/pull/39) | Small | Finish a timed-out check without reloading completed images. |
 | 7 · fdfe4417 | [Interrupted downloads](https://github.com/MagicLettuce42/scene/pull/40) | Small | Resume after a dropped connection or temporary server error. |
+| 8 · 52e3e936 | [Slow Popular lookups](https://github.com/MagicLettuce42/scene/pull/41) | Small | Keep completed comparisons when loading Popular takes most of the available time. |
+| 9 · dd329966 | [Shared images](https://github.com/MagicLettuce42/scene/pull/42) | Small | Choose between editions that share the matching still. |
 
 The remaining [Search by Screenshot checks](#search-by-screenshot) cover real devices and the accuracy of visual matches.
 
@@ -69,8 +71,9 @@ After a miss in **Saved** or **Popular**, choose **Check more stills** if extra 
 - [x] Compare different moments from two NASA TV launches and a gameplay clip. Both browsers matched 30 of 108 frames on the first check and 49 with extra stills. They missed 59, returned no wrong titles and declined all 108 trials with the right title absent.
 - [x] Verify **Resume check** on mobile and desktop when a thumbnail takes longer than the deadline.
 - [x] Verify [interrupted downloads](#interrupted-downloads) on mobile and desktop.
-- [ ] Review [Resume check after a slow Popular lookup](#slow-popular-lookups-in-review) on mobile and desktop.
-- [ ] Review [titles that share an image](#titles-that-share-an-image-in-review) in Saved and Popular.
+- [x] Verify [Resume check after a slow Popular lookup](#slow-popular-lookups) in mobile WebKit emulation and desktop Chromium.
+- [x] Verify [titles that share an image](#titles-that-share-an-image) in Saved and Popular.
+- [ ] Check [different sizes of the same image](#different-thumbnail-sizes-in-review) on mobile and desktop.
 - [ ] Test on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Check remakes with similar artwork and interrupted downloads. Keep screenshot processing on the device.
 
 The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
@@ -109,19 +112,25 @@ Two simulated editions shared a still. In release `017adbb6`, losing the newer e
 
 If an image is gone, Scene offers title search. If the [catalogue response](tests/screenshot-frames.cjs) is incomplete, Scene keeps the same group and skips image downloads until you try again.
 
-### Slow Popular lookups (in review)
+### Slow Popular lookups
 
 In release `fdfe4417`, a simulated 9.2-second wait for **Popular** left less than 12 seconds for the images. When one download stalled, the overall 20-second timeout discarded 26 completed comparisons in both browsers.
 
-The draft gives the image check up to 12 seconds within the same 20-second limit. In desktop Chromium and mobile WebKit emulation, **Resume check** requested the one missing image without repeating the Popular or gallery requests. Both editions shared that still, so Scene showed **No clear match**. The [slow connection test](tests/screenshot-stills.cjs) also covers a 12-second delay before the list arrives.
+**Release 52e3e936** · The image check gets up to 12 seconds within the same 20-second limit. On the live site, the [slow connection test](tests/screenshot-stills.cjs) delayed the list by 12 seconds and stalled one image. Desktop Chromium and mobile WebKit emulation kept 26 comparisons. **Resume check** fetched only the missing image and skipped both the list and gallery requests. The competing stills tied, so Scene showed **No clear match**.
 
-### Titles that share an image (in review)
+### Titles that share an image
 
 Two sample editions listed the same still first and sixth in their galleries. The first check picked the older edition in both browsers, even after resuming an interrupted download.
 
-The draft downloads each distinct image URL once per group and keeps every title that uses it. If a close match belongs to several titles and they all use the same image, Scene shows those titles with their format and year. Choose a title to inspect its catalogue entry. A weak match or a tie between different images still gives no recommendation.
+**Release dd329966** · Scene downloads each distinct image URL once per group and keeps every title that uses it. If a close match belongs to several titles and they all use the same image, Scene shows those titles with their format and year. Choose a title to inspect its catalogue entry. A weak match or a tie between different images still gives no recommendation.
 
-The [browser test](tests/screenshot-stills.cjs) drops the shared image, retries it once and checks the second set of stills. Across nine titles it requests 53 distinct images plus the retry. Switching editions requires no new catalogue lookup or library write. The [matcher tests](tests/screenshot-match.cjs) cover a third contender, different images and a unique winner.
+On the live site, desktop Chromium and mobile WebKit emulation offered both editions in **Saved** and **Popular** using simulated accounts and catalogue results. The nine-title [release test](https://github.com/MagicLettuce42/scene/blob/0171c08d646801eb657d407ca929522ef5c6bba8/tests/screenshot-stills.cjs) requested 53 distinct images plus one retry across both checks. Switching editions required no new gallery request or library write.
+
+### Different thumbnail sizes (in review)
+
+In release `dd329966`, one edition can still appear to win if the other lists the same file as a smaller poster. The draft groups approved sizes by provider and case-sensitive filename. A still and a poster from different providers stay separate, even with the same filename.
+
+The [browser test](tests/screenshot-stills.cjs) adds a third title with the shared image as its poster. All three titles appear after resuming. The two checks now request 52 distinct images and one retry across nine titles.
 
 <details>
 <summary>Reproduce the screenshot checks and see media credits</summary>

@@ -33,9 +33,16 @@ async function thumbnails(items: Item[], signal: AbortSignal, visual: boolean) {
     // Count unique, approved thumbnails. Explicit name searches keep their
     // existing cover, backdrop and up to four stills.
     const images = visual ? [backdrop, ...stills, poster] : [poster, backdrop, ...stills.slice(0, 4)];
-    const unique = new Set(images.filter((src): src is string => typeof src === "string" && allowed.test(src)));
-    // The provider can return six stills in addition to the backdrop and poster.
-    return [...unique].slice(0, 8).map((src, i) => ({ id: item.id, src, position: i }));
+    const unique = new Map<string, string>();
+    for (const src of images) {
+      if (typeof src !== "string" || !allowed.test(src)) continue;
+      // Both providers put the size just before the filename. Keep the
+      // provider and case-sensitive file ID, and fetch the first approved URL.
+      const key = src.replace(/\/[^/]+(\/[^/]+)$/, "$1");
+      if (!unique.has(key)) unique.set(key, src);
+      if (unique.size === 8) break; // Six stills, a backdrop and a poster.
+    }
+    return [...unique].map(([key, src], position) => ({ id: item.id, key, src, position }));
   });
 }
 
@@ -120,12 +127,12 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
       // A remake can list the same still in a later position. Record every
       // owner before downloading it once, in the earliest applicable pass.
       const images = new Map<string, Thumbnail>();
-      for (const { id, src, position } of rows) {
-        const existing = images.get(src);
+      for (const { id, key, src, position } of rows) {
+        const existing = images.get(key);
         if (existing) existing.ids.push(id);
         else if (position < 6) {
           const image = { ids: [id], src };
-          images.set(src, image);
+          images.set(key, image);
           (visual && position >= 3 ? remaining : queue).push(image);
         }
       }
