@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, CircleCheck, FileSpreadsheet, FileUp, Film,
   LoaderCircle, LockKeyhole, Search, X } from "lucide-react";
 import { sameTitle, type Title } from "../../lib/catalogue";
+import { titleKey } from "../../lib/library-state";
+import type { ReactNode } from "react";
 import type { LibraryEntry } from "../../lib/library-state";
 import {
   importMaxBytes, importPageSize, matchExport, readExport, reviewImport,
@@ -17,6 +19,7 @@ type Props = {
   save: (titles: Title[], field: Destination) => Promise<void>;
   waiting?: boolean;
   retry?: () => void;
+  importedView?: (keys: Set<string>, back: () => void) => ReactNode;
   samples?: { name: string; text: string; label: string }[];
 };
 type List = ExportList & { name: string };
@@ -71,7 +74,7 @@ function ChooseMatch({ match, lookup, choose }: { match: Match; lookup: Lookup; 
   </div>;
 }
 
-export default function ImportPanel({ entries, lookup, save, waiting, retry, samples }: Props) {
+export default function ImportPanel({ entries, lookup, save, waiting, retry, samples, importedView }: Props) {
   const [list, setList] = useState<List>();
   const [field, setField] = useState<Destination>("saved");
   const [matches, setMatches] = useState<Match[]>();
@@ -79,6 +82,9 @@ export default function ImportPanel({ entries, lookup, save, waiting, retry, sam
   const [offset, startAt] = useState(0);
   const [added, setAdded] = useState(0);
   const [done, finish] = useState(false);
+  const [viewing, setViewing] = useState(false);
+  const [imported, setImported] = useState(new Set<string>());
+  const [unmatched, setUnmatched] = useState<ExportRow[]>([]);
   const [busy, setBusy] = useState<"reading" | "matching" | "saving" | "">("");
   const [processed, progress] = useState(0);
   const [error, setError] = useState("");
@@ -97,6 +103,7 @@ export default function ImportPanel({ entries, lookup, save, waiting, retry, sam
   function reset() {
     request.current?.abort();
     setList(undefined); setMatches(undefined); expand(-1); setAdded(0);
+    setImported(new Set()); setViewing(false); setUnmatched([]);
     startAt(0); setBusy(""); setError(""); finish(false); goTop();
   }
   async function openFile(file: File | { name: string; text: string }) {
@@ -142,13 +149,20 @@ export default function ImportPanel({ entries, lookup, save, waiting, retry, sam
   function nextPage() {
     startAt(pageEnd); expand(-1); setMatches(undefined); setError(""); goTop();
   }
+  function finishBatch() {
+    setUnmatched(old => [...old, ...rows.filter(row => !row.choice).map(row => row.row)]);
+    finish(true); goTop();
+  }
   async function confirm() {
     if (busy || !selected.length || waiting || additions > remaining) return;
     setError(""); setBusy("saving");
     try {
       await save(selected, field);
       setAdded(n => n + selected.length);
-      finish(true); goTop();
+      const keys = rows.filter(row => row.checked && row.choice)
+        .map(row => "screen:" + titleKey(row.current?.title ?? row.choice!));
+      setImported(old => new Set([...old, ...keys]));
+      finishBatch();
     } catch (err) { setError((err as Error).message || "Check your connection and review again."); }
     finally { setBusy(""); }
   }
@@ -166,7 +180,7 @@ export default function ImportPanel({ entries, lookup, save, waiting, retry, sam
           <b>{n < step ? <Check size={14} /> : n + 1}</b>{s}</span>;
       })}
     </div>
-    {!list ? <>
+    {viewing && importedView ? importedView(imported, () => setViewing(false)) : !list ? <>
       <div className="imp-hero">
         <span className="imp-symbol"><FileUp size={25} /></span>
         <h3>Bring your titles to Scene</h3>
@@ -198,6 +212,12 @@ export default function ImportPanel({ entries, lookup, save, waiting, retry, sam
       <span className="imp-symbol"><CircleCheck size={26} /></span>
       <h3>{count(added)} imported</h3>
       <p>{samples ? "Sample library updated." : destination + " updated."} Your notes, progress and weekly activity are unchanged.</p>
+      {importedView && imported.size > 0 && <button className="imp-primary" onClick={() => { setViewing(true); goTop(); }}>
+        View imported titles <ArrowRight size={17}/></button>}
+      {!more && unmatched.length > 0 && <button onClick={() => {
+        setList({ ...list, rows: unmatched, duplicates: 0, skipped: 0 });
+        setUnmatched([]); setMatches(undefined); expand(-1); startAt(0); finish(false); goTop();
+      }}>Review {unmatched.length} unmatched {unmatched.length === 1 ? "title" : "titles"}</button>}
       {more && <button className="imp-primary" onClick={() => { finish(false); nextPage(); }}>
         Continue with next titles <ArrowRight size={17} /></button>}
       <button className={more ? "" : "imp-primary"} onClick={reset}>{more ? "Finish here" : "Import another file"}</button>
@@ -274,6 +294,8 @@ export default function ImportPanel({ entries, lookup, save, waiting, retry, sam
         <div className="imp-examples">
           <button disabled={!!busy} onClick={() => { setMatches(undefined); expand(-1); setError(""); goTop(); }}>Back</button>
           {more && <button disabled={!!busy} onClick={nextPage}>Skip batch</button>}
+          {!more && added > 0 && !selected.length &&
+            <button disabled={!!busy} onClick={finishBatch}>Return to import summary</button>}
         </div>
       </>}
     </>}

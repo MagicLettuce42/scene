@@ -25,6 +25,7 @@ import "./game-progress.css";
 import "./entertainment-goals.css";
 import "./weekly-digest.css";
 import "./library-import.css";
+import "./library-search.css";
 import "./screenshot-search.css";
 import AppInstallProvider from "./components/app-install-provider";
 import BrowserTheme from "./components/browser-theme";

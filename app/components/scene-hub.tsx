@@ -48,6 +48,7 @@ import { Cover, ItemRow, type HubProps } from "./scene-items";
 import { calendarFile, calendarPlans, episodeLabel, type CalendarPlan } from "../../lib/episode-plans";
 import EpisodePlanner from "./episode-planner";
 import LibraryCollections from "./library-collections";
+import LibrarySearch from "./library-search";
 import LibraryProgress from "./library-progress";
 import { Skeletons } from "./catalogue-cards";
 import { useSeriesSummaries } from "./resume-series";
@@ -425,6 +426,7 @@ export default function SceneHub(props: Props) {
   const { library, surface, watchlist, episodes, upcoming, notice, actions, search, settings } = props;
   const items = recentFirst(libraryItems(library), library.history);
   const [grid, setGrid] = useState(true);
+  const [finding, setFinding] = useState(false);
   const [group, setGroup] = useState<ShelfGroup | "Collections">("In progress"),
     [sheet, setSheet] = useState<"goals" | "friends" | "wrapped" | "tune" | "item" | "picker" | "plan" | "episodes" | "edit-episode" | null>(null),
     [planKey, setPlanKey] = useState(""),
@@ -524,6 +526,9 @@ export default function SceneHub(props: Props) {
               Wrapped
             </button>
           </div>
+          {(!unresolved || items.length > 0) && <LibrarySearch items={items} active={finding} toggle={setFinding}
+            gaming={library.gamingEnabled} view={view} cover={item => <Cover item={item}/>} />}
+          {!finding && <>
           <div className="scene-segments" role="group" aria-label="Library view">
             {(["In progress", "Saved", "Finished", "Collections"] as const).map((g) => (
               <button key={g} aria-pressed={group === g} onClick={() => setGroup(g)}>
@@ -573,6 +578,7 @@ export default function SceneHub(props: Props) {
               <ChevronRight size={18} />
             </button>
           </div>
+          </>}
         </section>
       ) : unresolved ? pending : surface === "calendar" ? (
         <Planner
