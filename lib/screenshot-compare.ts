@@ -15,17 +15,20 @@ export type StillsReview = {
 };
 
 // Never send image data or descriptors. Each authenticated request uses at
-// most three public IDs. Use the title backdrop when extra stills are offline.
+// most three public IDs. A failed lookup must not silently remove a rival.
 async function thumbnails(items: Item[], signal: AbortSignal, visual: boolean) {
   const params = new URLSearchParams();
   items.forEach(item => params.append("id", stillId(item)!));
-  const result = await sceneFetch("/api/search/frames?" + params, { signal })
-    .then(async r => r.ok ? (await r.json() as { frames?: Record<string, unknown> }).frames : null)
+  const response = await sceneFetch("/api/search/frames?" + params, { signal })
+    .then(async r => r.ok ? (await r.json() as { frames?: Record<string, unknown>; incomplete?: boolean }) : null)
     .catch(() => null);
+  const result = response?.frames;
+  if (response?.incomplete || !result || typeof result !== "object" || Array.isArray(result)) return null;
+  if (visual && items.some(item => !Array.isArray(result[stillId(item)!]))) return null;
   return items.flatMap(item => {
     const poster = artwork(item)?.replace("/t/p/w500/", "/t/p/w185/");
     const backdrop = "kind" in item && item.backdrop?.replace("/t/p/w780/", "/t/p/w300/");
-    const extra = result?.[stillId(item)!];
+    const extra = result[stillId(item)!];
     const stills = Array.isArray(extra) ? extra : [];
     // Count unique, approved thumbnails. Explicit name searches keep their
     // existing cover, backdrop and up to four stills.
@@ -50,6 +53,24 @@ export function hasDetail(grid: Uint8Array) {
   return variation >= 3 * 12 ** 2;
 }
 
+// Only interrupted transfers belong in the resume queue. Retrying a
+// missing, oversized or undecodable image cannot complete this comparison.
+async function loadThumbnail(src: string, signal: AbortSignal) {
+  let blob: Blob;
+  try {
+    const response = await fetch(src, { signal, redirect: "error", credentials: "omit", referrerPolicy: "no-referrer" });
+    const status = response.status;
+    if (status === 408 || status === 429 || status >= 500) return "retry";
+    if (!response.ok || Number(response.headers.get("content-length")) > maxBytes) return "unavailable";
+    blob = await response.blob();
+  } catch { return "retry"; }
+  if (signal.aborted) return "retry";
+  if (blob.size > maxBytes) return "unavailable";
+  try {
+    return (await readFrame(new File([blob], "art"))).grid;
+  } catch { return "unavailable"; }
+}
+
 export async function compareResults(grid: Uint8Array, items: Item[], signal: AbortSignal,
   options?: { mode: "stills"; review?: StillsReview; progress: (finished: number, total: number) => void }) {
   const visual = options?.mode === "stills";
@@ -64,6 +85,8 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
   const pause = review?.pause;
   const extra = pause?.extra ?? !!review;
   const base = pause?.base ?? review?.refs.length ?? 0;
+  const incomplete = (issue: "timeout" | "catalogue" | "unavailable") =>
+    ({ reference: null, count: 0, added: 0, more: undefined, extra, issue });
   // Keep the first set in contention. A close runner-up from either pass
   // must still prevent an ambiguous identification.
   const refs: Reference[] = review ? [...review.refs] : [];
@@ -79,11 +102,12 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
       const groups = [];
       for (let i = 0; i < chosen.length; i += 3)
         groups.push(thumbnails(chosen.slice(i, i + 3), reader.signal, visual));
-      const rows = (await Promise.all(groups)).flat();
+      const batches = await Promise.all(groups);
       signal.throwIfAborted();
       // If the metadata itself timed out we cannot know the full group.
-      if (visual && reader.signal.aborted)
-        return { reference: null, count: 0, added: 0, more: undefined, extra, timedOut: true };
+      if (reader.signal.aborted) return incomplete("timeout");
+      if (batches.includes(null)) return incomplete("catalogue");
+      const rows = batches.flatMap(batch => batch ?? []);
       // Give every title one turn before starting its second or third image.
       if (visual) rows.sort((a, b) => a.position - b.position);
       for (const { id, src, position } of rows) {
@@ -93,38 +117,31 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
     // Includes in-flight requests, which are no longer in the work queue.
     const pending = new Set(queue);
     const total = queue.length;
-    let finished = 0;
+    let unavailable = false;
     async function compareNext() {
       while (queue.length && !reader.signal.aborted) {
         const row = queue.shift()!;
-        try {
-          const response = await fetch(row.src, { signal: reader.signal, redirect: "error", credentials: "omit", referrerPolicy: "no-referrer" });
-          if (!response.ok || Number(response.headers.get("content-length")) > maxBytes) continue;
-          const blob = await response.blob();
-          if (blob.size > maxBytes || reader.signal.aborted) continue;
-          const sample = await readFrame(new File([blob], "art"));
-          if (!reader.signal.aborted && hasDetail(sample.grid)) refs.push({ ...row, grid: sample.grid });
-        } catch { /* Skip unavailable thumbnails without losing the text result. */ }
-        finally {
-          if (!reader.signal.aborted) {
-            pending.delete(row);
-            options?.progress(++finished, total);
-          }
-        }
+        const sample = await loadThumbnail(row.src, reader.signal);
+        if (reader.signal.aborted || sample === "retry") continue;
+        pending.delete(row);
+        if (sample === "unavailable") unavailable = true;
+        else if (hasDetail(sample)) refs.push({ ...row, grid: sample });
+        options?.progress(total - pending.size, total);
       }
     }
     await Promise.all([compareNext(), compareNext(), compareNext()]);
     signal.throwIfAborted();
+    if (unavailable || (!visual && pending.size)) return incomplete("unavailable");
     const count = new Set(refs.map(row => row.id)).size;
     const added = refs.length - base;
     // A still that has not arrived yet could tie the current best result.
     if (visual && pending.size) {
       const more: StillsReview = { refs, remaining, pause: { pending: [...pending], extra, base } };
-      return { reference: null, count, more, added, extra, timedOut: true };
+      return { reference: null, count, more, added, extra, issue: reader.signal.aborted ? "timeout" : "interrupted" };
     }
     const reference = hasDetail(grid) ? compareFrames(grid, refs) : null;
     const more: StillsReview | undefined = !extra && !reference && count && remaining.length ? { remaining, refs } : undefined;
-    return { reference, count, more, added, extra, timedOut: false };
+    return { reference, count, more, added, extra, issue: undefined };
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", stop);

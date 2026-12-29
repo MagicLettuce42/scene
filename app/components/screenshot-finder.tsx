@@ -150,7 +150,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       const offset = scan.offsets?.[pool] ?? 0;
       const group = review?.group ?? items.slice(offset, offset + batchSize);
       setBusy(review?.stills.pause ? "Finishing the check…" : "Comparing stills…");
-      const { reference, count, more: stills, added, extra, timedOut } = await compareResults(scan.grid, group, signal, {
+      const { reference, count, more: stills, added, extra, issue } = await compareResults(scan.grid, group, signal, {
         mode: "stills", review: review?.stills,
         progress(finished, total) {
           if (!signal.aborted) report({ finished, total });
@@ -159,20 +159,23 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       if (signal.aborted) return;
       const found = reference && group.find(item => item.id === reference.id);
       const next = offset + group.length;
-      const offsets = review || (timedOut && !stills) ? scan.offsets : {
+      const offsets = review || (issue && !stills) ? scan.offsets : {
         ...scan.offsets, [pool]: (count || stills) && next < items.length ? next : 0,
       };
       const label = pool === "saved" ? "saved" : "popular";
       const summary = count + " " + label + (count === 1 ? " title" : " titles");
-      const retry = extra && !added && !found && review
+      const retry = !issue && extra && !added && !found && review
         ? { ...review, stills: { ...review.stills, pause: undefined } } : undefined;
       setScan({ ...scan, reference, items: found ? [found] : undefined,
         popularItems: pool === "popular" ? items : scan.popularItems,
         review: stills ? { pool, group, stills } : retry,
         offsets,
         compared: pool,
-        notice: stills?.pause ? "Some images took too long to load. Resume to check just the ones left." :
-          timedOut ? "The catalogue took too long to respond. Try again or search by title." :
+        notice: issue === "interrupted" ? "The download stopped. Resume to retry only the missing images." :
+          issue === "catalogue" ? "Some titles couldn’t be checked. Try again or search by title." :
+          issue === "unavailable" ? "Some images are unavailable. Try another selection or search by title." :
+          stills?.pause ? "Some images took too long to load. Resume to check just the ones left." :
+          issue === "timeout" ? "The catalogue took too long to respond. Try again or search by title." :
           !count ? "No stills were available. Try again or search by title." :
           extra && !added ? "Couldn’t load more stills. Try again or search by title." :
           found ? undefined : "Checked " + summary + (extra ? ", including extra stills." : ".") +

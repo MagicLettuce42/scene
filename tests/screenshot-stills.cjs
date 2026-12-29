@@ -40,14 +40,15 @@ async function test(engine) {
     let offline = false, extended = false, failExtra = false;
     // Optional because each interruption exercises the full 12-second deadline.
     const slow = process.env.SCENE_TEST_SLOW_STILLS === "1";
-    let hold = "";
+    let hold = "", interruption = "";
     await p.route("**/api/search/popular?*", r => {
       const params = new URL(r.request().url()).searchParams;
       feeds.push(params.get("gaming"));
       assert.equal(params.get("region"), "GB");
       assert.equal(r.request().method(), "GET");
       const films = Array.from({ length:10 }, (_,i) => ({
-        ...titles[0], id:"tmdb-movie-" + (100+i), name:"Candidate " + i, kind:"movie", poster:null, backdrop:null,
+        ...titles[0], id:"tmdb-movie-" + (100+i), kind:"movie", poster:null, backdrop:null,
+        name:i===1 || i===2 ? "QA Editions" : "Candidate " + i, year:i===1 ? 1980 : 2020,
       }));
       return r.fulfill({json:{ titles:films, games:[{id:"igdb-77", name:"QA Game", image:""}] }});
     });
@@ -72,6 +73,10 @@ async function test(engine) {
           (shared && i === 0 || later && i === 3 ? "-reference.jpg" : "-other.jpg"));
         frames[id].splice(1,0,frames[id][0],"https://bad.invalid/extra.jpg");
       }
+      if (ids.includes("tmdb-movie-102")) {
+        if (interruption === "provider") return r.fulfill({json:{frames,incomplete:true}});
+        if (interruption === "missing") delete frames["tmdb-movie-102"];
+      }
       return r.fulfill({json:{frames}});
     });
     await p.route(frameUrl + "*.jpg", async r => {
@@ -82,7 +87,12 @@ async function test(engine) {
         await new Promise(resolve => setTimeout(resolve,13000));
         return r.abort().catch(() => {});
       }
-      if (failExtra) return r.fulfill({status:503,headers:{"Access-Control-Allow-Origin":"*"}});
+      if (r.request().url().endsWith("tmdb-movie-102-0-reference.jpg")) {
+        if (interruption === "disconnect") return r.abort("connectionreset");
+        if (interruption === "gone") return r.fulfill({status:404, headers:{"Access-Control-Allow-Origin":"*"}});
+      }
+      if (failExtra && r.request().url().endsWith("tmdb-tv-123-3-reference.jpg"))
+        return r.fulfill({status:503,headers:{"Access-Control-Allow-Origin":"*"}});
       const image = r.request().url().endsWith("other.jpg") ? "public/posters/film-interstellar.jpg" : refImage;
       return r.fulfill({path:image,headers:{"Access-Control-Allow-Origin":"*"}});
     });
@@ -110,7 +120,7 @@ async function test(engine) {
     // One title would appear to win outright if the check ignored its slow rival.
     if (slow) hold = "tmdb-movie-102-0-reference.jpg";
     await button("Popular");
-    const resume = async (suffix, message) => {
+    const resume = async (suffix, message, matched = false) => {
       await panel.getByRole("heading",{name:"Check paused"}).waitFor();
       await panel.getByText("1 image left in this check.").waitFor();
       const before = downloads.length;
@@ -120,7 +130,7 @@ async function test(engine) {
       await noOverflow(p);
       await button("Resume check");
       await panel.getByText(message).waitFor();
-      assert.equal(await field.inputValue(),"Unconfirmed title");
+      if (!matched) assert.equal(await field.inputValue(),"Unconfirmed title");
       assert.equal(downloads.length,before+1);
       assert.equal(groups.length,metadata);
       assert(downloads.at(-1).endsWith(suffix));
@@ -163,6 +173,26 @@ async function test(engine) {
     await noOverflow(p);
     await button("Search another title");
     extended = true;
+    // A missing catalogue batch must not advance paging or start downloads.
+    downloads.length = 0;
+    for (interruption of ["provider","missing"]) {
+      await button("Popular");
+      await panel.getByText(/Some titles couldn’t be checked/).waitFor();
+      assert.equal(downloads.length,0);
+    }
+    interruption = "gone";
+    await button("Popular");
+    await panel.getByText(/Some images are unavailable/).waitFor();
+    assert.equal(await panel.getByRole("button",{name:"Resume check"}).count(),0);
+    // Losing one of two shared stills must never select the other edition.
+    downloads.length = 0;
+    interruption = "disconnect";
+    await button("Popular");
+    await panel.getByText(/The download stopped/).waitFor();
+    assert.equal(downloads.length,27);
+    interruption = "";
+    await resume("tmdb-movie-102-0-reference.jpg","Checked 9 popular titles.");
+    await panel.getByRole("heading",{name:"No clear match"}).waitFor();
     await button("Saved");
     await extra.waitFor();
     const first = groups.length;
@@ -170,10 +200,10 @@ async function test(engine) {
     await query.fill("Unconfirmed title");
     failExtra = true;
     await extra.click();
-    await panel.getByText(/Couldn’t load more stills/).waitFor();
+    await panel.getByText(/The download stopped/).waitFor();
     assert.equal(await query.inputValue(),"Unconfirmed title");
     failExtra = false;
-    await extra.click();
+    await resume("tmdb-tv-123-3-reference.jpg","QA Series",true);
     await panel.getByText("QA Series",{exact:true}).waitFor();
     assert.equal(groups.length,first);
     await button("Search another title");
@@ -188,12 +218,12 @@ async function test(engine) {
     await enter();
     assert.equal(await panel.getByRole("button",{name:"Saved",exact:true}).count(),0);
     await button("Popular");
-    await panel.getByText(/No stills were available/).waitFor();
+    await panel.getByText(/Some titles couldn’t be checked/).waitFor();
     assert.deepEqual(feeds,["1","0"]);
     assert(!groups.slice(-3).flat().includes("igdb-77"));
     assert.equal(f.writes,0);
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
-    console.log(engine.name(), "PASS saved, popular, optional extra stills, cross-pass ties, paging, retry, reset, Gaming, offline, zero writes and bounded requests");
+    console.log(engine.name(), "PASS saved, popular, optional extra stills, cross-pass ties, paging, disconnect, 503 retry, missing galleries, reset, Gaming, offline, zero writes and bounded requests");
   } catch (e) {
     console.error("State", (await p.locator("body").innerText()).slice(0,400),errors,requests);
     throw e;
