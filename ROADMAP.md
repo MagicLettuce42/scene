@@ -1,20 +1,19 @@
 # Scene roadmap
 
-**29 December 2026** · [Library Search base f98b9a7](https://github.com/MagicLettuce42/scene/commit/f98b9a7624e2a305ebd59e927cd32b0ad1988c74) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
+**29 December 2026** · [Wrapped release 9f301e2](https://github.com/MagicLettuce42/scene/commit/9f301e2df3697862fa43ccbea9586de11eab9c2f) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
 
-## Find the right title in your library
+## Recent releases
 
-Search your library on mobile or desktop. If you saved both versions of *Dune*, add a year to find the right film. Closing its details brings you back to the same filters and scroll position.
+In **Library → Wrapped → Year**, review your annual goals and choose which targets to carry forward. Scene keeps targets you’ve already set for the following year.
 
-| Order | Proposed work | Effort | Why now |
+| Order and version | Feature | Effort | What changed |
 | --- | --- | --- | --- |
 | 1 · 4ad47a98 | Consistent streaming availability | Small | Saved films use the same rules in Smart Collections, Watchlist and the planner. |
 | 2 · 90900546 | Film progress and private bookmarks | Medium | Jump back in now includes paused films. |
 | 3 · 5bdf24df | Find anything in Library | Medium | Imports can add hundreds of titles to browse. |
-| Now · 4 | Goals in Wrapped | Small | People can set annual goals but have to leave the recap to see how they did. |
-| Explore · 5 | Personal game and manga picks | Large | Extend the recommendation explanations Scene already gives films and TV. |
+| 4 · f8eda4b7 | [Goals in Wrapped](https://github.com/MagicLettuce42/scene/pull/36) | Small | See progress against annual goals and carry selected targets forward. |
 
-The order and effort estimates are proposals. Library search and Wrapped can ship independently. [Screenshot recognition](#search-by-screenshot) has a separate test plan.
+The remaining [Search by Screenshot checks](#search-by-screenshot) cover real devices and the accuracy of visual matches.
 
 ## Released
 
@@ -45,25 +44,12 @@ The original test used a saved 90-minute film with a 25-hour-old Netflix listing
 
 **Release 5bdf24df** · Desktop Chromium and mobile WebKit checked 26 sample rows in two batches. Both returned to the same filtered results after opening a remake. [Import tests](tests/library-import.cjs) cover duplicate prevention and preserving progress.
 
-## Now
-
 ### 4. Put annual goals beside the year in review
 
-- [ ] Add an optional goals section to [Wrapped](app/components/wrapped.tsx). Show finished series separately from watched episodes. Use the same [counting rules](lib/entertainment-goals.ts) as Library and offer to copy selected targets into the next year.
-- [ ] Explain what the [last 3,000 activity changes](lib/activity-history.ts) cover. Flag incomplete periods when known. Respect paused or cleared history and keep imported watches out of this week’s activity.
+- [x] Add an optional goals section to [Wrapped](app/components/wrapped.tsx). Show finished series separately from watched episodes. Use the same [counting rules](lib/entertainment-goals.ts) as Library and offer to copy selected targets into the next year.
+- [x] Explain what the [last 3,000 activity changes](lib/activity-history.ts) cover. Flag incomplete periods when known. Respect paused or cleared history and keep imported watches out of this week’s activity.
 
-**Release check** — A whole-series finish counts once in Goals, Wrapped and the [Weekly Digest](lib/weekly-digest.ts) for the relevant periods. A January correction reverses a December finish. Copying goals preserves existing next-year targets.
-
-## Explore
-
-### 5. Give game and manga picks a reason
-
-[For You](lib/personal-recommendations.ts) can explain a suggestion using a film or series someone liked. The [game and manga shelves](app/components/media-shelves.tsx) use platforms and catalogue selections. Start with a small optional **More like this** shelf after a member finishes a game or manga.
-
-- [ ] Trial games first using genre and platform. Explain the connection in one line and let members dismiss the suggestion. Exclude editions already in My games and respect Gaming off.
-- [ ] Check whether reliable manga categories are available before extending the trial. The [current manga record](lib/manga-state.ts) has no genre field. Keep general discovery available when there’s too little evidence.
-
-**Trial check** — With Gaming off, no game suggestion appears. A dismissed title stays hidden after refresh. Testers can explain each suggested connection. Keep the shelf optional in [Home settings](app/components/home-settings.tsx).
+**Release f8eda4b7** · [Tests](tests/entertainment-goals.cjs) cover whole-series finishes, corrections across years and protection of existing targets. Desktop Chromium and mobile WebKit passed the copy and cancel flows with test accounts.
 
 ## Search by Screenshot
 
@@ -111,6 +97,8 @@ The four stages of the previous roadmap are complete. [Search by Screenshot](#se
 | Returning and new members | [Weekly Digest](https://github.com/MagicLettuce42/scene/pull/27) and [Letterboxd and IMDb imports](https://github.com/MagicLettuce42/scene/pull/28). |
 
 ### Shelved
+
+[More like this](https://github.com/MagicLettuce42/scene/pull/37) was closed without merging. The existing Games for you and Manga picks shelves stay in place.
 
 [Tonight by time available](https://github.com/MagicLettuce42/scene/pull/34) was closed without merging. The existing Tonight picker and calendar planner stay in place.
 
