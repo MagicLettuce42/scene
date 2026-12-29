@@ -149,8 +149,8 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       if (signal.aborted) return;
       const offset = scan.offsets?.[pool] ?? 0;
       const group = review?.group ?? items.slice(offset, offset + batchSize);
-      setBusy("Comparing stills…");
-      const { reference, count, more: stills, added } = await compareResults(scan.grid, group, signal, {
+      setBusy(review?.stills.pause ? "Finishing the check…" : "Comparing stills…");
+      const { reference, count, more: stills, added, extra, timedOut } = await compareResults(scan.grid, group, signal, {
         mode: "stills", review: review?.stills,
         progress(finished, total) {
           if (!signal.aborted) report({ finished, total });
@@ -158,17 +158,24 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       });
       if (signal.aborted) return;
       const found = reference && group.find(item => item.id === reference.id);
-      const more = offset + group.length < items.length;
+      const next = offset + group.length;
+      const offsets = review || (timedOut && !stills) ? scan.offsets : {
+        ...scan.offsets, [pool]: (count || stills) && next < items.length ? next : 0,
+      };
       const label = pool === "saved" ? "saved" : "popular";
       const summary = count + " " + label + (count === 1 ? " title" : " titles");
+      const retry = extra && !added && !found && review
+        ? { ...review, stills: { ...review.stills, pause: undefined } } : undefined;
       setScan({ ...scan, reference, items: found ? [found] : undefined,
         popularItems: pool === "popular" ? items : scan.popularItems,
-        review: stills ? { pool, group, stills } : review && !added ? review : undefined,
-        offsets: review ? scan.offsets : { ...scan.offsets, [pool]: count && more ? offset + group.length : 0 },
+        review: stills ? { pool, group, stills } : retry,
+        offsets,
         compared: pool,
-        notice: !count ? "No stills were available. Try again or search by title." :
-          review && !added ? "Couldn’t load more stills. Try again or search by title." :
-          found ? undefined : "Checked " + summary + (review ? ", including extra stills." : ".") +
+        notice: stills?.pause ? "Some images took too long to load. Resume to check just the ones left." :
+          timedOut ? "The catalogue took too long to respond. Try again or search by title." :
+          !count ? "No stills were available. Try again or search by title." :
+          extra && !added ? "Couldn’t load more stills. Try again or search by title." :
+          found ? undefined : "Checked " + summary + (extra ? ", including extra stills." : ".") +
             (count < group.length ? " Some stills were unavailable." : ""),
       });
     } catch {
@@ -184,12 +191,14 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
     select(0); toggleCompare(false);
   }
   const review = scan.review;
+  const pending = review?.stills.pause?.pending.length;
   const stillOptions = scan.grid && hasDetail(scan.grid) && <div className="ss-stills">
     {review && <>
       <button type="button" className="ss-more-stills" onClick={() => void checkStills(review.pool, review)}>
-        <ScanLine size={17}/>Check more stills
+        <ScanLine size={17}/>{pending ? "Resume check" : "Check more stills"}
       </button>
-      <small>Try up to 3 more shots per title in this group.</small>
+      <small>{pending ? pending + (pending === 1 ? " image left" : " images left") + " in this check." :
+        "Try up to 3 more shots per title in this group."}</small>
     </>}
     <h4>{review ? "Or check other titles" : "Compare without a title"}</h4>
     <div>
@@ -259,7 +268,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
           <div className="ss-actions">{actions(match)}</div>
           <button type="button" className="ss-edit" onClick={edit}>Search another title</button>
         </div> : scan.src ? <form className="ss-review" onSubmit={e => { e.preventDefault(); void search(); }}>
-          <h3><SearchX size={22}/>{scan.items ? "No results for that title" : scan.hints?.length && !scan.compared ? "Check the title" : "No clear match"}</h3>
+          <h3><SearchX size={22}/>{pending ? "Check paused" : scan.items ? "No results for that title" : scan.hints?.length && !scan.compared ? "Check the title" : "No clear match"}</h3>
           {scan.notice && <p role="status">{scan.notice}</p>}
           {!scan.hints?.length && stillOptions}
           <p>{scan.hints?.length ? "Review the suggestion and remove any private text before searching." :

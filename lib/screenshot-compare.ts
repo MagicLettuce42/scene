@@ -7,7 +7,12 @@ const allowed = /^https:\/\/(?:image\.tmdb\.org\/t\/p\/w(?:185|300)|images\.igdb
 const maxBytes = 750_000;
 
 type Thumbnail = { id: string; src: string };
-export type StillsReview = { remaining: Thumbnail[]; refs: Reference[] };
+export type StillsReview = {
+  refs: Reference[];
+  remaining: Thumbnail[];
+  // A pause resumes the same pass. A normal review starts the optional extra pass.
+  pause?: { pending: Thumbnail[]; extra: boolean; base: number };
+};
 
 // Never send image data or descriptors. Each authenticated request uses at
 // most three public IDs. Use the title backdrop when extra stills are offline.
@@ -26,7 +31,7 @@ async function thumbnails(items: Item[], signal: AbortSignal, visual: boolean) {
     // existing cover, backdrop and up to four stills.
     const images = visual ? [backdrop, ...stills, poster] : [poster, backdrop, ...stills.slice(0, 4)];
     const unique = new Set(images.filter((src): src is string => typeof src === "string" && allowed.test(src)));
-    return [...unique].slice(0, 6).map((src, i) => ({ id: item.id, src, later: visual && i >= 3 }));
+    return [...unique].slice(0, 6).map((src, i) => ({ id: item.id, src, position: i }));
   });
 }
 
@@ -56,6 +61,9 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
   signal.addEventListener("abort", stop, { once: true });
   const timer = setTimeout(stop, visual ? 12000 : 4500);
   const review = options?.review;
+  const pause = review?.pause;
+  const extra = pause?.extra ?? !!review;
+  const base = pause?.base ?? review?.refs.length ?? 0;
   // Keep the first set in contention. A close runner-up from either pass
   // must still prevent an ambiguous identification.
   const refs: Reference[] = review ? [...review.refs] : [];
@@ -63,17 +71,27 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
     const queue: Thumbnail[] = [], remaining: Thumbnail[] = [];
     if (review) {
       // Reuse the validated URLs from this group's existing metadata requests.
-      for (const row of review.remaining) {
+      remaining.push(...review.remaining);
+      for (const row of pause?.pending ?? review.remaining) {
         if (allowed.test(row.src) && chosen.some(item => item.id === row.id)) queue.push(row);
       }
     } else {
       const groups = [];
       for (let i = 0; i < chosen.length; i += 3)
         groups.push(thumbnails(chosen.slice(i, i + 3), reader.signal, visual));
-      for (const { id, src, later } of (await Promise.all(groups)).flat()) {
-        (later ? remaining : queue).push({ id, src });
+      const rows = (await Promise.all(groups)).flat();
+      signal.throwIfAborted();
+      // If the metadata itself timed out we cannot know the full group.
+      if (visual && reader.signal.aborted)
+        return { reference: null, count: 0, added: 0, more: undefined, extra, timedOut: true };
+      // Give every title one turn before starting its second or third image.
+      if (visual) rows.sort((a, b) => a.position - b.position);
+      for (const { id, src, position } of rows) {
+        (visual && position >= 3 ? remaining : queue).push({ id, src });
       }
     }
+    // Includes in-flight requests, which are no longer in the work queue.
+    const pending = new Set(queue);
     const total = queue.length;
     let finished = 0;
     async function compareNext() {
@@ -85,20 +103,28 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
           const blob = await response.blob();
           if (blob.size > maxBytes || reader.signal.aborted) continue;
           const sample = await readFrame(new File([blob], "art"));
-          if (hasDetail(sample.grid)) refs.push({ ...row, grid: sample.grid });
+          if (!reader.signal.aborted && hasDetail(sample.grid)) refs.push({ ...row, grid: sample.grid });
         } catch { /* Skip unavailable thumbnails without losing the text result. */ }
         finally {
-          if (!reader.signal.aborted) options?.progress(++finished, total);
+          if (!reader.signal.aborted) {
+            pending.delete(row);
+            options?.progress(++finished, total);
+          }
         }
       }
     }
     await Promise.all([compareNext(), compareNext(), compareNext()]);
     signal.throwIfAborted();
     const count = new Set(refs.map(row => row.id)).size;
+    const added = refs.length - base;
+    // A still that has not arrived yet could tie the current best result.
+    if (visual && pending.size) {
+      const more: StillsReview = { refs, remaining, pause: { pending: [...pending], extra, base } };
+      return { reference: null, count, more, added, extra, timedOut: true };
+    }
     const reference = hasDetail(grid) ? compareFrames(grid, refs) : null;
-    const more = !reference && count && remaining.length ? { remaining, refs } : undefined;
-    const added = refs.length - (review?.refs.length ?? 0);
-    return { reference, count, more, added };
+    const more: StillsReview | undefined = !extra && !reference && count && remaining.length ? { remaining, refs } : undefined;
+    return { reference, count, more, added, extra, timedOut: false };
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", stop);

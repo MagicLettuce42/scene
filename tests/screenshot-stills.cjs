@@ -38,6 +38,9 @@ async function test(engine) {
     const groups = [], feeds = [];
     const downloads = [];
     let offline = false, extended = false, failExtra = false;
+    // Optional because each interruption exercises the full 12-second deadline.
+    const slow = process.env.SCENE_TEST_SLOW_STILLS === "1";
+    let hold = "";
     await p.route("**/api/search/popular?*", r => {
       const params = new URL(r.request().url()).searchParams;
       feeds.push(params.get("gaming"));
@@ -71,9 +74,14 @@ async function test(engine) {
       }
       return r.fulfill({json:{frames}});
     });
-    await p.route(frameUrl + "*.jpg", r => {
+    await p.route(frameUrl + "*.jpg", async r => {
       assert(!r.request().headers().authorization);
       downloads.push(r.request().url());
+      if (hold && r.request().url().endsWith(hold)) {
+        hold = "";
+        await new Promise(resolve => setTimeout(resolve,13000));
+        return r.abort().catch(() => {});
+      }
       if (failExtra) return r.fulfill({status:503,headers:{"Access-Control-Allow-Origin":"*"}});
       const image = r.request().url().endsWith("other.jpg") ? "public/posters/film-interstellar.jpg" : refImage;
       return r.fulfill({path:image,headers:{"Access-Control-Allow-Origin":"*"}});
@@ -99,20 +107,43 @@ async function test(engine) {
     await button("Search another title");
     extended = true;
     downloads.length = 0;
+    // One title would appear to win outright if the check ignored its slow rival.
+    if (slow) hold = "tmdb-movie-102-0-reference.jpg";
     await button("Popular");
+    const resume = async (suffix, message) => {
+      await panel.getByRole("heading",{name:"Check paused"}).waitFor();
+      await panel.getByText("1 image left in this check.").waitFor();
+      const before = downloads.length;
+      const metadata = groups.length;
+      const field = panel.getByRole("textbox",{name:"Title to search"});
+      await field.fill("Unconfirmed title");
+      await noOverflow(p);
+      await button("Resume check");
+      await panel.getByText(message).waitFor();
+      assert.equal(await field.inputValue(),"Unconfirmed title");
+      assert.equal(downloads.length,before+1);
+      assert.equal(groups.length,metadata);
+      assert(downloads.at(-1).endsWith(suffix));
+      assert(downloads.slice(0,before).includes(downloads.at(-1)));
+    };
+    if (slow) await resume("tmdb-movie-102-0-reference.jpg","Checked 9 popular titles.");
     await panel.getByText("Checked 9 popular titles.").waitFor();
     await panel.getByRole("heading",{name:"No clear match"}).waitFor();
-    assert.equal(downloads.length,27);
+    assert.equal(downloads.length,slow ? 28 : 27);
+    assert.equal(new Set(downloads).size,27);
+    assert(downloads.slice(0,9).every(url => url.includes("-0-")));
     assert(downloads.every(url => /-[012]-/.test(url)));
     const extra = panel.getByRole("button",{name:"Check more stills"});
     await extra.waitFor();
     await noOverflow(p);
     await p.setViewportSize({width:320,height:670});
     await noOverflow(p);
+    if (slow) hold = "tmdb-movie-100-3-reference.jpg";
     await extra.click();
+    if (slow) await resume("tmdb-movie-100-3-reference.jpg","Checked 9 popular titles, including extra stills.");
     await panel.getByText("Checked 9 popular titles, including extra stills.").waitFor();
     await panel.getByRole("heading",{name:"No clear match"}).waitFor();
-    assert.equal(downloads.length,54);
+    assert.equal(downloads.length,slow ? 56 : 54);
     assert.equal(new Set(downloads).size,54);
     assert.equal(await extra.count(),0);
     assert.equal(groups.length,4);

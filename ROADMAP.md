@@ -65,7 +65,7 @@ After a miss in **Saved** or **Popular**, choose **Check more stills** if extra 
 - [x] Compare six references against the original three without increasing the [per-action limits](lib/screenshot-compare.ts). Each check fetches up to 27 thumbnails with three simultaneous downloads. The optional second check reuses catalogue URLs and keeps the first comparisons, so overlapping editions can still produce **No clear match**.
 - [x] Check the positions of light and dark areas before accepting a colour match. This rejected an incorrect match between two dark scenes when the right film was absent. Trim narrow black bars at the sides of a screenshot.
 - [x] Compare different moments from two NASA TV launches and a gameplay clip. Both browsers matched 30 of 108 frames on the first check and 49 with extra stills. They missed 59, returned no wrong titles and declined all 108 trials with the right title absent.
-- [ ] Let people finish a timed-out stills check without downloading completed images again. At a simulated 1.6 seconds per thumbnail, the first and last titles shared a still. Both browsers picked the first title before reaching the last.
+- [ ] Review **Resume check** for interrupted still comparisons on mobile and desktop.
 - [ ] Test on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Check remakes with similar artwork and interrupted downloads. Keep screenshot processing on the device.
 
 The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
@@ -88,10 +88,16 @@ The [capture checks](tests/screenshot-captures.cjs) use smaller JPEG references 
 
 Timings cover local decoding and comparison with seven prepared thumbnails in one run. They exclude downloads, text recognition and UI time. In the separate Chromium artwork test, matches with side bars rose from 7/75 to 74/75. The previous four variations stayed at 297/300. No wrong titles were returned.
 
+### In review · Resume interrupted checks
+
+On a slow connection, the first and ninth titles shared the same still. With a simulated 1.6 seconds per image, release `b6ac97c1` named the first title after checking only six. The draft requests one image from every title before the second round. If the 12-second image check runs out of time, **Check paused** shows how many images remain. Choose **Resume check** to finish the same selection. Completed comparisons stay in memory until the check ends, the screenshot is replaced or the session changes.
+
+In the same test both browsers paused after 18 of 27 images. Resuming took about 4.9 seconds and returned **No clear match**. With a 300 ms delay per image, the full first check took 3.3–3.4 seconds. These are single runs with controlled response delays and fixture accounts. Physical iPhone, Wi-Fi and mobile data measurements remain open.
+
 <details>
 <summary>Reproduce the screenshot checks and see media credits</summary>
 
-Run [the artwork checks](tests/screenshot-match.cjs) and [the variation checks](tests/screenshot-variations.cjs) with the same compiled CommonJS fixture directory as the browser suite. Include `lib/screenshot-compare.ts`, `app/api/search/frames/route.ts` and `app/api/search/popular/route.ts` in the compilation. When new posters or game art arrive, run `node scripts/index-screenshots.cjs <fixture-directory>` from the project root and recompile before testing. [Provider checks](tests/screenshot-frames.cjs) and [browser checks](tests/screenshot-search.cjs) use fixture accounts and provider responses. Run [the stills flow](tests/screenshot-stills.cjs) with `SCENE_TEST_WEBKIT=1` to include mobile WebKit.
+Run [the artwork checks](tests/screenshot-match.cjs) and [the variation checks](tests/screenshot-variations.cjs) with the same compiled CommonJS fixture directory as the browser suite. Include `lib/screenshot-compare.ts`, `app/api/search/frames/route.ts` and `app/api/search/popular/route.ts` in the compilation. When new posters or game art arrive, run `node scripts/index-screenshots.cjs <fixture-directory>` from the project root and recompile before testing. [Provider checks](tests/screenshot-frames.cjs) and [browser checks](tests/screenshot-search.cjs) use fixture accounts and provider responses. Run [the stills flow](tests/screenshot-stills.cjs) with `SCENE_TEST_WEBKIT=1` to include mobile WebKit. Set `SCENE_TEST_SLOW_STILLS=1` to hold a competing thumbnail past the real deadline during each pass. The test verifies that only the unfinished image is requested again.
 
 To repeat the optional film test, download the [Big Buck Bunny trailer](https://download.blender.org/peach/trailer/trailer_400p.ogg) and [Sintel trailer](https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4) into a local `frames` directory. Both are © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). These commands sample and resize the frames locally. Keep the media outside the repository and replace `$QA` with the compiled fixture directory.
 
@@ -103,6 +109,17 @@ SCENE_TEST_WEBKIT=1 node tests/screenshot-open-films.cjs "$QA" frames
 ```
 
 The 108-frame check uses NASA TV’s [STS-114](https://commons.wikimedia.org/wiki/File:STS-114-launch-Jul26-2005.ogv) and [STS-115](https://commons.wikimedia.org/wiki/File:STS-115-Launch-September-9-2006.ogv) launches and [Anarch gameplay](https://commons.wikimedia.org/wiki/File:Anarch_-_Level_1_sample_gameplay.webm) captured by KittyTeggie. For each clip, take a reference every 15 seconds starting at 7.5 seconds. Compare screenshots 0.5, 3 and 6.5 seconds before and after each of the six references. Start with alternate references, then include the others after a miss. The TV clips went from 24/72 to 42/72 and gameplay from 6/36 to 7/36. All comparisons were local.
+
+To run the [different-moment checks](tests/screenshot-moments.cjs), save the original NASA clips as `frames/sts114.video` and `frames/sts115.video`. Use the Wikimedia 480p VP9 transcode for `frames/anarch.video`. Keep all three files outside version control.
+
+```sh
+for clip in sts114 sts115 anarch
+do
+  mkdir -p "frames/$clip"
+  ffmpeg -i "frames/$clip.video" -an -t 90 -vf "fps=2,scale=384:-2" -start_number 0 -q:v 2 "frames/$clip/%03d.jpg"
+done
+SCENE_TEST_WEBKIT=1 node tests/screenshot-moments.cjs "$QA" frames
+```
 
 For the capture checks, save the linked original images under the following paths. Run `SCENE_TEST_WEBKIT=1 node tests/screenshot-captures.cjs "$QA" frames`. The test resizes, pads, crops and recompresses them in memory. It also uses the two existing *Resident Evil 4* covers.
 
