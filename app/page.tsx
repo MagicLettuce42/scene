@@ -1715,7 +1715,9 @@ function Catalogue({ library, regionDestination, onRegionChange }: {
               {displayedHomeSections.map((id) => (
                   <div key={id} className="home-section">
                     {id === "manga" || id === "reading" || id === "games" ? (
-                      <Suspense fallback={<Skeletons row count={6} label="Loading your picks…" />}><MediaShelf kind={id} collection={library.manga} onManga={library.updateManga} onViewAll={()=>{setMangaInitialTab(id==="reading"?"mine":"explore");navigate(id==="games"?"gaming":"manga");}} onGame={setGameStatus} gameCollection={library.games} platforms={library.gamingPlatforms}/></Suspense>
+                      <Suspense fallback={<Skeletons row count={6} label="Loading your picks…" />}><MediaShelf kind={id} collection={library.manga} onManga={library.updateManga} onViewAll={()=>{setMangaInitialTab(id==="reading"?"mine":"explore");navigate(id==="games"?"gaming":"manga");}} onGame={setGameStatus} gameCollection={library.games} platforms={library.gamingPlatforms}
+                        gamingEnabled={library.gamingEnabled} gameDetails={library.gameDetails} personal={library.home.similarPicks}
+                        dismissed={library.dismissedPicks} onDismiss={library.dismissPick} /></Suspense>
                     ) : id === "arrivals" || id === "leaving" ? (
                       <ServiceActivity formats={homeFormats}
                         mode={id === "arrivals" ? "new" : "leaving"}

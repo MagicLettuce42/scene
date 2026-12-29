@@ -1,4 +1,17 @@
-import {cleanManga,type Manga} from './manga-state';
+import {cleanManga,mangaGenres,type Manga} from './manga-state';
+
+const labels = new Map(mangaGenres.map(label => [label.toLowerCase().replaceAll(" ", "-"), label]));
+type Category = { id?: string; type?: string; attributes?: { slug?: string } };
+function categoryIndex(included: unknown) {
+  const genres = new Map<string, string>();
+  if (Array.isArray(included)) for (const category of included as Category[]) {
+    if (category?.type !== "categories" || typeof category.id !== "string") continue;
+    const label = labels.get(category.attributes?.slug || "");
+    if (label) genres.set(category.id, label);
+  }
+  return (refs: unknown) => Array.isArray(refs) ? refs.flatMap(ref =>
+    ref?.type === "categories" && genres.has(ref.id) ? [genres.get(ref.id)] : []) : [];
+}
 const cache=new Map<string,{at:number;data:{manga:Manga[];hasMore:boolean;page:number}}>(),pending=new Map<string,Promise<any>>();
 let nextRequest=0;
 export async function searchManga(query:string,page=1){
@@ -6,9 +19,18 @@ export async function searchManga(query:string,page=1){
  if(pending.has(key))return pending.get(key);
  const task=(async()=>{if(nextRequest-Date.now()>3000)throw Error("Manga catalogue is busy.");const start=Math.max(Date.now(),nextRequest);nextRequest=start+1100;if(start>Date.now())await new Promise(r=>setTimeout(r,start-Date.now()));
  const params=new URLSearchParams({'page[limit]':'12','page[offset]':String((page-1)*12)});if(query)params.set('filter[text]',query);else params.set('sort','-userCount');
- const response=await fetch('https://kitsu.app/api/edge/manga?'+params,{headers:{Accept:'application/vnd.api+json'},signal:AbortSignal.timeout(12000)});
+ const request=(query:URLSearchParams)=>fetch("https://kitsu.app/api/edge/manga?"+query,{
+   headers:{Accept:"application/vnd.api+json"},signal:AbortSignal.timeout(12000)
+ });
+ const enriched = new URLSearchParams(params);
+ enriched.set("include","categories");
+ enriched.set("fields[categories]","title,slug");
+ let response=await request(enriched);
+ // Keep ordinary search available if this endpoint stops supporting category inclusion.
+ if (response.status === 400 || response.status === 422) response=await request(params);
  if(!response.ok)throw Error('Manga catalogue could not connect. Try again shortly.');const body:any=await response.json();if(!Array.isArray(body.data))throw Error('Manga catalogue response was incomplete.');
- const manga:Manga[]=body.data.filter((r:any)=>r.type==='manga'&&r.attributes?.ageRating!=='R18'&&r.attributes?.nsfw!==true).map((r:any)=>{const a=r.attributes;return cleanManga({id:'kitsu-'+r.id,name:a.canonicalTitle||a.titles?.en||a.titles?.en_jp,slug:a.slug,summary:a.synopsis,poster:a.posterImage?.medium||a.posterImage?.original||null,chapters:a.chapterCount,volumes:a.volumeCount,publication:a.status,startDate:a.startDate});}).filter((m:Manga|null):m is Manga=>!!m);
+ const genresFor=categoryIndex(body.included);
+ const manga:Manga[]=body.data.filter((r:any)=>r.type==='manga'&&r.attributes?.ageRating!=='R18'&&r.attributes?.nsfw!==true).map((r:any)=>{const a=r.attributes;return cleanManga({id:'kitsu-'+r.id,genres:genresFor(r.relationships?.categories?.data),name:a.canonicalTitle||a.titles?.en||a.titles?.en_jp,slug:a.slug,summary:a.synopsis,poster:a.posterImage?.medium||a.posterImage?.original||null,chapters:a.chapterCount,volumes:a.volumeCount,publication:a.status,startDate:a.startDate});}).filter((m:Manga|null):m is Manga=>!!m);
  const data={manga,page,hasMore:page<50&&!!body.links?.next};if(cache.size>=100)cache.delete(cache.keys().next().value!);cache.set(key,{at:Date.now(),data});return data;})();pending.set(key,task);try{return await task;}finally{pending.delete(key);}
 }
 

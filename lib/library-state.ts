@@ -64,6 +64,7 @@ export type LibraryDocument = {
     sharePerformance?: boolean;
     spoilerFree?: boolean;
     progressNotes?: ProgressNote[];
+    dismissedPicks?: string[];
     weeklyDigest?: boolean;
     goals?: YearlyGoals;
     gameProgress?: GameStatsById;
@@ -84,6 +85,7 @@ export type LibraryDocument = {
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
   | FilmPlaceChange
+  | { type: "dismiss-pick"; key: string; value: boolean }
   | { type: "weekly-digest"; value: boolean }
   | GoalChange
   | GameProgressChange
@@ -147,6 +149,14 @@ export const emptyLibrary = (): LibraryDocument => ({ entries: {}, services: {},
 export function titleKey(t: Title) {
   return t.tmdbId ? `tmdb-${t.kind}-${t.tmdbId}` : t.imdbId ? `imdb-${t.imdbId}` : t.id;
 }
+function validPickKey(key: unknown): key is string {
+  return typeof key === "string" && (/^manga:kitsu-[1-9]\d{0,9}$/.test(key) ||
+    (key.startsWith("game:") && isGameId(key.slice(5))));
+}
+function readDismissedPicks(value: unknown): string[] {
+  return Array.isArray(value) ? [...new Set(value.filter(validPickKey))].slice(-500) : [];
+}
+
 export function applyOperations(source: LibraryDocument, operations: LibraryOperation[], saveDay?: string): LibraryDocument {
   const doc = {
     manga: cleanMangaCollection(source.manga),
@@ -216,7 +226,8 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       if (op.fields === null) delete doc.manga[id];
       else {
         if (!old && Object.keys(doc.manga).length >= 500) throw Error("You can track up to 500 manga.");
-        doc.manga[id] = { manga: op.manga, progress: {
+        const manga = !op.manga.genres && old?.manga.genres ? { ...op.manga, genres: old.manga.genres } : op.manga;
+        doc.manga[id] = { manga, progress: {
           ...(old?.progress || { status: "planned", chapters: 0, volumes: 0 }), ...op.fields,
         } };
       }
@@ -302,6 +313,12 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
     }
     if (op.type === "guide-progress") {
       doc.gameGuides = applyGuideChange(doc.gameGuides, op);
+      continue;
+    }
+    if (op.type === "dismiss-pick") {
+      const keys = readDismissedPicks(doc.preferences.dismissedPicks).filter(k => k !== op.key);
+      if (op.value) keys.push(op.key);
+      doc.preferences.dismissedPicks = keys.slice(-500);
       continue;
     }
     if (op.type === "gaming") {
@@ -463,6 +480,7 @@ export function projectLibrary(doc: LibraryDocument) {
       .map((p) => p.id),
     manga: cleanMangaCollection(doc.manga),
     games: cleanGameCollection(doc.games),
+    dismissedPicks: readDismissedPicks(doc.preferences?.dismissedPicks),
     weeklyDigest: doc.preferences?.weeklyDigest === true,
     goals: readGoals(doc.preferences?.goals),
     gameProgress: readGameProgress(doc.preferences?.gameProgress),
@@ -693,6 +711,11 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
       if (!guide || !validProgress(guide, op.values) ||
           (op.replace !== undefined && typeof op.replace !== "boolean")) return null;
       operations.push({ type: "guide-progress", guide: guide.id, values: op.values, replace: op.replace === true });
+      continue;
+    }
+    if (op?.type === "dismiss-pick") {
+      if (!validPickKey(op.key) || typeof op.value !== "boolean") return null;
+      operations.push({ type: "dismiss-pick", key: op.key, value: op.value });
       continue;
     }
     if (op?.type === "gaming") {

@@ -63,6 +63,13 @@ export default function HomeSettings({
         <button className="button secondary" onClick={()=>onChange({formats:["manga"],sections:["manga","reading",...value.sections.filter(id=>id!=="manga"&&id!=="reading")],hidden:value.sections.filter(id=>id!=="manga"&&id!=="reading")})}>Manga focus</button>
         <button className="button secondary" onClick={()=>onChange({formats:defaultHome().formats,hidden:gamingEnabled?[]:["games"]})}>Everything</button>
       </div>
+      <label className="seasonal-setting">
+        <input type="checkbox" checked={value.similarPicks}
+          onChange={e => onChange({ similarPicks: e.target.checked })} />
+        <span><strong>More like this</strong>
+          <small>Use finished titles to suggest similar picks. Choose {gamingEnabled ? "Games for you or Manga picks" : "Manga picks"} below to see them on Home.</small>
+        </span>
+      </label>
       <h3>Home sections</h3>
       <p className="fine-print">Choose what appears and move shelves into your preferred order. Your first two sections appear below Jump back in. Find the others under More to explore. Saved titles appear when nothing is in progress. Episode tracking is in Watchlist → Watching. Enable Gaming in your account to add games.</p>
       <ol className="home-section-order">

@@ -407,6 +407,7 @@ export function useLibrarySync(account: Account) {
     setGuideProgress: (guide: Guide["id"], values: GuideProgress, replace = false) =>
       enqueue([{ type: "guide-progress", guide, values, replace }]),
     setGaming: (value: boolean) => enqueue([{ type: "gaming", value }]),
+    dismissPick: (key: string, value: boolean) => enqueue([{ type: "dismiss-pick", key, value }]),
     setGamePlatform: (key: GamePlatform, value: boolean) => enqueue([{ type: "game-platform", key, value }]),
     setGameStatus: (id: string, value: GameStatus | null, game?: Game) => {
       const doc = visible(envelope.current), previous = doc.gameDetails?.[id];
