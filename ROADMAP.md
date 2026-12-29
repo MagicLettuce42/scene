@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**29 December 2026** · [Wrapped release 9f301e2](https://github.com/MagicLettuce42/scene/commit/9f301e2df3697862fa43ccbea9586de11eab9c2f) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
+**29 December 2026** · [Screenshot search release 869720d](https://github.com/MagicLettuce42/scene/commit/869720d78d8e0e8d96d34cb3a367cbcee677552f) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
 
 ## Recent releases
 
-In **Library → Wrapped → Year**, review your annual goals and choose which targets to carry forward. Scene keeps targets you’ve already set for the following year.
+In **Search → Search by screenshot**, try **Saved** or **Popular**. If the first comparison misses, choose **Check more stills** where available.
 
 | Order and version | Feature | Effort | What changed |
 | --- | --- | --- | --- |
@@ -12,6 +12,7 @@ In **Library → Wrapped → Year**, review your annual goals and choose which t
 | 2 · 90900546 | Film progress and private bookmarks | Medium | Jump back in now includes paused films. |
 | 3 · 5bdf24df | Find anything in Library | Medium | Imports can add hundreds of titles to browse. |
 | 4 · f8eda4b7 | [Goals in Wrapped](https://github.com/MagicLettuce42/scene/pull/36) | Small | See progress against annual goals and carry selected targets forward. |
+| 5 · b6ac97c1 | [Search by Screenshot](https://github.com/MagicLettuce42/scene/pull/38) | Small | Recognise narrow black side bars, reject weak colour matches and offer a second check. |
 
 The remaining [Search by Screenshot checks](#search-by-screenshot) cover real devices and the accuracy of visual matches.
 
@@ -55,13 +56,17 @@ The original test used a saved 90-minute film with a 25-hour-old Netflix listing
 
 [Image search](https://github.com/MagicLettuce42/scene/pull/30) and [Saved and Popular comparisons](https://github.com/MagicLettuce42/scene/pull/31) shipped on mobile and desktop. Confirmed text searches the wider catalogue. Visual comparison checks up to nine supported titles at a time, with up to three images per title. Screenshots stay on the device.
 
-### In review · More reliable visual matches
+### More reliable visual matches
+
+**Release b6ac97c1** · The live mobile and desktop app passed the [stills checks](tests/screenshot-stills.cjs) in Chromium and mobile WebKit with fixture accounts and catalogue responses. This covered extra stills, a tie across checks, paging, failed downloads and retrying. No library writes occurred.
 
 After a miss in **Saved** or **Popular**, choose **Check more stills** if extra images are available. This checks up to three more images per title from the same group. **More saved** and **More popular** move to the next group. Both actions leave the title field editable.
 
 - [x] Compare six references against the original three without increasing the [per-action limits](lib/screenshot-compare.ts). Each check fetches up to 27 thumbnails with three simultaneous downloads. The optional second check reuses catalogue URLs and keeps the first comparisons, so overlapping editions can still produce **No clear match**.
 - [x] Check the positions of light and dark areas before accepting a colour match. This rejected an incorrect match between two dark scenes when the right film was absent. Trim narrow black bars at the sides of a screenshot.
-- [ ] Repeat on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Try additional TV scenes and gameplay from different moments, especially remakes with similar artwork. Keep screenshot processing on the device.
+- [x] Compare different moments from two NASA TV launches and a gameplay clip. Both browsers matched 30 of 108 frames on the first check and 49 with extra stills. They missed 59, returned no wrong titles and declined all 108 trials with the right title absent.
+- [ ] Let people finish a timed-out stills check without downloading completed images again. At a simulated 1.6 seconds per thumbnail, the first and last titles shared a still. Both browsers picked the first title before reaching the last.
+- [ ] Test on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Check remakes with similar artwork and interrupted downloads. Keep screenshot processing on the device.
 
 The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
 
@@ -96,6 +101,8 @@ ffmpeg -i frames/trailer_400p.ogg -vf "fps=2,scale=384:-2" -start_number 0 -q:v 
 ffmpeg -i frames/sintel_trailer-480p.mp4 -vf "fps=2,scale=384:-2" -start_number 0 -q:v 2 frames/sintel/%03d.jpg
 SCENE_TEST_WEBKIT=1 node tests/screenshot-open-films.cjs "$QA" frames
 ```
+
+The 108-frame check uses NASA TV’s [STS-114](https://commons.wikimedia.org/wiki/File:STS-114-launch-Jul26-2005.ogv) and [STS-115](https://commons.wikimedia.org/wiki/File:STS-115-Launch-September-9-2006.ogv) launches and [Anarch gameplay](https://commons.wikimedia.org/wiki/File:Anarch_-_Level_1_sample_gameplay.webm) captured by KittyTeggie. For each clip, take a reference every 15 seconds starting at 7.5 seconds. Compare screenshots 0.5, 3 and 6.5 seconds before and after each of the six references. Start with alternate references, then include the others after a miss. The TV clips went from 24/72 to 42/72 and gameplay from 6/36 to 7/36. All comparisons were local.
 
 For the capture checks, save the linked original images under the following paths. Run `SCENE_TEST_WEBKIT=1 node tests/screenshot-captures.cjs "$QA" frames`. The test resizes, pads, crops and recompresses them in memory. It also uses the two existing *Resident Evil 4* covers.
 
