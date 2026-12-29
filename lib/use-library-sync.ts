@@ -369,7 +369,7 @@ export function useLibrarySync(account: Account) {
     scheduleEvenings: (changes: Change[]) => {
       if (!canSchedule(visible(envelope.current).preferences?.plans || {}, changes)) return false;
       return enqueue(
-        changes.map(({ key, date }) => ({ type: "plan", key, date })),
+        changes.map(({ key, date, minutes }) => ({ type: "plan", key, date, minutes })),
         changes.map(({ key, previous }) => ({ type: "plan", key, date: previous })),
         undefined, undefined, changes
       );
@@ -392,7 +392,8 @@ export function useLibrarySync(account: Account) {
       return enqueue([{ type: "rescue", key, until }], [{ type: "rescue", key, until: previous ?? null }]);
     },
     plan: (key: string, date: string | null) => enqueue([{type: "plan", key, date}],
-      [{type: "plan", key, date: visible(envelope.current).preferences?.plans?.[key] ?? null}]),
+      [{type: "plan", key, date: visible(envelope.current).preferences?.plans?.[key] ?? null,
+        minutes: visible(envelope.current).preferences?.planMinutes?.[key]}]),
     updateManga: (manga: Manga, fields: Partial<MangaProgress> | null) => {
       const previous = visible(envelope.current).manga?.[manga.id];
       return enqueue([{type:"manga-progress", manga, fields}],
@@ -444,7 +445,8 @@ export function useLibrarySync(account: Account) {
         ...chunks.map(episodes => ({ type: "episode" as const, title, season, episodes, value })),
         ...completed.map(key => ({ type: "plan" as const, key, date: null })),
       ], [
-        ...completed.map(key => ({ type: "plan" as const, key, date: plans![key] })),
+        ...completed.map(key => ({ type: "plan" as const, key, date: plans![key],
+          minutes: visible(envelope.current).preferences?.planMinutes?.[key] })),
         ...chunks.map(episodes => ({ type: "episode" as const, title, season, episodes, value: !value })),
         { type: "tracking", title, value: entry?.progress?.tracking ?? false },
       ]);

@@ -1,3 +1,4 @@
+import { remainingFilmTime } from "./film-progress";
 import { servicesForRegion } from "./catalogue";
 import { addDays } from "./episode-calendar";
 import type { CalendarPlan } from "./episode-plans";
@@ -21,6 +22,9 @@ type WeeklyInput = {
 export function watchMinutes(plan: CalendarPlan) {
   if (!("title" in plan.item)) return 0;
   const runtime = plan.item.title.runtime;
+  if (plan.episode && plan.minutes) return plan.minutes;
+  if (plan.item.format === "movie" && plan.item.filmMinutes)
+    return remainingFilmTime(plan.item.filmMinutes, runtime) ?? 0;
   return runtime && Number.isSafeInteger(runtime) && runtime > 0 ? runtime : 0;
 }
 export function durationLabel(minutes: number) {

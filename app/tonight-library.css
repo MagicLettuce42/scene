@@ -1,0 +1,141 @@
+.tn-entry, .tn-board {
+  min-width: 0;
+  color: var(--text);
+  font: 500 15px/1.35 "DM Sans", sans-serif;
+  letter-spacing: -.014em;
+}
+.tn-entry {
+  margin-block: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  background: var(--surface);
+}
+.tn-trigger, .tn-head, .tn-head span, .tn-time, .tn-options, .tn-modes, .tn-meta small, .tn-review,
+.tn-field, .tn-actions, .tn-confirm, .tn-board .tn-booked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tn-trigger {
+  width: 100%;
+  padding: 15px 18px;
+  color: var(--accent);
+  text-align: left;
+  font-size: 17px;
+  font-weight: 750;
+}
+.tn-trigger span { flex: 1; color: var(--text); }
+.tn-trigger[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.tn-board {
+  container-type: inline-size;
+  background: radial-gradient(ellipse at 96% 0%,color-mix(in srgb,var(--accent) 9%,transparent), transparent 46%),var(--surface);
+  padding: clamp(14px, 3vw, 32px);
+}
+.tn-head, .tn-options, .tn-review { justify-content: space-between; flex-wrap: wrap; }
+.tn-head { color: var(--muted); font-size: 13px; }
+.tn-head span, .tn-meta small {
+  color: var(--accent);
+  font: 800 12px/1.2 "DM Sans",sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.tn-board h2 { font-size: clamp(24px, 5.8cqi, 38px); font-weight: 760; line-height: 1.07; letter-spacing: -.048em; margin: 12px 0 20px; }
+.tn-board button, .tn-board input { min-height: 44px; border-radius: 12px; font-weight: 720; }
+.tn-board button:focus-visible,.tn-trigger:focus-visible,.tn-board input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tn-time { gap: 6px; }
+.tn-time button, .tn-field input, .tn-actions button {
+  flex: 1; background: var(--surface-raised); border: 1px solid var(--border); color: var(--text); padding: 8px;
+}
+.tn-board .tn-time [aria-pressed=true], .tn-board .tn-confirm {
+  color: var(--on-accent); background: var(--accent); border-color: var(--accent);
+}
+.tn-options { margin: 22px 0 12px; gap: 4px; }
+.tn-options h3 { font-size: 19px; letter-spacing: -.03em; font-weight: 730; margin: 0; }
+.tn-modes { gap: 2px; }
+.tn-modes button { padding: 0 14px; font-size: 14px; color: var(--muted); }
+.tn-modes button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.tn-board p { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+.tn-board .tn-booked { margin: 0 0 12px; color: var(--text); }
+.tn-booked svg { color: var(--accent); flex-shrink: 0; }
+.tn-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px; }
+.tn-board .tn-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: stretch;
+  gap: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  text-align: left;
+  overflow: hidden;
+  min-width: 0;
+}
+.tn-board .tn-card[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
+.tn-card .tn-art {
+  display: grid;
+  position: relative;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1.74;
+  max-height: 220px;
+  width: 100%;
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+.tn-card .tn-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; opacity: 1; }
+.tn-art .poster-fallback { display: grid; font-size: 0; place-items: center; }
+.tn-check {
+  position: absolute;
+  right: 10px; top: 10px;
+  background: #06111cbb;
+  border-radius: 50%;
+  color: white;
+  padding: 5px;
+  width: 28px;
+  height: 28px;
+}
+[aria-pressed=true] > .tn-check { color: var(--on-accent); background: var(--accent); }
+.tn-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px; }
+.tn-meta small { font-size: 11px; gap: 6px; }
+.tn-meta strong, .tn-review strong { font-size: 19px; font-weight: 760; letter-spacing: -.028em; line-height: 1.18; overflow-wrap: anywhere; }
+.tn-meta > span { color: var(--muted); font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+.tn-meta b { margin-top: auto; font-size: 15px; color: var(--accent); }
+.tn-board .tn-review { scroll-margin-bottom: 96px; border-top: 1px solid var(--border); margin-top: 18px; padding: 18px 0 0; gap: 14px; }
+.tn-review > div { min-width: 0; }
+.tn-board .tn-review p { margin-top: 5px; }
+.tn-actions { justify-content: end; }
+.tn-actions button { flex: auto; padding-inline: 18px; }
+.tn-actions .tn-confirm { justify-content: center; white-space: nowrap; }
+.tn-field { justify-content: space-between; margin-top: 10px; font-size: 14px; }
+.tn-field input { flex: none; width: 80px; text-align: center; font-size: 16px; }
+@container (max-width: 755px) {
+  .tn-list { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .tn-board .tn-card { grid-template-columns: clamp(68px, 24cqi, 104px) minmax(0, 1fr) 24px; grid-template-rows: auto; gap: 12px; padding: 9px; align-items: center; }
+  .tn-card .tn-art { aspect-ratio: .71; max-height: 126px; border-radius: 10px; }
+  .tn-check { position: static; background: transparent; padding: 3px; color: var(--muted); width: 24px; height: 24px; }
+  .tn-meta { padding: 0; gap: 3px; }
+  .tn-meta strong { font-size: 17px; }
+  .tn-meta > span { margin-bottom: 0; font-size: 13px; }
+  .tn-time button { font-size: clamp(12px, 3.9cqi, 14px); padding-inline: 2px; }
+  .tn-options { margin-top: 16px; }
+}
+@container (max-width: 475px) {
+  .tn-modes, .tn-actions { width: 100%; }
+  .tn-modes button { flex: 1; padding-inline: 5px; }
+  .tn-actions button { padding-inline: 6px; }
+  .tn-meta strong { font-size: 16px; }
+  .tn-board .tn-card { gap: 8px; }
+  .tn-time { gap: 4px; }
+}
+@media (hover: hover) {
+  .tn-trigger:hover, .tn-board .tn-card:enabled:hover { background: var(--accent-soft); }
+  .tn-board button:enabled:hover { border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tn-board button, .tn-trigger svg:last-child { transition: transform .18s ease, background .18s ease, border-color .18s ease; }
+  .tn-board button:active { transform: scale(.98); }
+}

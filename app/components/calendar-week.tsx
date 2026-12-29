@@ -57,7 +57,7 @@ function Entry({
 }
 
 function planDetail(plan: CalendarPlan) {
-  const minutes = watchMinutes(plan);
+  const minutes = plan.minutes ?? watchMinutes(plan);
   const kind = plan.item.format;
   const label = plan.episode
     ? episodeLabel(plan.episode)
@@ -130,7 +130,7 @@ export default function CalendarWeek({
       <div className="agenda-notes">
         {week.minutes > 0 && (
           <p>
-            Based on listed runtimes, with one episode per TV plan.
+            Uses remaining film time and one episode per TV plan.
             {week.unknown && " Missing runtimes are excluded."}
           </p>
         )}

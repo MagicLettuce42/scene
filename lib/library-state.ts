@@ -77,6 +77,7 @@ export type LibraryDocument = {
     home?: Partial<HomePreferences>;
     historyOff?: boolean;
     plans?: Record<string, string>;
+    planMinutes?: Record<string, number>;
     saveRecords?: SaveRecords;
     serviceCosts?: Partial<Record<Region,ServiceCosts>>;
   };
@@ -93,7 +94,7 @@ export type LibraryOperation =
   | { type: "service-cost"; region: Region; key: string; value: ServiceCost | null }
   | { type: "rescue-remove"; key: string; savedOn: string | null }
   | { type: "rescue"; key: string; until: string | null; restoreDate?: string }
-  | { type: "plan"; key: string; date: string | null }
+  | { type: "plan"; key: string; date: string | null; minutes?: number }
   | { type: "region"; value: Region }
   | {type:"manga-progress";manga:Manga;fields:Partial<MangaProgress>|null}
   | {type:"collection";id:string;action:"create"|"rename"|"delete";name?:string}
@@ -351,6 +352,13 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
         if (!plans[op.key] && Object.keys(plans).length >= 500) throw Error("Remove an old plan to add another title.");
         plans[op.key] = op.date;
       }
+      // A date move keeps the chosen duration. Removing a plan also removes its duration.
+      if (op.minutes !== undefined || (op.date === null && doc.preferences.planMinutes?.[op.key])) {
+        const lengths = { ...doc.preferences.planMinutes };
+        if (op.date && op.minutes !== undefined) lengths[op.key] = op.minutes;
+        else delete lengths[op.key];
+        doc.preferences.planMinutes = lengths;
+      }
       doc.preferences.plans = plans;
       continue;
     }
@@ -473,6 +481,7 @@ export function projectLibrary(doc: LibraryDocument) {
     home: resolveHome(doc.preferences?.home),
     history:readHistory(doc.history), historyOff:doc.preferences?.historyOff===true,
     plans: doc.preferences?.plans || {},
+    planMinutes: doc.preferences?.planMinutes || {},
     saveRecords: doc.preferences?.saveRecords || {},
     serviceCosts: readCosts(region, doc.preferences?.serviceCosts?.[region]),
     reviews: entries
@@ -756,7 +765,10 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
       if (typeof op.key !== "string" || !/^(screen|game|manga):[a-zA-Z0-9._:-]{1,160}$/.test(op.key)) return null;
       if (op.date !== null && (typeof op.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(op.date) ||
           !Number.isFinite(Date.parse(op.date)) || new Date(op.date).toISOString().slice(0, 10) !== op.date)) return null;
-      operations.push({ type: "plan", key: op.key, date: op.date });
+      const minutes = op.minutes;
+      if (minutes !== undefined && (op.date === null || !Number.isInteger(minutes) ||
+          minutes < 1 || minutes > 360 || !/^(game:|manga:|screen:tmdb-series-\d+:s\d+:e\d+$)/.test(op.key))) return null;
+      operations.push({ type: "plan", key: op.key, date: op.date, ...(minutes && { minutes }) });
       continue;
     }
     if (op?.type === "home") {

@@ -3,17 +3,18 @@ import { episodeWatched, validEpisodeNumber } from "./episodes";
 import type { ShelfItem } from "./scene-shelf";
 
 export type PlanDate = { key: string; date: string };
-export type CalendarPlan = PlanDate & { item: ShelfItem; episode?: { season: number; number: number } };
+export type CalendarPlan = PlanDate & { item: ShelfItem; minutes?: number; episode?: { season: number; number: number } };
 
 export const episodeKey = (key: string, season: number, number: number) => key + ":s" + season + ":e" + number;
-export function calendarPlans(items: ShelfItem[], plans: Record<string, string>): CalendarPlan[] {
+export function calendarPlans(items: ShelfItem[], plans: Record<string, string>, lengths: Record<string, number> = {}): CalendarPlan[] {
   const titles = new Map(items.map((item) => [item.key, item]));
   const list: CalendarPlan[] = [];
   for (const [key, date] of Object.entries(plans)) {
+    const length = lengths[key] ? { minutes: lengths[key] } : {};
     if (!validCalendarDate(date)) continue;
     const item = titles.get(key);
     if (item) {
-      list.push({ item, key, date });
+      list.push({ item, key, date, ...length });
       continue;
     }
     const match = /^(screen:tmdb-series-\d+):s(\d+):e(\d+)$/.exec(key);
@@ -30,7 +31,7 @@ export function calendarPlans(items: ShelfItem[], plans: Record<string, string>)
       episodeWatched(series.progress, season, number)
     )
       continue;
-    list.push({ item: series, key, date, episode: { season, number } });
+    list.push({ item: series, key, date, ...length, episode: { season, number } });
   }
   return list.sort(
     (a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key, "en", { numeric: true }),
@@ -92,14 +93,14 @@ export function calendarFile(list: CalendarPlan[], now = new Date()) {
     "PRODID:-//Scene//Personal Calendar//EN",
     "CALSCALE:GREGORIAN",
   ];
-  for (const { key, date, item, episode } of list) {
+  for (const { key, date, item, episode, minutes } of list) {
     lines.push(
       "BEGIN:VEVENT",
       "UID:" + encodeURIComponent(key) + "@calendar.scene",
       "DTSTAMP:" + stamp,
       "DTSTART;VALUE=DATE:" + day(date),
       "DTEND;VALUE=DATE:" + day(addDays(date, 1)),
-      "SUMMARY:" + value(item.name + (episode ? " · " + episodeLabel(episode) : "")),
+      "SUMMARY:" + value(item.name + (episode ? " · " + episodeLabel(episode) : "") + (minutes ? " · " + minutes + " min" : "")),
       "TRANSP:TRANSPARENT",
       "END:VEVENT",
     );

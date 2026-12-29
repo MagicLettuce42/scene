@@ -1,18 +1,18 @@
 # Scene roadmap
 
-**21 December 2026** · [Repository reviewed at af74883](https://github.com/MagicLettuce42/scene/commit/af74883eab8fb056d178e2af248f13cc1865a591) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
+**29 December 2026** · [Production at f98b9a7](https://github.com/MagicLettuce42/scene/commit/f98b9a7624e2a305ebd59e927cd32b0ad1988c74) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
 
 ## “I have 35 minutes. What can I finish?”
 
 The next release should make that question easy to answer from your library. Open **Tonight** on your phone and see the film you bookmarked on your laptop, with 32 minutes left and a current streaming option. Beside it, see the next 24-minute episode of a series you follow. Prefer to play or read? Set aside half an hour in **Calendar**.
 
-Start by making streaming listings consistent. Then bring film progress to **Jump back in**. Together, those changes give Tonight the information it needs.
+Streaming availability and film bookmarks are live. [Tonight](app/components/tonight-library.tsx) is in review.
 
 | Order | Proposed work | Effort | Why now |
 | --- | --- | --- | --- |
 | 1 · 4ad47a98 | Consistent streaming availability | Small | Saved films use the same rules in Smart Collections, Watchlist and the planner. |
-| Now · 2 | Film progress and private bookmarks | Medium | Film is the missing format in Jump back in. |
-| Next · 3 | Tonight, by time available | Medium | Use the first two changes to suggest something that fits. |
+| 2 · 90900546 | Film progress and private bookmarks | Medium | Jump back in now includes paused films. |
+| Draft · 3 | Tonight, by time available | Medium | Use the first two changes to suggest something that fits. |
 | Next · 4 | Find anything in Library | Medium | Imports can add hundreds of titles to browse. |
 | Next · 5 | Goals in Wrapped | Small | People can set annual goals but have to leave the recap to see how they did. |
 | Explore · 6 | Personal game and manga picks | Large | Extend the recommendation explanations Scene already gives films and TV. |
@@ -32,12 +32,12 @@ The original test used a saved 90-minute film with a 25-hour-old Netflix listing
 
 ### 2. Pick up a film where you stopped
 
-[Home](app/components/scene-home.tsx) offers **Mark watched** for a film. [Where Was I?](lib/progress-notes.ts) already covers episodes, game checkpoints and chapters. Give films the same continuity.
+[Film progress](app/components/film-progress.tsx) brings the continuity of [Where Was I?](lib/progress-notes.ts) to films on Home and in Library.
 
-- [ ] Add **Save my place** to film details. Enter hours and minutes, optionally add a private note, then edit or clear the bookmark. The member sets the position manually. Scene makes no assumption about playback in another app.
-- [ ] Show the film in [Library → In progress](app/components/library-progress.tsx) and Jump back in. Keep the bookmark when runtime is unknown and omit the time remaining. Keep paused films out of Rescue and support them in Smart Collections.
+- [x] Add **Save my place** to film details. Enter hours and minutes, optionally add a private note, then edit or clear the bookmark. The member sets the position manually. Scene makes no assumption about playback in another app.
+- [x] Show the film in [Library → In progress](app/components/library-progress.tsx) and Jump back in. Keep the bookmark when runtime is unknown and omit the time remaining. Keep paused films out of Rescue and support them in Smart Collections.
 
-**Release check** — Save 1h 08m into a 100-minute film on desktop. The phone shows 32 minutes left. Spoiler-free mode conceals the note. Marking watched counts once towards goals, and Undo restores the bookmark. Check [sync recovery](tests/undo-sync.cjs) and keep notes out of shared lists.
+**Release 90900546** · [Film progress tests](tests/film-progress.cjs) and [sync recovery](tests/undo-sync.cjs) passed. Desktop Chromium saved 1h 08m into a 100-minute film. Mobile WebKit showed 32 minutes remaining and an edit returned to desktop with 28 minutes left. This used simulated sign-in and storage. Physical device checks remain open.
 
 ## Next
 

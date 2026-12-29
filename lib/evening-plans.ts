@@ -1,3 +1,4 @@
+import { remainingFilmTime } from "./film-progress";
 import { sameTitle, type Title } from "./catalogue";
 import { addDays, validCalendarDate } from "./episode-calendar";
 import { episodeKey, episodeLabel, type CalendarPlan } from "./episode-plans";
@@ -23,7 +24,7 @@ export type Pick = {
   service: string;
   estimated: boolean;
 };
-export type Change = { key: string; date: string; previous: string | null };
+export type Change = { key: string; date: string; previous: string | null; minutes?: number };
 export type Slot = { date: string; start: number; end: number };
 export type Suggestion = Slot & { pick: Pick };
 const minute = 60000;
@@ -82,7 +83,9 @@ export function eveningPicks(
       (!episode || !episode.airDate || !validCalendarDate(episode.airDate) || episode.airDate > today)
     )
       continue;
-    const minutes = episode?.runtime || item.title.runtime;
+    const minutes = item.format === "movie" && item.filmMinutes !== undefined
+      ? remainingFilmTime(item.filmMinutes, item.title.runtime)
+      : episode?.runtime ?? item.title.runtime;
     if (!minutes || !Number.isSafeInteger(minutes) || minutes <= 0) continue;
     result.push({
       item,
@@ -90,13 +93,16 @@ export function eveningPicks(
       service,
       estimated: !!episode && !episode.runtime,
       key: episode ? episodeKey(item.key, episode.season, episode.number) : item.key,
-      label: episode ? episodeLabel(episode) : "Film",
+      label: episode ? episodeLabel(episode) : item.filmMinutes ? "Film remaining" : "Film",
     });
   }
   return result;
 }
 export function tonightPicks(pool: Pick[], slot: Slot) {
-  return pool.filter((p) => !p.estimated && endTime(slot, p) <= slot.end).sort((a, b) => b.minutes - a.minutes);
+  return fittingPicks(pool, (slot.end - slot.start) / minute);
+}
+export function fittingPicks(pool: Pick[], minutes: number) {
+  return pool.filter(p => !p.estimated && p.minutes <= minutes).sort((a, b) => b.minutes - a.minutes);
 }
 
 // Use the shortest windows first, preserving longer evenings for longer films.
@@ -164,7 +170,8 @@ export function canSchedule(plans: Record<string, string>, changes: Change[]) {
     Array.isArray(changes) &&
     changes.length > 0 &&
     changes.length <= 7 &&
-    changes.every((c) => c && typeof c.key === "string" && typeof c.date === "string") &&
+    changes.every((c) => c && typeof c.key === "string" && typeof c.date === "string" &&
+      (c.minutes === undefined || (Number.isInteger(c.minutes) && c.minutes > 0 && c.minutes <= 360))) &&
     new Set(changes.map((c) => c.key)).size === changes.length &&
     new Set(changes.map((c) => c.date)).size === changes.length &&
     Object.keys(plans).length + changes.filter((c) => !c.previous).length <= 500 &&

@@ -7,6 +7,7 @@ import { titleKey } from "../../lib/library-state";
 import { SceneLoading, SceneState } from "./scene-state";
 import { MediaDetailButton } from "./media-details";
 import { GameGuideButton } from "./game-guide-access";
+import TonightLibrary from "./tonight-library";
 import EveningPlanner from "./evening-planner";
 import CalendarWeek, { weekLabel } from "./calendar-week";
 import { useReleaseDates } from "./use-release-dates";
@@ -252,7 +253,7 @@ function Planner({
   const stamp = localDay(day(offset));
   const start = localDay(day(Math.floor(offset / 7) * 7));
   const release = useReleaseDates(items, start, services);
-  const scheduled = calendarPlans(items, plans);
+  const scheduled = calendarPlans(items, plans, library.planMinutes);
   const now = scheduled.filter(plan => plan.date === stamp);
   const later = scheduled.filter(plan => plan.date > stamp && plan.date >= today);
   const missed = scheduled.filter(plan => plan.date < today && plan.date !== stamp && plan.item.group !== "Finished");
@@ -271,7 +272,7 @@ function Planner({
       const [plan] = group;
       if (group.length === 1) return (
         <ItemRow key={plan.key} item={plan.item}
-          sub={[plan.episode && episodeLabel(plan.episode), withDate && dateLabel(plan.date)].filter(Boolean).join(" · ")}
+          sub={[plan.episode && episodeLabel(plan.episode), plan.minutes && plan.minutes + " min", withDate && dateLabel(plan.date)].filter(Boolean).join(" · ")}
           click={() => edit(plan)} />
       );
       return (
@@ -315,6 +316,7 @@ function Planner({
           <button aria-pressed={weekly} onClick={()=>setWeekly(true)}>Week</button>
         </div>
       </div>
+      <TonightLibrary {...{ library, items, today, notice }}/>
       <button className="evening-trigger" onClick={() => setPlanning(true)}>
         <Sparkles size={21} />
         <span><strong>Plan my week</strong><small>Choose a finish time or catch up</small></span>
@@ -585,7 +587,10 @@ export default function SceneHub(props: Props) {
           }}
         />
       ) : (
-        <SceneHome {...props} today={today} items={items} onItem={view} customise={() => setSheet("tune")} />
+        <>
+          <SceneHome {...props} today={today} items={items} onItem={view} customise={() => setSheet("tune")} />
+          {!library.home.hidden.includes("tonight") && <TonightLibrary {...{ library, items, today, notice }}/>}
+        </>
       )}
       {sheet === "friends" && (
         <Sheet title="Friends" close={close}>

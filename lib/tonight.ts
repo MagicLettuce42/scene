@@ -10,7 +10,7 @@ export const moods = [
   { key: "real", label: "A true story", genre: "Documentary" },
   { key: "drama", label: "A good drama", genre: "Drama" },
 ] as const;
-export const timeLimits = [30, 60, 90, 120, 180, 0];
+export const timeLimits = [20, 30, 35, 60, 90, 120, 180, 0];
 export function tonightCandidates(titles: Title[], feedback: Feedback[], minutes: number) {
   return visibleSuggestions(titles, feedback, true).filter(
     (t) => !minutes || (typeof t.runtime === "number" && t.runtime > 0 && t.runtime <= minutes),

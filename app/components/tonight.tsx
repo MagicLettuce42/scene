@@ -3,7 +3,7 @@ import SelectControl from "./select-control";
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, Shuffle, LoaderCircle } from "lucide-react";
 import { cachedJSON } from "../../lib/client-cache";
-import { moods, chooseThree, tonightCandidates } from "../../lib/tonight";
+import { moods, chooseThree, tonightCandidates, timeLimits } from "../../lib/tonight";
 import { type Title } from "../../lib/catalogue";
 import { TitleCard, type CardActions } from "./catalogue-cards";
 type Data = { titles: Title[]; hasMore: boolean; message: string | null };
@@ -93,7 +93,7 @@ export default function Tonight({ featured = false, onMovieNight, ...actions }: 
       >
         <span>
           <Sparkles size={18} />
-          <strong>{featured ? "Pick something tonight" : "What should I watch tonight?"}</strong>
+          <strong>{featured ? "Explore by mood" : "What should I watch tonight?"}</strong>
         </span>
 
       </button>
@@ -124,12 +124,8 @@ export default function Tonight({ featured = false, onMovieNight, ...actions }: 
             <label>
               Time available
               <SelectControl value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-                <option value="30">Up to 30 minutes</option>
-                <option value="60">Up to an hour</option>
-                <option value="90">Up to 90 minutes</option>
-                <option value="120">Up to 2 hours</option>
-                <option value="180">Up to 3 hours</option>
-                <option value="0">No time limit</option>
+                {timeLimits.map(n => <option key={n} value={n}>{!n ? "No time limit" : n === 60 ? "Up to an hour" :
+                  n % 60 === 0 ? "Up to " + n / 60 + " hours" : "Up to " + n + " minutes"}</option>)}
               </SelectControl>
             </label>
           </div>
