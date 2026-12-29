@@ -38,10 +38,11 @@ async function test(engine) {
     const groups = [], feeds = [];
     const downloads = [];
     let offline = false, extended = false, failExtra = false;
-    // Optional because each interruption exercises the full 12-second deadline.
+    // Optional because these cases exercise the real comparison and action deadlines.
     const slow = process.env.SCENE_TEST_SLOW_STILLS === "1";
-    let hold = "", interruption = "";
-    await p.route("**/api/search/popular?*", r => {
+    let hold = "", interruption = "", slowFeed = false;
+    await p.route("**/api/search/popular?*", async r => {
+      if (slowFeed) await new Promise(resolve => setTimeout(resolve, 12000));
       const params = new URL(r.request().url()).searchParams;
       feeds.push(params.get("gaming"));
       assert.equal(params.get("region"), "GB");
@@ -213,13 +214,31 @@ async function test(engine) {
     await button("Clear screenshot");
     assert.equal(await extra.count(),0);
     await button("Close screenshot search");
+    if (slow) {
+      // A slow Popular lookup leaves just eight seconds of the 20-second
+      // action. The outstanding rival must still be resumable at that point.
+      await enter();
+      downloads.length = 0;
+      slowFeed = true;
+      hold = "tmdb-movie-102-0-reference.jpg";
+      const before = groups.length;
+      await button("Popular");
+      await panel.getByRole("heading",{name:"Check paused"}).waitFor({timeout:22500});
+      slowFeed = false;
+      assert.equal(downloads.length,27);
+      await resume("tmdb-movie-102-0-reference.jpg","Checked 9 popular titles.");
+      await panel.getByRole("heading",{name:"No clear match"}).waitFor();
+      assert.equal(groups.length,before+3);
+      assert.deepEqual(feeds,["1","1"]);
+      await button("Close screenshot search");
+    }
     f.document = applyOperations(emptyLibrary(), [{type:"onboard",value:true},{type:"gaming",value:false}]);
     offline = true;
     await enter();
     assert.equal(await panel.getByRole("button",{name:"Saved",exact:true}).count(),0);
     await button("Popular");
     await panel.getByText(/Some titles couldn’t be checked/).waitFor();
-    assert.deepEqual(feeds,["1","0"]);
+    assert.deepEqual(feeds,slow ? ["1","1","0"] : ["1","0"]);
     assert(!groups.slice(-3).flat().includes("igdb-77"));
     assert.equal(f.writes,0);
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);

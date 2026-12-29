@@ -138,6 +138,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
     if (!scan.grid || !scan.src) return;
     const controller = start("Finding stills…");
     const { signal } = controller;
+    const deadline = performance.now() + 20000;
     const timeout = setTimeout(() => {
       if (signal.aborted) return;
       controller.abort();
@@ -147,11 +148,14 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
     try {
       const items = pool === "saved" ? library : scan.popularItems ?? await popularCandidates(gaming, signal);
       if (signal.aborted) return;
+      // Hand the remaining time to the comparison. Aborting this whole task
+      // mid-download would discard the images that are ready to resume.
+      clearTimeout(timeout);
       const offset = scan.offsets?.[pool] ?? 0;
       const group = review?.group ?? items.slice(offset, offset + batchSize);
       setBusy(review?.stills.pause ? "Finishing the check…" : "Comparing stills…");
       const { reference, count, more: stills, added, extra, issue } = await compareResults(scan.grid, group, signal, {
-        mode: "stills", review: review?.stills,
+        mode: "stills", deadline, review: review?.stills,
         progress(finished, total) {
           if (!signal.aborted) report({ finished, total });
         },
