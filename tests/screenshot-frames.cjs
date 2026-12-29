@@ -32,6 +32,8 @@ async function test() {
           return Response.json([{ id:89, slug:"fixture-game", name:"Fixture game", themes:[] },
             { id:91, slug:"excluded", name:"Excluded", themes:[42] }]);
         }
+        if (options.body.includes("where id = (73)")) return new Response(null,{status:503});
+        if (options.body.includes("where id = (74)")) return Response.json([]);
         assert.match(options.body, /where id = \(72\)/);
         return Response.json([{id:72,screenshots:[{image_id:"frame72"},{image_id:"../../x"},{image_id:"frame72"},
           ...Array.from({length:7},(_,i) => ({image_id:"shot"+i}))]},
@@ -39,6 +41,7 @@ async function test() {
       }
       assert.equal(u.hostname, "api.themoviedb.org");
       const id = Number(u.pathname.split("/").pop());
+      if (id === 99) return new Response(null,{status:503});
       return Response.json({ id, adult:id === 11, images:{backdrops:[
         {file_path:"https://bad.invalid/f.jpg"}, {file_path:"/good.jpg"}, {file_path:"/bad/other.jpg"}, {file_path:"/good.jpg"},
         ...Array.from({length:7},(_,i) => ({file_path:"/pic"+i+".jpg"})),
@@ -62,6 +65,15 @@ async function test() {
         ...Array.from({length:5},(_,i) => "https://images.igdb.com/igdb/image/upload/t_screenshot_med/shot"+i+".jpg")],
     }});
     assert.equal(calls,4);
+    // Outages must be distinguishable from a successful empty gallery.
+    for (const failed of ["tmdb-tv-99","igdb-73"]) {
+      const batch = await (await query("id=tmdb-movie-10&id=" + failed)).json();
+      assert.equal(batch.incomplete,true);
+      assert.equal(batch.frames["tmdb-movie-10"].length,6);
+      assert.deepEqual(batch.frames[failed],[]);
+    }
+    assert.deepEqual(await (await query("id=igdb-74")).json(),{frames:{"igdb-74":[]}});
+
     const screen = await trending("gaming=0&region=GB");
     assert.match(screen.headers.get("cache-control"), /no-store/);
     const picks = await screen.json();
