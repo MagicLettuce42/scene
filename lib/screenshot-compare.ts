@@ -1,12 +1,12 @@
 import { sceneFetch } from "./auth/client";
 import { artwork, stillId, type Item } from "./screenshot-catalogue";
-import { compareFrames, readFrame, type Reference } from "./screenshot-match";
+import { identifyFrame, readFrame, type Reference } from "./screenshot-match";
 
 export const batchSize = 9;
 const allowed = /^https:\/\/(?:image\.tmdb\.org\/t\/p\/w(?:185|300)|images\.igdb\.com\/igdb\/image\/upload\/t_(?:cover_big|screenshot_med))\/[A-Za-z0-9_-]{1,110}\.jpg$/;
 const maxBytes = 750_000;
 
-type Thumbnail = { id: string; src: string };
+type Thumbnail = { ids: string[]; src: string };
 export type StillsReview = {
   refs: Reference[];
   remaining: Thumbnail[];
@@ -34,7 +34,8 @@ async function thumbnails(items: Item[], signal: AbortSignal, visual: boolean) {
     // existing cover, backdrop and up to four stills.
     const images = visual ? [backdrop, ...stills, poster] : [poster, backdrop, ...stills.slice(0, 4)];
     const unique = new Set(images.filter((src): src is string => typeof src === "string" && allowed.test(src)));
-    return [...unique].slice(0, 6).map((src, i) => ({ id: item.id, src, position: i }));
+    // The provider can return six stills in addition to the backdrop and poster.
+    return [...unique].slice(0, 8).map((src, i) => ({ id: item.id, src, position: i }));
   });
 }
 
@@ -91,7 +92,7 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
   const extra = pause?.extra ?? !!review;
   const base = pause?.base ?? review?.refs.length ?? 0;
   const incomplete = (issue: "timeout" | "catalogue" | "unavailable") =>
-    ({ reference: null, count: 0, added: 0, more: undefined, extra, issue });
+    ({ reference: null, shared: undefined, count: 0, added: 0, more: undefined, extra, issue });
   // Keep the first set in contention. A close runner-up from either pass
   // must still prevent an ambiguous identification.
   const refs: Reference[] = review ? [...review.refs] : [];
@@ -102,7 +103,7 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
       // Reuse the validated URLs from this group's existing metadata requests.
       remaining.push(...review.remaining);
       for (const row of pause?.pending ?? review.remaining) {
-        if (allowed.test(row.src) && chosen.some(item => item.id === row.id)) queue.push(row);
+        if (allowed.test(row.src) && row.ids.every(id => chosen.some(item => item.id === id))) queue.push(row);
       }
     } else {
       const groups = [];
@@ -116,8 +117,17 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
       const rows = batches.flatMap(batch => batch ?? []);
       // Give every title one turn before starting its second or third image.
       if (visual) rows.sort((a, b) => a.position - b.position);
+      // A remake can list the same still in a later position. Record every
+      // owner before downloading it once, in the earliest applicable pass.
+      const images = new Map<string, Thumbnail>();
       for (const { id, src, position } of rows) {
-        (visual && position >= 3 ? remaining : queue).push({ id, src });
+        const existing = images.get(src);
+        if (existing) existing.ids.push(id);
+        else if (position < 6) {
+          const image = { ids: [id], src };
+          images.set(src, image);
+          (visual && position >= 3 ? remaining : queue).push(image);
+        }
       }
     }
     // Includes in-flight requests, which are no longer in the work queue.
@@ -131,7 +141,9 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
         if (reader.signal.aborted || sample === "retry") continue;
         pending.delete(row);
         if (sample === "unavailable") unavailable = true;
-        else if (hasDetail(sample)) refs.push({ ...row, grid: sample });
+        else if (hasDetail(sample)) {
+          for (const id of row.ids) refs.push({ id, src: row.src, grid: sample });
+        }
         options?.progress(total - pending.size, total);
       }
     }
@@ -143,11 +155,13 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
     // A still that has not arrived yet could tie the current best result.
     if (visual && pending.size) {
       const more: StillsReview = { refs, remaining, pause: { pending: [...pending], extra, base } };
-      return { reference: null, count, more, added, extra, issue: reader.signal.aborted ? "timeout" : "interrupted" };
+      return { reference: null, shared: undefined, count, more, added, extra, issue: reader.signal.aborted ? "timeout" : "interrupted" };
     }
-    const reference = hasDetail(grid) ? compareFrames(grid, refs) : null;
+    const result = hasDetail(grid) ? identifyFrame(grid, refs) : null;
+    const reference = result?.level === "shared" ? null : result;
+    const shared = result?.level === "shared" ? result.ids : undefined;
     const more: StillsReview | undefined = !extra && !reference && count && remaining.length ? { remaining, refs } : undefined;
-    return { reference, count, more, added, extra, issue: undefined };
+    return { reference, shared, count, more, added, extra, issue: undefined };
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", stop);

@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium, webkit } = require(process.env.SCENE_PLAYWRIGHT_PATH || "playwright");
 const modulePath = path.resolve(process.argv[2], "lib/screenshot-match.js");
-const { compareFrames, frameType, readFrame, artworkIndex } = require(modulePath);
+const { compareFrames, identifyFrame, frameType, readFrame, artworkIndex } = require(modulePath);
 
 
 const grid = n => new Uint8Array(720).fill(n);
@@ -16,6 +16,15 @@ assert.equal(compareFrames(grid(220), refs), null);
 assert.equal(compareFrames(grid(40), [...refs, { id: "c", src: "three", grid: grid(45) }]), null);
 assert.equal(compareFrames(grid(40), [...refs, { id: "b", src: "three", grid: grid(45) }]).id, "b");
 assert.equal(compareFrames(grid(40), []), null);
+// Two editions use the same file. A weak hit or an unrelated close
+// contender must not produce a misleading shortlist.
+const editions = [refs[1], { ...refs[1], id:"remake" }];
+assert.deepEqual(identifyFrame(grid(41), editions), {level:"shared",ids:["b","remake"]});
+assert.equal(compareFrames(grid(41), editions), null);
+assert.equal(identifyFrame(grid(54), editions), null);
+assert.equal(identifyFrame(grid(41), [...editions, { id:"other",src:"three",grid:grid(44) }]), null);
+assert.equal(identifyFrame(grid(41), [refs[1], { ...refs[1], id:"c",src:"different" }]), null);
+assert.equal(identifyFrame(grid(140), [...editions,refs[0]]).id, "a");
 // A dim frame can pass the distance threshold with all highlights misplaced.
 const left = grid(5), right = grid(5);
 for (let i = 0; i < left.length; i++) {

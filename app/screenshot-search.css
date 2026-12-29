@@ -1,3 +1,6 @@
+/* The results panel changes height during checks. A smooth page scroll can
+   move a control between pointer down and pointer up in mobile WebKit. */
+html:has(.ss-finder) { scroll-behavior: auto; }
 .ss-entry {
   margin: 16px 0;
   scroll-margin-top: 90px;
@@ -360,6 +363,10 @@
 .ss-list { display:flex; flex-direction:column; gap:5px; max-height:148px; overflow:auto; padding:4px; }
 .ss-list button { color:var(--muted); justify-content:flex-start; font-size:14px; text-align:left; overflow-wrap:anywhere; background:var(--surface-raised); flex-shrink:0; }
 .ss-list button[aria-pressed=true] { color:var(--accent); background:var(--accent-soft); }
+.ss-choices { min-width:0; gap:8px; }
+.ss-choices button { flex-direction:column; align-items:flex-start; gap:3px; color:var(--text); padding:10px 12px; border:1px solid var(--border-strong); }
+.ss-choices button span:last-child { color:var(--muted); font-weight:550; }
+.ss-choices button:is(:hover,:focus-visible) { border-color:var(--accent); background:var(--accent-soft); }
 .ss-finder .ss-edit { color:var(--muted); font-size:14px; min-height:36px; }
 .ss-samples img { max-height:135px; }
 @container (max-width: 800px) {
