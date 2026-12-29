@@ -1,0 +1,151 @@
+/* The same dashboard sits in both the account pane and the services dialog. */
+.sub-summary .scene-segments[aria-label="Subscription view"] button {
+  min-width: 0;
+  padding: 6px 3px;
+  line-height: 1.2;
+  font-size: clamp(12px, 3.45vw, 14px);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 801px) {
+  .daylight-shell .modal:not(.account-modal):has(.service-planner) {
+    width: min(990px, calc(100vw - 56px));
+  }
+}
+.service-planner {
+  container-type: inline-size;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.service-planner :is(h3,h4) {
+  color: inherit;
+  margin: 0;
+  font-weight: 760;
+  letter-spacing: -.035em;
+  line-height: 1.24;
+  font-size: 17px;
+}
+.service-planner h3 {font-size: 22px}
+.service-planner small {display: block; color: var(--muted); font-size: 13px}
+.service-planner button,
+.service-planner summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--accent);
+  cursor: pointer;
+  background: transparent;
+  text-align: left;
+}
+.service-planner :is(button,summary):not(:disabled):hover {text-decoration: underline}
+.service-planner :is(button,summary,select,input):focus-visible {outline: 2px solid var(--accent); outline-offset: 2px}
+.service-planner svg {flex-shrink: 0}
+.service-planner :is(button:disabled,select:disabled) {cursor: default; opacity:.65}
+.sp-line {display: flex; gap: 8px; align-items: center; justify-content: space-between}
+.sp-header {margin: 3px 0 12px}
+.sp-layout {display: grid; gap: 13px; grid-template-columns: minmax(0,1fr); align-items:start}
+.sp-layout > * {min-width: 0}
+.sp-overview {
+  border-radius: 16px;
+  padding: 12px;
+  color: #f5f9fc;
+  background: radial-gradient(ellipse at 92% 110%,#305466,transparent 70%),#101e29;
+  border: 1px solid #304755;
+  overflow: hidden;
+}
+.sp-switch {display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); background:#09121a; border-radius:12px; gap:3px; padding:4px}
+.sp-switch button {flex-direction:column; align-items:flex-start; color:#c5d3de; gap:2px; border-radius:9px; padding:8px; font-size:13px}
+.sp-switch button:focus-visible {outline-color:#e3ff00}
+.sp-switch button[aria-pressed=true] {background:#2c4251; color:white}
+.sp-switch b {font-size:16px}
+.sp-switch button[aria-pressed=true] b,.sp-result > div > span {color:#e3ff00}
+.sp-result {display:grid; grid-template-columns:minmax(0, 1fr) 34%; gap:6px; padding: 17px 4px 11px; align-items:center; min-height:128px}
+.sp-result small {color:#bfd0dc; letter-spacing:.075em; font-size:11px; text-transform:uppercase; font-weight:700}
+.sp-result strong {display:block; font-size:clamp(29px,12cqw,53px); font-weight:740; line-height:1.15; letter-spacing:-.06em; margin:4px 0 6px}
+.sp-result span {font-weight:680}
+.sp-result h4 {margin:6px 0}
+.sp-caveat {color:#c6d6df; padding:0 4px 2px; font-size:13px}
+.sp-intro {padding:4px 4px 10px}
+.sp-intro h4 {font-size:21px; margin-bottom:6px}
+.sp-fan {display:flex; align-items:center; justify-content:center; padding-right:3px}
+.sp-fan > div {width:50%; aspect-ratio:2/3; max-width:71px; border-radius:7px; overflow:hidden; border:1px solid #ffffff44; box-shadow:0 6px 14px #03080d99; background:#182932; flex:none}
+.sp-fan > div+div {margin-left:-20%}
+.sp-fan > div:first-child:not(:only-child) {transform:rotate(-10deg)}
+.sp-fan > div:last-child:not(:only-child) {transform:rotate(10deg)}
+.sp-fan > div:nth-child(2):not(:last-child) {transform:translateY(-6px); z-index:1}
+.service-planner :is(.sp-fan,.sp-tiles) :is(img,.poster-fallback) {display:flex; align-items:center; justify-content:center; width:100%; height:100%; object-fit:cover}
+.sp-options {padding: 0 2px}
+.sp-options .sp-line label {font-size:16px; font-weight:720; color:var(--text)}
+.sp-options output {font-size:24px; font-weight:730; color:var(--accent); letter-spacing:-.04em}
+.sp-options input[type=range] {display:block; margin:0; padding:0; width:100%; height:32px; accent-color:var(--accent); cursor:pointer; box-shadow:none; border:0; background:none}
+.sp-scale {font-size:12px; color:var(--muted); margin-bottom:10px}
+.sp-options .sp-toggle {width:100%; color:var(--text); font-size:15px; border-top:1px solid var(--border); min-height:48px}
+.sp-toggle span {margin-left:auto; font-size:13px; font-weight:540; color:var(--muted)}
+.sp-edit, .sp-picker {margin:0 0 13px}
+.sub-summary .sub-body .sp-options p {margin:6px 0 10px}
+.sp-row {display:grid; grid-template-columns:30px minmax(0,1fr) 93px 40px; align-items:center; gap:5px; padding:8px 0; border-top:1px solid var(--border)}
+.sp-row .service-mark {width:28px; height:28px; font-size:10px}
+.sp-row small {font-size:12px}
+.sp-row label,.sp-options select,.sp-picker input {display:flex; align-items:center; padding:0 6px; background:var(--surface-raised); color:var(--text); border:1px solid var(--border); border-radius:10px; height:44px; font-size:16px; min-width:0}
+.sp-row input {width:100%; min-width:0; color:inherit; background:none; font-size:16px; text-align:right; padding:0; height:36px; border:0}
+.sp-options select,.sp-picker input {width:100%; margin:7px 0 12px}
+.sp-row button {justify-content:center; border-radius:11px; color:var(--muted)}
+.sp-row button[aria-pressed=true] {color:var(--accent); background:var(--accent-soft)}
+.sp-row .sp-remove,.sp-error {grid-column:2/-1; justify-self:start; min-height:32px; font-size:13px; color:var(--accent)}
+.sp-tiles {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 10px}
+.sp-tiles button {flex-direction:column; align-items:stretch; color:var(--text); line-height:1.3; gap:5px; font-size:13px}
+.sp-tiles button>span {display:block; aspect-ratio:1; position:relative; background:var(--surface-raised); border-radius:10px; overflow:hidden}
+.sp-tiles button[aria-pressed=true]>span {box-shadow:0 0 0 2px var(--accent)}
+.sp-tiles button[aria-pressed=false] img {opacity:.65}
+.sp-tiles button>span>svg {position:absolute; top:5px; right:5px; width:22px; height:22px; border-radius:50%; padding:3px; background:#101e29; color:white}
+.sp-tiles button[aria-pressed=true]>span>svg {color:var(--on-accent); background:var(--accent)}
+.sub-summary .sp-tiles button small {margin:0; font-size:12px; line-height:1.25}
+.sp-actions {flex-wrap:wrap; padding:5px 0; gap:2px 8px}
+.sp-actions button {font-size:13px}
+.sp-month {padding:14px 0; border-top:1px solid var(--border)}
+.sp-month .sp-line {margin-bottom:5px; font-size:16px; font-weight:720}
+.sp-month strong {color:var(--accent)}
+.sp-movies {display:flex; flex-wrap:wrap; gap:6px 13px; margin-top:9px}
+.sp-movies>span {display:flex; gap:7px; align-items:center; color:var(--muted); font-size:13px}
+.sp-movies :is(img,.poster-fallback) {width:23px; height:32px; border-radius:4px; object-fit:cover; flex:none}
+.sp-outside {border-radius:13px; border:1px solid var(--border); background:var(--surface-raised); padding:12px; margin-bottom:8px}
+.sp-outside ul {padding:0; list-style:none; max-height:175px; overflow:auto; margin:8px 0 0}
+.sp-outside li {margin-bottom:7px}
+.sp-timeline details {border-top:1px solid var(--border)}
+.sp-timeline summary {font-weight:700; list-style:none}
+.sp-timeline summary::after {content:"+"; margin-left:auto; font-size:20px}
+.sp-timeline details[open] summary::after {content:"−"}
+.sp-timeline summary::-webkit-details-marker {display:none}
+@container (min-width: 578px) {
+  .sp-layout {grid-template-columns:minmax(0,1.36fr) minmax(257px,1fr); grid-template-rows:auto auto 1fr; column-gap:16px}
+  .sp-options {grid-column:2; grid-row:1/4; padding-left:13px; border-left:1px solid var(--border)}
+  .sp-timeline {grid-column:1}
+  .sp-overview {padding:15px}
+}
+@container (max-width: 310px) {
+  .sp-row {grid-template-columns:minmax(0,1fr) 88px 40px}
+  .sp-row .service-mark {display:none}
+  .sp-row .sp-remove,.sp-error {grid-column:1/-1}
+  .sp-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sp-switch button {font-size:12px; padding:5px}
+  .sp-overview {padding:8px}
+  .sp-fan {padding-right:0}
+  .sp-result {font-size:13px}
+}
+
+@container (min-width: 578px) and (max-width: 719px) {
+  .sp-row {grid-template-columns:minmax(0,1fr) 86px 40px}
+  .sp-row .service-mark {display:none}
+  .sp-row .sp-remove,.sp-error {grid-column:1/-1}
+  .sp-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sp-overview {padding:10px}
+  .sp-result strong {font-size:34px}
+}
+.service-planner {scroll-margin-top:76px}
