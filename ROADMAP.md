@@ -70,6 +70,7 @@ After a miss in **Saved** or **Popular**, choose **Check more stills** if extra 
 - [x] Verify **Resume check** on mobile and desktop when a thumbnail takes longer than the deadline.
 - [x] Verify [interrupted downloads](#interrupted-downloads) on mobile and desktop.
 - [ ] Review [Resume check after a slow Popular lookup](#slow-popular-lookups-in-review) on mobile and desktop.
+- [ ] Review [titles that share an image](#titles-that-share-an-image-in-review) in Saved and Popular.
 - [ ] Test on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Check remakes with similar artwork and interrupted downloads. Keep screenshot processing on the device.
 
 The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
@@ -113,6 +114,14 @@ If an image is gone, Scene offers title search. If the [catalogue response](test
 In release `fdfe4417`, a simulated 9.2-second wait for **Popular** left less than 12 seconds for the images. When one download stalled, the overall 20-second timeout discarded 26 completed comparisons in both browsers.
 
 The draft gives the image check up to 12 seconds within the same 20-second limit. In desktop Chromium and mobile WebKit emulation, **Resume check** requested the one missing image without repeating the Popular or gallery requests. Both editions shared that still, so Scene showed **No clear match**. The [slow connection test](tests/screenshot-stills.cjs) also covers a 12-second delay before the list arrives.
+
+### Titles that share an image (in review)
+
+Two sample editions listed the same still first and sixth in their galleries. The first check picked the older edition in both browsers, even after resuming an interrupted download.
+
+The draft downloads each distinct image URL once per group and keeps every title that uses it. If a close match belongs to several titles and they all use the same image, Scene shows those titles with their format and year. Choose a title to inspect its catalogue entry. A weak match or a tie between different images still gives no recommendation.
+
+The [browser test](tests/screenshot-stills.cjs) drops the shared image, retries it once and checks the second set of stills. Across nine titles it requests 53 distinct images plus the retry. Switching editions requires no new catalogue lookup or library write. The [matcher tests](tests/screenshot-match.cjs) cover a third contender, different images and a unique winner.
 
 <details>
 <summary>Reproduce the screenshot checks and see media credits</summary>

@@ -16,6 +16,7 @@ type Scan = {
   error?: string;
   reference?: FrameResult;
   items?: Item[];
+  choices?: Item[];
   hints?: string[];
   notice?: string;
   popularItems?: Item[];
@@ -65,7 +66,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
         panel.scrollIntoView({ block: "start", behavior: "instant" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [busy, scan.src]);
+  }, [busy, scan.src, scan.choices]);
 
   function start(status: string) {
     task.current?.abort();
@@ -113,7 +114,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
   async function search() {
     if (busy || query.trim().length < 2) return;
     const controller = start("Searching Scene…");
-    const current = { ...scan, review: undefined };
+    const current = { ...scan, review: undefined, choices: undefined };
     const timer = setTimeout(() => {
       if (controller.signal.aborted) return;
       controller.abort(); setBusy(""); setScan({ ...current, notice: "Search timed out. Try again." });
@@ -154,7 +155,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       const offset = scan.offsets?.[pool] ?? 0;
       const group = review?.group ?? items.slice(offset, offset + batchSize);
       setBusy(review?.stills.pause ? "Finishing the check…" : "Comparing stills…");
-      const { reference, count, more: stills, added, extra, issue } = await compareResults(scan.grid, group, signal, {
+      const { reference, shared, count, more: stills, added, extra, issue } = await compareResults(scan.grid, group, signal, {
         mode: "stills", deadline, review: review?.stills,
         progress(finished, total) {
           if (!signal.aborted) report({ finished, total });
@@ -171,6 +172,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       const retry = !issue && extra && !added && !found && review
         ? { ...review, stills: { ...review.stills, pause: undefined } } : undefined;
       setScan({ ...scan, reference, items: found ? [found] : undefined,
+        choices: shared && group.filter(item => shared.includes(item.id)),
         popularItems: pool === "popular" ? items : scan.popularItems,
         review: stills ? { pool, group, stills } : retry,
         offsets,
@@ -180,6 +182,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
           issue === "unavailable" ? "Some images are unavailable. Try another selection or search by title." :
           stills?.pause ? "Some images took too long to load. Resume to check just the ones left." :
           issue === "timeout" ? "The catalogue took too long to respond. Try again or search by title." :
+          shared ? "These titles share the same image. Choose one to check its details." :
           !count ? "No stills were available. Try again or search by title." :
           extra && !added ? "Couldn’t load more stills. Try again or search by title." :
           found ? undefined : "Checked " + summary + (extra ? ", including extra stills." : ".") +
@@ -196,6 +199,12 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
   function edit() {
     setScan({ ...scan, reference: null, items: undefined, compared: undefined, review: undefined, notice: undefined });
     select(0); toggleCompare(false);
+  }
+  function chooseTitle(index: number) {
+    if (!scan.choices) return;
+    select(index);
+    setScan({ ...scan, items: scan.choices, choices: undefined, review: undefined, notice: undefined });
+    requestAnimationFrame(() => resultPanel.current?.querySelector<HTMLElement>(".ss-title h3")?.focus());
   }
   const review = scan.review;
   const pending = review?.stills.pause?.pending.length;
@@ -259,7 +268,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
           <div className="ss-title">
             {/* eslint-disable-next-line @next/next/no-img-element -- Catalogue artwork. */}
             {poster && <img src={poster} alt="" onError={e => { e.currentTarget.hidden = true; }}/>}
-            <div><span>{format(match)}</span><h3>{match.name}</h3><p>{metadata(match)}</p>
+            <div><span>{format(match)}</span><h3 tabIndex={-1}>{match.name}</h3><p>{metadata(match)}</p>
               {frame && <button type="button" className="ss-compare" aria-pressed={compare} onClick={() => toggleCompare(!compare)}>
                 {compare ? "Show screenshot" : reference?.src ? "Compare image" : "Compare cover"} <ChevronDown size={15}/></button>}
             </div>
@@ -277,6 +286,12 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
         </div> : scan.src ? <form className="ss-review" onSubmit={e => { e.preventDefault(); void search(); }}>
           <h3><SearchX size={22}/>{pending ? "Check paused" : scan.items ? "No results for that title" : scan.hints?.length && !scan.compared ? "Check the title" : "No clear match"}</h3>
           {scan.notice && <p role="status">{scan.notice}</p>}
+          {scan.choices && <div className="ss-list ss-choices" role="group" aria-label="Titles sharing this image">
+            {scan.choices.map((item, i) => <button type="button" key={item.id} onClick={() => chooseTitle(i)}>
+              <span>{item.name}</span>
+              <span>{[format(item), "kind" in item ? item.year : item.date?.slice(0, 4), "kind" in item ? null : item.edition].filter(Boolean).join(" · ")}</span>
+            </button>)}
+          </div>}
           {!scan.hints?.length && stillOptions}
           <p>{scan.hints?.length ? "Review the suggestion and remove any private text before searching." :
             stillOptions ? "Or enter a title" : "Try a clearer frame or enter a title."}</p>

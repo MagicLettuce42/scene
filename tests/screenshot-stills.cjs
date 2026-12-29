@@ -37,7 +37,7 @@ async function test(engine) {
     const frameUrl = "https://image.tmdb.org/t/p/w300/";
     const groups = [], feeds = [];
     const downloads = [];
-    let offline = false, extended = false, failExtra = false;
+    let offline = false, extended = false, failExtra = false, sharedSource = false;
     // Optional because these cases exercise the real comparison and action deadlines.
     const slow = process.env.SCENE_TEST_SLOW_STILLS === "1";
     let hold = "", interruption = "", slowFeed = false;
@@ -72,6 +72,12 @@ async function test(engine) {
         const later = ["tmdb-tv-123","tmdb-movie-100"].includes(id);
         frames[id] = Array.from({length:6}, (_,i) => frameUrl + id + "-" + i +
           (shared && i === 0 || later && i === 3 ? "-reference.jpg" : "-other.jpg"));
+        if (sharedSource) {
+          frames[id] = Array.from({length:6}, (_,i) => frameUrl + id + "-" + i + "-other.jpg");
+          // The same URL appears in the first and sixth slots of two
+          // different metadata batches. Neither edition should win.
+          if (shared) frames[id][id === "tmdb-movie-101" ? 0 : 5] = frameUrl + "tmdb-movie-102-0-reference.jpg";
+        }
         frames[id].splice(1,0,frames[id][0],"https://bad.invalid/extra.jpg");
       }
       if (ids.includes("tmdb-movie-102")) {
@@ -232,17 +238,56 @@ async function test(engine) {
       assert.deepEqual(feeds,["1","1"]);
       await button("Close screenshot search");
     }
+    await enter();
+    sharedSource = true;
+    interruption = "disconnect";
+    downloads.length = 0;
+    const choices = panel.getByRole("group",{name:"Titles sharing this image"});
+    await button("Popular");
+    await panel.getByText(/The download stopped/).waitFor();
+    assert.equal(await choices.count(),0);
+    interruption = "";
+    await resume("tmdb-movie-102-0-reference.jpg","These titles share the same image. Choose one to check its details.");
+    await choices.waitFor();
+    assert.equal(await panel.locator(".ss-found").count(),0);
+    assert.equal(await choices.getByRole("button").count(),2);
+    assert.equal(downloads.length,28);
+    const beforeExtra = groups.length;
+    await extra.click();
+    await choices.waitFor();
+    assert.equal(downloads.length,54); // 27 first, one retry, 26 additional.
+    assert.equal(new Set(downloads).size,53);
+    assert.equal(groups.length,beforeExtra);
+    assert.equal(await query.inputValue(),"Unconfirmed title");
+    for (const width of [320,390,768,1380]) {
+      await p.setViewportSize({width,height:840});
+      await noOverflow(p);
+      assert(await choices.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    }
+    await p.setViewportSize(engine === webkit ? {width:390,height:844} : {width:1380,height:930});
+    const remake = choices.getByRole("button",{name:/QA Editions.*2020/});
+    if (engine === webkit) await remake.tap();
+    else await remake.press("Enter");
+    await panel.locator(".ss-status").filter({hasText:"Catalogue result"}).waitFor();
+    await panel.locator(".ss-title p").filter({hasText:"2020"}).waitFor();
+    await button("QA Editions · Film 1980");
+    await panel.locator(".ss-title p").filter({hasText:"1980"}).waitFor();
+    assert.equal(groups.length,beforeExtra);
+    await button("Clear screenshot");
+    assert.equal(await choices.count(),0);
+    await button("Close screenshot search");
+    sharedSource = false;
     f.document = applyOperations(emptyLibrary(), [{type:"onboard",value:true},{type:"gaming",value:false}]);
     offline = true;
     await enter();
     assert.equal(await panel.getByRole("button",{name:"Saved",exact:true}).count(),0);
     await button("Popular");
     await panel.getByText(/Some titles couldn’t be checked/).waitFor();
-    assert.deepEqual(feeds,slow ? ["1","1","0"] : ["1","0"]);
+    assert.deepEqual(feeds,slow ? ["1","1","1","0"] : ["1","1","0"]);
     assert(!groups.slice(-3).flat().includes("igdb-77"));
     assert.equal(f.writes,0);
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
-    console.log(engine.name(), "PASS saved, popular, optional extra stills, cross-pass ties, paging, disconnect, 503 retry, missing galleries, reset, Gaming, offline, zero writes and bounded requests");
+    console.log(engine.name(), "PASS saved, popular, optional extra stills, shared edition choices, cross-pass ties, paging, disconnect, 503 retry, missing galleries, reset, Gaming, offline, zero writes and bounded requests");
   } catch (e) {
     console.error("State", (await p.locator("body").innerText()).slice(0,400),errors,requests);
     throw e;

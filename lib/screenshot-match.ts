@@ -65,6 +65,11 @@ function spatialCorrelation(grid: Uint8Array, ref: Uint8Array | Float32Array) {
 }
 
 export function compareFrames(grid: Uint8Array, references: Reference[]): FrameResult {
+  const result = identifyFrame(grid, references);
+  return result?.level === "shared" ? null : result;
+}
+
+export function identifyFrame(grid: Uint8Array, references: Reference[]): FrameResult | { level: "shared"; ids: string[] } {
   if (grid.length !== rows * cols * 3) return null;
   // Several editions have both landscape and portrait art. They should never
   // compete against themselves when measuring the gap to the runner-up.
@@ -84,13 +89,21 @@ export function compareFrames(grid: Uint8Array, references: Reference[]): FrameR
     if (distance < (distinct.get(ref.id)?.distance ?? Infinity))
       distinct.set(ref.id, { ref, distance, crop });
   }
-  const [best, next] = Array.from(distinct.values()).sort((a, b) => a.distance - b.distance);
-  if (!best || best.distance > 24 || (next && next.distance - best.distance < 10)) return null;
+  const ranked = Array.from(distinct.values()).sort((a, b) => a.distance - b.distance);
+  const best = ranked[0];
+  if (!best || best.distance > 24) return null;
+  const contenders = ranked.filter(row => row.distance - best.distance < 10);
+  // Only suggest a choice if every close contender uses the same image.
+  // Similar-looking frames with different sources remain unresolved.
+  if (contenders.some(row => row.ref.src !== best.ref.src)) return null;
   const aligned = best.crop ? new Float32Array(grid.length) : undefined;
   if (aligned) gridDistance(grid, best.ref.grid, best.crop, aligned);
   const correlation = spatialCorrelation(grid, aligned ?? best.ref.grid);
   if (correlation < .6) return null;
-  return { id: best.ref.id, src: best.ref.src, level: best.distance < 10 && correlation >= .9 ? "close" : "possible" };
+  const close = best.distance < 10 && correlation >= .9;
+  if (contenders.length > 1)
+    return close ? { level: "shared", ids: contenders.map(row => row.ref.id) } : null;
+  return { id: best.ref.id, src: best.ref.src, level: close ? "close" : "possible" };
 }
 
 export async function artworkIndex() {
