@@ -1,10 +1,10 @@
 # Scene roadmap
 
-**29 December 2026** · [Screenshot search release 869720d](https://github.com/MagicLettuce42/scene/commit/869720d78d8e0e8d96d34cb3a367cbcee677552f) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
+**29 December 2026** · [Resume check release b694afb](https://github.com/MagicLettuce42/scene/commit/b694afbb780ac03c7b7476f613931ad29ee745ed) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
 
 ## Recent releases
 
-In **Search → Search by screenshot**, try **Saved** or **Popular**. If the first comparison misses, choose **Check more stills** where available.
+In **Search → Search by screenshot**, try **Saved** or **Popular**. If an image check times out, choose **Resume check** to finish the same group. **Check more stills** starts an optional second comparison after a miss.
 
 | Order and version | Feature | Effort | What changed |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ In **Search → Search by screenshot**, try **Saved** or **Popular**. If the fir
 | 3 · 5bdf24df | Find anything in Library | Medium | Imports can add hundreds of titles to browse. |
 | 4 · f8eda4b7 | [Goals in Wrapped](https://github.com/MagicLettuce42/scene/pull/36) | Small | See progress against annual goals and carry selected targets forward. |
 | 5 · b6ac97c1 | [Search by Screenshot](https://github.com/MagicLettuce42/scene/pull/38) | Small | Recognise narrow black side bars, reject weak colour matches and offer a second check. |
+| 6 · 017adbb6 | [Resume check](https://github.com/MagicLettuce42/scene/pull/39) | Small | Finish a timed-out check without reloading completed images. |
 
 The remaining [Search by Screenshot checks](#search-by-screenshot) cover real devices and the accuracy of visual matches.
 
@@ -65,7 +66,8 @@ After a miss in **Saved** or **Popular**, choose **Check more stills** if extra 
 - [x] Compare six references against the original three without increasing the [per-action limits](lib/screenshot-compare.ts). Each check fetches up to 27 thumbnails with three simultaneous downloads. The optional second check reuses catalogue URLs and keeps the first comparisons, so overlapping editions can still produce **No clear match**.
 - [x] Check the positions of light and dark areas before accepting a colour match. This rejected an incorrect match between two dark scenes when the right film was absent. Trim narrow black bars at the sides of a screenshot.
 - [x] Compare different moments from two NASA TV launches and a gameplay clip. Both browsers matched 30 of 108 frames on the first check and 49 with extra stills. They missed 59, returned no wrong titles and declined all 108 trials with the right title absent.
-- [ ] Review **Resume check** for interrupted still comparisons on mobile and desktop.
+- [x] Verify **Resume check** on mobile and desktop when a thumbnail takes longer than the deadline.
+- [ ] Prevent an early match if one edition’s still fails before the timeout. With two entries sharing a still, both browsers selected the first when the other download failed or part of the catalogue was unavailable.
 - [ ] Test on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Check remakes with similar artwork and interrupted downloads. Keep screenshot processing on the device.
 
 The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
@@ -88,9 +90,11 @@ The [capture checks](tests/screenshot-captures.cjs) use smaller JPEG references 
 
 Timings cover local decoding and comparison with seven prepared thumbnails in one run. They exclude downloads, text recognition and UI time. In the separate Chromium artwork test, matches with side bars rose from 7/75 to 74/75. The previous four variations stayed at 297/300. No wrong titles were returned.
 
-### In review · Resume interrupted checks
+### Resume interrupted checks
 
-On a slow connection, the first and ninth titles shared the same still. With a simulated 1.6 seconds per image, release `b6ac97c1` named the first title after checking only six. The draft requests one image from every title before the second round. If the 12-second image check runs out of time, **Check paused** shows how many images remain. Choose **Resume check** to finish the same selection. Completed comparisons stay in memory until the check ends, the screenshot is replaced or the session changes.
+**Release 017adbb6** · The production app passed in desktop Chromium and mobile WebKit with test accounts and simulated provider responses. Holding a competing still past the deadline on each pass triggered **Check paused**. Resuming requested one missing image, kept the typed title and left the tie unresolved. No library writes occurred.
+
+On a slow connection, the first and ninth titles shared the same still. With a simulated 1.6 seconds per image, release `b6ac97c1` named the first title after checking only six. Scene now requests one image from every title before the second round. If the 12-second image check runs out of time, **Check paused** shows how many images remain. Choose **Resume check** to finish the same selection. Completed comparisons stay in memory until the check ends, the screenshot is replaced or the session changes.
 
 In the same test both browsers paused after 18 of 27 images. Resuming took about 4.9 seconds and returned **No clear match**. With a 300 ms delay per image, the full first check took 3.3–3.4 seconds. These are single runs with controlled response delays and fixture accounts. Physical iPhone, Wi-Fi and mobile data measurements remain open.
 
