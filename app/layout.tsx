@@ -23,6 +23,7 @@ import "./progress-notes.css";
 import "./film-progress.css";
 import "./game-progress.css";
 import "./entertainment-goals.css";
+import "./wrapped-goals.css";
 import "./weekly-digest.css";
 import "./library-import.css";
 import "./library-search.css";

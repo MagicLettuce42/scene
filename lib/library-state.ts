@@ -1,5 +1,5 @@
 import { readFilmPlace, type FilmPlace, type FilmPlaceChange } from "./film-progress";
-import { applyGoals, goalChange, readGoals, type YearlyGoals, type GoalChange } from "./entertainment-goals";
+import { applyGoals, copyTargets, goalChange, readGoals, type YearlyGoals, type GoalChange } from "./entertainment-goals";
 import { applyGameProgress, gameProgressChange, readGameProgress, type GameStatsById, type GameProgressChange } from "./game-progress";
 import { applyProgressNote, cleanNoteChange, readProgressNotes, type NoteChange, type ProgressNote } from "./progress-notes";
 import { validCalendarDate } from "./episode-calendar";
@@ -649,7 +649,8 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
       continue;
     }
     if (op?.type === "goals") {
-      const change = goalChange(op.year, op.fields);
+      if (op.onlyMissing !== undefined && op.onlyMissing !== true) return null;
+      const change = op.onlyMissing ? copyTargets(op.year, op.fields) : goalChange(op.year, op.fields);
       if (!change) return null;
       operations.push(change);
       continue;

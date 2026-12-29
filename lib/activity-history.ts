@@ -19,10 +19,11 @@ export function validStamp(value: { at?: number; day?: string }) {
     Math.abs(value.at - Date.parse(value.day + "T12:00:00Z")) <= 27 * 3600000
   );
 }
+export const historyLimit = 3000;
 export function readHistory(value: unknown): Moment[] {
   if (!Array.isArray(value)) return [];
   return value
-    .slice(-3000)
+    .slice(-historyLimit)
     .filter(
       (m) =>
         m &&
@@ -97,7 +98,7 @@ export function activityChanges(
       }
     }
   }
-  return history.slice(-3000);
+  return history.slice(-historyLimit);
 }
 export function netActivity(history: Moment[]) {
   // Correct totals against the last logged increments, including across month boundaries.
@@ -124,13 +125,38 @@ export function netActivity(history: Moment[]) {
   }
   return result.filter((m) => m.amount > 0);
 }
+// Use corrected events in the requested period. A whole title counts once,
+// while chapters and episodes contribute the amount actually logged.
+export function activityCounts(events: Moment[]) {
+  const counts = { films: 0, series: 0, episodes: 0, games: 0, chapters: 0 };
+  const seen = new Set<string>();
+  for (const {kind, key, amount} of events) {
+    if (kind === "started") continue;
+    if (kind === "chapters" || kind === "episodes") {
+      counts[kind] = Math.round((counts[kind] + amount) * 10) / 10;
+    } else {
+      const id = kind + ":" + key;
+      if (!seen.has(id)) counts[kind]++;
+      seen.add(id);
+    }
+  }
+  return counts;
+}
+
+export function historyCoverage(history: Moment[], period: string, paused: boolean) {
+  const first = history.reduce((min, m) => !min || m.day < min ? m.day : min, "");
+  const boundary = first.slice(0, period.length);
+  const limited = history.length >= historyLimit && period <= boundary;
+  const partial = limited || (!!first && first > period + (period.length === 4 ? "-01-01" : "-01"));
+  return { first, limited, partial, paused };
+}
+
 export function wrapped(history: Moment[], period: string) {
-  const events = netActivity(history).filter((m) => m.day.startsWith(period)),
-    counts = { films: 0, episodes: 0, chapters: 0, games: 0 },
+  const events = netActivity(history).filter((m) => m.day.startsWith(period + "-")),
+    counts = activityCounts(events),
     days = new Set<string>(),
     titles = new Map<string, Set<string>>();
   for (const m of events) {
-    if (m.kind !== "started" && m.kind !== "series") counts[m.kind] = Math.round((counts[m.kind] + m.amount) * 10) / 10;
     days.add(m.day);
     const dates = titles.get(m.key) || new Set<string>();
     dates.add(m.day);

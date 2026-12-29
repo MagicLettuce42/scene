@@ -6,7 +6,7 @@ import type {Manga,MangaProgress} from "./manga-state";
 import { canSchedule, type Change } from "./evening-plans";
 import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
-import { goalChange, type GoalPatch } from "./entertainment-goals";
+import { copyTargets, goalChange, type GoalPatch, type Targets } from "./entertainment-goals";
 import { readFilmPlace, type FilmPlace } from "./film-progress";
 import { gameProgressChange, type StatPatch } from "./game-progress";
 import { cleanNoteChange, type NotePoint } from "./progress-notes";
@@ -349,6 +349,10 @@ export function useLibrarySync(account: Account) {
     setFilterPreset: (id: string, value: FilterPreset | null) => enqueue([{ type: "filter-preset", id, value }]),
     setRecommendationMode: (value: RecommendationMode) => enqueue([{ type: "recommendation-mode", value }]),
     setWeeklyDigest: (value: boolean) => enqueue([{ type: "weekly-digest", value }]),
+    copyGoals: (year: number, fields: Targets) => {
+      const change = copyTargets(year, fields);
+      return !!change && enqueue([change]);
+    },
     setGoals: (year: number, fields: GoalPatch) => {
       const change = goalChange(year, fields);
       return !!change && enqueue([change]);

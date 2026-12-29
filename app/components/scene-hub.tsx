@@ -611,7 +611,7 @@ export default function SceneHub(props: Props) {
       )}
       {sheet === "wrapped" && (
         <Sheet title="Scene Wrapped" close={close}>
-          <Wrapped items={items} library={library} today={today} />
+          <Wrapped items={items} library={library} today={today} cover={item => <Cover item={item}/>} openGoals={() => setSheet("goals")} />
         </Sheet>
       )}
       {sheet === "tune" && (
