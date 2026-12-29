@@ -4,6 +4,9 @@ import type { Title } from "../../lib/catalogue";
 import { sceneFetch } from "../../lib/auth/client";
 import { assertSessionBoundary, sessionBoundary } from "../../lib/auth/session-boundary";
 import type { useLibrarySync } from "../../lib/use-library-sync";
+import { libraryItems } from "../../lib/scene-shelf";
+import { Cover } from "./scene-items";
+import LibrarySearch from "./library-search";
 import ImportPanel, { type Lookup } from "./import-panel";
 
 export default function LibraryImport({ userId, library }: {
@@ -25,5 +28,12 @@ export default function LibraryImport({ userId, library }: {
   return <ImportPanel lookup={lookup} entries={library.importEntries}
     waiting={!library.loaded || library.pending > 0 || library.status !== "saved"}
     retry={library.syncNow}
+    importedView={(keys, back) => <>
+      <h3>Imported titles</h3>
+      <LibrarySearch active imported gaming={false} spoilerFree={library.spoilerFree}
+        toggle={active => { if (!active) back(); }}
+        items={libraryItems(library).filter(item => keys.has(item.key))}
+        cover={item => <Cover item={item}/>} />
+    </>}
     save={(titles, field) => library.importTitles(titles, field, library.importRevision)} />;
 }
