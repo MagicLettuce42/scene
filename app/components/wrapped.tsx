@@ -1,20 +1,26 @@
 "use client";
-import { useState } from "react";
-import { ChartNoAxesColumn, ChevronLeft, ChevronRight, Film, Tv, BookOpen, Gamepad2 } from "lucide-react";
-import { wrapped } from "../../lib/activity-history";
+import { useState, type ReactNode } from "react";
+import { Clapperboard, ChartNoAxesColumn, ChevronLeft, ChevronRight, Film, Tv, BookOpen, Gamepad2 } from "lucide-react";
+import { historyCoverage, wrapped } from "../../lib/activity-history";
 import { type ShelfItem } from "../../lib/scene-shelf";
-import { type HubProps, Cover } from "./scene-items";
+import type { HubProps } from "./scene-items";
+import WrappedGoals from "./wrapped-goals";
 
 export default function Wrapped({
   today,
   library,
   items,
+  cover,
+  openGoals,
 }: {
   today: string;
-  library: HubProps["library"];
+  library: Pick<HubProps["library"], "goals" | "copyGoals" | "history" | "historyOff" | "gamingEnabled" | "controlHistory">;
+  cover: (item: ShelfItem) => ReactNode;
+  openGoals: () => void;
   items: ShelfItem[];
 }) {
-  const [year, setYear] = useState(false),
+  const currentYear = Number(today.slice(0, 4));
+  const [year, setYear] = useState(() => !!library.goals[currentYear]),
     [offset, setOffset] = useState(0),
     [confirm, setConfirm] = useState(false);
   const date = new Date(today.slice(0, 7) + "-01T12:00:00Z");
@@ -25,9 +31,14 @@ export default function Wrapped({
     const item = items.find((i) => i.key === key);
     return item ? [{ item, days: days.size }] : [];
   });
-  const first = library.history.map((e) => e.day).sort()[0];
+  const coverage = historyCoverage(library.history, period, library.historyOff);
+  const first = year ? [coverage.first.slice(0, 4), ...Object.keys(library.goals)].filter(Boolean).sort()[0]
+    : coverage.first.slice(0, 7);
+  const earliest = coverage.first && new Date(coverage.first + "T12:00:00Z").toLocaleDateString("en-GB",
+    { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const summary = [
     { icon: Film, value: result.counts.films, label: "Films watched" },
+    { icon: Clapperboard, value: result.counts.series, label: "Series finished" },
     { icon: Tv, value: result.counts.episodes, label: "Episodes watched" },
     { icon: BookOpen, value: result.counts.chapters, label: "Chapters read" },
     ...(library.gamingEnabled || result.counts.games
@@ -53,7 +64,7 @@ export default function Wrapped({
       <div className="scene-heading">
         <button
           aria-label="Previous period"
-          disabled={!first || period <= first.slice(0, period.length)}
+          disabled={!first || period <= first}
           onClick={() => setOffset(offset - 1)}
         >
           <ChevronLeft />
@@ -78,11 +89,17 @@ export default function Wrapped({
             : "Your next update starts the story"}
         </span>
       </div>
+      {(coverage.paused || coverage.partial || !earliest) && <div className="wr-coverage" role="status">
+        {coverage.paused && <p>Activity history is paused. New progress won’t count until you resume.</p>}
+        {!earliest ? <p>No activity recorded. Your targets are separate from your history.</p>
+          : coverage.partial && <p>{coverage.limited ? "Only the latest 3,000 changes are kept." : "Totals may be incomplete."} The earliest saved change is from {earliest}.</p>}
+      </div>}
+      {year && <WrappedGoals key={period} year={Number(period)} {...{currentYear, library, openGoals}}/>}
       <div className="recap-grid">
         {summary.map(({ icon: Icon, value, label }) => (
           <div key={label}>
             <Icon size={20} />
-            <strong>{value}</strong>
+            <strong>{value.toLocaleString("en-GB")}</strong>
             {label}
           </div>
         ))}
@@ -93,7 +110,7 @@ export default function Wrapped({
           {top.map(({ item, days }) => (
             <div key={item.key} className="scene-row">
               <span className="scene-thumbnail">
-                <Cover item={item} />
+                {cover(item)}
               </span>
               <span>
                 <strong>{item.name}</strong>
@@ -106,14 +123,15 @@ export default function Wrapped({
         </>
       )}
       <p>
-        Counts progress logged in Scene from this update onwards, including bulk edits. Earlier totals remain
-        in your library.
+        A series counts once when you mark it finished. Episodes count separately.
+        Imported watches don’t count towards Wrapped or goals.
       </p>
       <details>
         <summary>Private activity history</summary>
         <p>
-          Your last 3,000 changes sync with your account. Pausing also pauses goal progress and recent activity sorting.
-          Existing progress stays intact.
+          Scene keeps your last 3,000 activity changes, including bulk edits and corrections.
+          {earliest && " The earliest saved change is from " + earliest + "."}
+          {" "}Older changes and activity during a pause are excluded. Pausing also pauses goal progress and recent activity sorting.
         </p>
         <button
           className="scene-row-link"

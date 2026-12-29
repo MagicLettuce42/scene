@@ -9,7 +9,8 @@ const { consentKey, policyVersion } = lib("privacy-consent");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const { applyOperations, applyMutation, projectLibrary, emptyLibrary, validateMutation } = lib("library-state");
 const { goalCounts, activeGoals, readGoals } = lib("entertainment-goals");
-const { wrapped } = lib("activity-history");
+const { digestActivity } = lib("weekly-digest");
+const { wrapped, historyCoverage } = lib("activity-history");
 const { localDay } = lib("scene-shelf");
 const year = Number(localDay(new Date()).slice(0, 4));
 const goals = (fields, y = year) => ({ type: "goals", year: y, fields });
@@ -68,13 +69,43 @@ assert.deepEqual(counts(cleared), zero);
 assert.deepEqual(projectLibrary(cleared).goals, planned.preferences.goals);
 assert.deepEqual(cleared.games, completed.games);
 console.log("PASS yearly targets, series vs episodes, retries, undo, corrections across years, imports, pause and clear");
-async function run(engine) {
+const dec = year + "-12-31", jan = (year + 1) + "-01-01";
+const done = applyMutation(base, batch("december", dec, watched(series, true)));
+const reversed = applyMutation(done, batch("january", jan, watched(series, false)));
+for (const [doc, n] of [[done, 1], [reversed, 0]]) {
+  assert.equal(counts(doc).series, n);
+  assert.equal(wrapped(doc.history, String(year)).counts.series, n);
+  assert.equal(digestActivity(doc.history, jan).series, n);
+}
+const repeated = done.history.concat(done.history);
+assert.equal(wrapped(repeated, String(year)).counts.series, 1);
+assert.equal(digestActivity(repeated, jan).series, 1);
+assert.equal(wrapped(initial.history, String(year)).counts.series, 0);
+assert.equal(wrapped(projectLibrary(imported).history, String(year)).counts.series, 0);
+assert.equal(digestActivity(projectLibrary(imported).history, today).series, 0);
+assert.equal(historyCoverage(done.history, String(year), true).paused, true);
+assert.equal(historyCoverage(done.history, String(year), false).partial, true);
+const limit = Array(3000).fill({ ...done.history[0], day: year + "-01-01" });
+assert.equal(historyCoverage(limit, String(year), false).limited, true);
+assert.equal(historyCoverage(limit, year + "-02", false).partial, false);
+assert.equal(historyCoverage(projectLibrary(cleared).history, String(year), false).first, "");
+const copy = { ...goals({ films: 8, series: 1, chapters: 20 }, year + 1), onlyMissing: true };
+assert(valid(copy));
+for (const onlyMissing of [false, "true", 1, null]) assert.equal(valid({ ...copy, onlyMissing }), null);
+assert.equal(valid({ ...copy, fields: { films: null } }), null);
+// Another device can set a target after the user opens the review.
+const changed = applyOperations(planned, [goals({ films: 77 }, year + 1)]);
+const copied = applyMutation(changed, batch("carry-forward", today, copy));
+assert.deepEqual(projectLibrary(copied).goals[year+1], { series: 12, films: 77, chapters: 20 });
+assert.deepEqual(counts(copied, year+1), zero);
+console.log("PASS Wrapped, digest, history window and copy after concurrent target changes");
+async function run(engine, recap = false) {
   const browser = await engine.launch(engine === webkit
     ? { executablePath: webkit.executablePath() }
     : { executablePath: process.env.SCENE_CHROMIUM, args: ["--no-sandbox", "--disable-gpu"] });
   try {
     const f = await fixture(browser, true), p = f.page, errors = [];
-    f.document = completed;
+    f.document = recap ? planned : completed;
     p.on("pageerror", e => errors.push(e.message));
     await p.addInitScript(([key, version]) => localStorage.setItem(key,
       JSON.stringify({ version, savedAt: Date.now(), performance: false })), [consentKey, policyVersion]);
@@ -96,13 +127,13 @@ async function run(engine) {
     });
     const press = (scope, name) => scope.getByRole("button", { name, exact: true }).first().click();
     const dialog = p.locator("dialog[open]").last();
-    const panel = dialog.locator(".entertainment-goals");
+    const panel = dialog.locator(recap ? ".recap" : ".entertainment-goals");
     const fit = async () => {
       for (const width of [320, 390, 768, 1440]) {
         await p.setViewportSize({width, height: 844});
         await noOverflow(p);
         assert(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-        assert(await panel.locator("button:visible").evaluateAll(nodes => nodes.every(n => n.offsetHeight >= 44)));
+        assert(await panel.locator(recap ? ".wr-goals button:visible" : "button:visible").evaluateAll(nodes => nodes.every(n => n.offsetHeight >= 44)));
       }
       await p.setViewportSize({width: 390, height: 844});
     };
@@ -121,6 +152,37 @@ async function run(engine) {
     const field = name => panel.getByLabel(name, {exact:true});
     const choose = y => panel.getByRole("combobox",{name:"Goal year"}).selectOption(String(y));
     const summary = text => panel.getByText(text, {exact:true}).waitFor();
+    if (recap) {
+      await p.goto(origin);
+      await press(p.locator("nav:visible"), "Library");
+      await press(p, "Wrapped");
+      await panel.locator(".wr-goals").waitFor();
+      const total = text => panel.locator(".recap-grid > div").filter({hasText:text}).locator("strong").innerText();
+      assert.equal(await total("Series finished"), "1");
+      assert.equal(await total("Episodes watched"), "3");
+      assert.equal(await panel.locator(".wr-stat").count(), 3);
+      const review = "Choose targets for " + (year+1);
+      await press(panel, review);
+      await fit();
+      const check = name => panel.locator("label").filter({hasText:name}).locator("input");
+      assert(await check("Series finished").isDisabled());
+      await check("Manga chapters").uncheck();
+      await press(panel, "Cancel");
+      assert.deepEqual(projectLibrary(f.document).goals[year+1], { series: 12 });
+      await press(panel, review);
+      await check("Manga chapters").uncheck();
+      await send(panel, "Copy 1 target");
+      await panel.getByText(/Existing targets were kept/).waitFor();
+      assert.deepEqual(projectLibrary(f.document).goals[year+1], { series: 12, films: 8 });
+      await press(panel, "Month");
+      assert.equal(await panel.locator(".wr-goals").count(), 0);
+      await press(panel, "Year");
+      await press(panel, review);
+      assert(await check("Films watched").isDisabled());
+      assert.deepEqual(errors, []);
+      console.log("PASS", engine.name(), "Wrapped on four widths, cancel, copy selection, preserve existing targets");
+      return;
+    }
     await visit();
     await press(panel, "Set goals"); await fit();
     await field("Films watched").fill("0");
@@ -169,6 +231,8 @@ async function run(engine) {
   } finally { await browser.close(); }
 }
 (async () => {
-  await run(chromium);
-  if (process.env.SCENE_TEST_WEBKIT) await run(webkit);
+  for (const engine of process.env.SCENE_TEST_WEBKIT ? [chromium, webkit] : [chromium]) {
+    await run(engine, true);
+    await run(engine);
+  }
 })().catch(e => { console.error(e); process.exitCode = 1; });

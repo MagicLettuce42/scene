@@ -1,4 +1,4 @@
-import { netActivity, type Moment } from "./activity-history";
+import { activityCounts, netActivity, type Moment } from "./activity-history";
 import { sameTitle, type Title } from "./catalogue";
 import { addDays, validCalendarDate } from "./episode-calendar";
 import { episodeWatched } from "./episodes";
@@ -27,18 +27,7 @@ export type DigestEntry = {
 
 export function digestActivity(history: Moment[], today: string) {
   const start = addDays(today, -6);
-  const counts = { films: 0, series: 0, episodes: 0, games: 0, chapters: 0 };
-  const seen = new Set<string>();
-  for (const event of netActivity(history)) {
-    const { kind, day, amount, key } = event;
-    if (day < start || day > today || kind === "started") continue;
-    if (kind === "films" || kind === "series" || kind === "games") {
-      const id = kind + ":" + key;
-      if (!seen.has(id)) counts[kind]++;
-      seen.add(id);
-    } else counts[kind] = Math.round((counts[kind] + amount) * 10) / 10;
-  }
-  return counts;
+  return activityCounts(netActivity(history).filter(event => event.day >= start && event.day <= today));
 }
 
 const normalise = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
