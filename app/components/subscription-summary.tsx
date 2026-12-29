@@ -8,6 +8,7 @@ import { validCalendarDate } from "../../lib/episode-calendar";
 import { localDay } from "../../lib/scene-shelf";
 import { findFeedback } from "../../lib/preferences";
 import type { HubProps } from "./scene-items";
+import ServicePlanner from "./service-planner";
 import ServiceComparison from "./service-comparison";
 import { ServiceMark } from "./catalogue-cards";
 
@@ -99,23 +100,18 @@ function CostForm({
 }
 export default function SubscriptionSummary({ library, open }: Props) {
   const [expanded, setExpanded] = useState(false),
-    [compare, setCompare] = useState(false),
+    [section, setSection] = useState("Overview"),
     [editing, setEditing] = useState(""),
     [view, setView] = useState(""),
     [notice, setNotice] = useState("");
   const { region, selected, serviceCosts, saved, feedback } = library;
-  if (!selected.length) return null;
+  const tab = selected.length ? section : "Service planner";
   const today = localDay(new Date());
-  const summary = subscriptionSummary(
-    region,
-    selected,
-    serviceCosts,
-    saved.filter((t) => {
-      const f = findFeedback(feedback, t);
-      return !f?.hidden && !f?.watched;
-    }),
-    today,
-  );
+  const unwatched = saved.filter((t) => {
+    const f = findFeedback(feedback, t);
+    return !f?.hidden && !f?.watched;
+  });
+  const summary = subscriptionSummary(region, selected, serviceCosts, unwatched, today);
   const { rows, annual, monthly, priced, covered, overlap } = summary;
   return (
     <section className="sub-summary" aria-label="Subscription dashboard">
@@ -124,23 +120,27 @@ export default function SubscriptionSummary({ library, open }: Props) {
         <span>
           <strong>My subscriptions</strong>
           <small>
-            {covered} saved {covered === 1 ? "title" : "titles"} on {rows.length}{" "}
-            {rows.length === 1 ? "service" : "services"}
+            {rows.length ? `${covered} saved ${covered === 1 ? "title" : "titles"} on ${rows.length} ${rows.length === 1 ? "service" : "services"}`
+              : "Try Service planner"}
           </small>
         </span>
         <ChevronDown size={19} />
       </button>
       {expanded && (
         <div className="sub-body">
-          <div className="scene-segments" role="group" aria-label="Subscription view">
-            <button aria-pressed={!compare} onClick={() => setCompare(false)}>
-              Overview
-            </button>
-            <button aria-pressed={compare} onClick={() => setCompare(true)}>
-              Test a pause
-            </button>
-          </div>
-          {compare ? (
+          {selected.length > 0 && (
+            <div className="scene-segments" role="group" aria-label="Subscription view">
+              {["Overview", "Test a pause", "Service planner"].map(label => (
+                <button key={label} aria-pressed={tab === label} onClick={() => setSection(label)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {tab === "Service planner" ? (
+            <ServicePlanner key={selected.join(",")} region={region} selected={selected}
+              costs={serviceCosts} titles={unwatched} />
+          ) : tab === "Test a pause" ? (
             <ServiceComparison summary={summary} region={region} open={open} />
           ) : (
             <>

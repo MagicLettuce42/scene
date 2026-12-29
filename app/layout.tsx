@@ -9,6 +9,7 @@ import "./discovery-library.css";
 import "./guides-and-plans.css";
 import "./search-and-services.css";
 import "./watch-night.css";
+import "./service-planner.css";
 import "./calendar-week.css";
 import "./cinema.css";
 import "./evening-planner.css";
