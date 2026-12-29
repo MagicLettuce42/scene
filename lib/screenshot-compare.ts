@@ -6,6 +6,9 @@ export const batchSize = 9;
 const allowed = /^https:\/\/(?:image\.tmdb\.org\/t\/p\/w(?:185|300)|images\.igdb\.com\/igdb\/image\/upload\/t_(?:cover_big|screenshot_med))\/[A-Za-z0-9_-]{1,110}\.jpg$/;
 const maxBytes = 750_000;
 
+type Thumbnail = { id: string; src: string };
+export type StillsReview = { remaining: Thumbnail[]; refs: Reference[] };
+
 // Never send image data or descriptors. Each authenticated request uses at
 // most three public IDs. Use the title backdrop when extra stills are offline.
 async function thumbnails(items: Item[], signal: AbortSignal, visual: boolean) {
@@ -18,10 +21,12 @@ async function thumbnails(items: Item[], signal: AbortSignal, visual: boolean) {
     const poster = artwork(item)?.replace("/t/p/w500/", "/t/p/w185/");
     const backdrop = "kind" in item && item.backdrop?.replace("/t/p/w780/", "/t/p/w300/");
     const extra = result?.[stillId(item)!];
-    const stills = Array.isArray(extra) ? extra.slice(0,4) : [];
-    const images = visual ? [backdrop, ...stills, poster] : [poster, backdrop, ...stills];
+    const stills = Array.isArray(extra) ? extra : [];
+    // Count unique, approved thumbnails. Explicit name searches keep their
+    // existing cover, backdrop and up to four stills.
+    const images = visual ? [backdrop, ...stills, poster] : [poster, backdrop, ...stills.slice(0, 4)];
     const unique = new Set(images.filter((src): src is string => typeof src === "string" && allowed.test(src)));
-    return [...unique].slice(0, visual ? 3 : 6).map(src => ({ id: item.id, src }));
+    return [...unique].slice(0, 6).map((src, i) => ({ id: item.id, src, later: visual && i >= 3 }));
   });
 }
 
@@ -41,7 +46,7 @@ export function hasDetail(grid: Uint8Array) {
 }
 
 export async function compareResults(grid: Uint8Array, items: Item[], signal: AbortSignal,
-  options?: { mode: "stills"; progress: (finished: number, total: number) => void }) {
+  options?: { mode: "stills"; review?: StillsReview; progress: (finished: number, total: number) => void }) {
   const visual = options?.mode === "stills";
   const chosen = items.filter(stillId)
     .slice(0, visual ? batchSize : 3);
@@ -50,12 +55,25 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
   signal.throwIfAborted();
   signal.addEventListener("abort", stop, { once: true });
   const timer = setTimeout(stop, visual ? 12000 : 4500);
-  const refs: Reference[] = [];
+  const review = options?.review;
+  // Keep the first set in contention. A close runner-up from either pass
+  // must still prevent an ambiguous identification.
+  const refs: Reference[] = review ? [...review.refs] : [];
   try {
-    const groups = [];
-    for (let i = 0; i < chosen.length; i += 3)
-      groups.push(thumbnails(chosen.slice(i, i + 3), reader.signal, visual));
-    const queue = (await Promise.all(groups)).flat();
+    const queue: Thumbnail[] = [], remaining: Thumbnail[] = [];
+    if (review) {
+      // Reuse the validated URLs from this group's existing metadata requests.
+      for (const row of review.remaining) {
+        if (allowed.test(row.src) && chosen.some(item => item.id === row.id)) queue.push(row);
+      }
+    } else {
+      const groups = [];
+      for (let i = 0; i < chosen.length; i += 3)
+        groups.push(thumbnails(chosen.slice(i, i + 3), reader.signal, visual));
+      for (const { id, src, later } of (await Promise.all(groups)).flat()) {
+        (later ? remaining : queue).push({ id, src });
+      }
+    }
     const total = queue.length;
     let finished = 0;
     async function compareNext() {
@@ -78,7 +96,9 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
     signal.throwIfAborted();
     const count = new Set(refs.map(row => row.id)).size;
     const reference = hasDetail(grid) ? compareFrames(grid, refs) : null;
-    return { reference, count };
+    const more = !reference && count && remaining.length ? { remaining, refs } : undefined;
+    const added = refs.length - (review?.refs.length ?? 0);
+    return { reference, count, more, added };
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", stop);

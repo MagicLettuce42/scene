@@ -36,7 +36,8 @@ async function test(engine) {
     const refImage = "public/branding/screening-room.webp";
     const frameUrl = "https://image.tmdb.org/t/p/w300/";
     const groups = [], feeds = [];
-    let offline = false;
+    const downloads = [];
+    let offline = false, extended = false, failExtra = false;
     await p.route("**/api/search/popular?*", r => {
       const params = new URL(r.request().url()).searchParams;
       feeds.push(params.get("gaming"));
@@ -59,10 +60,21 @@ async function test(engine) {
           ["tmdb-movie-101","tmdb-movie-102"].includes(id) ? "shared" : "other") + ".jpg",
         "https://bad.invalid/other.jpg",
       ]]));
+      if (extended) for (const id of ids) {
+        // Two tied first-pass matches in Popular. On the next pass a third
+        // title would win if the client discarded the original evidence.
+        const shared = ["tmdb-movie-101","tmdb-movie-102"].includes(id);
+        const later = ["tmdb-tv-123","tmdb-movie-100"].includes(id);
+        frames[id] = Array.from({length:6}, (_,i) => frameUrl + id + "-" + i +
+          (shared && i === 0 || later && i === 3 ? "-reference.jpg" : "-other.jpg"));
+        frames[id].splice(1,0,frames[id][0],"https://bad.invalid/extra.jpg");
+      }
       return r.fulfill({json:{frames}});
     });
     await p.route(frameUrl + "*.jpg", r => {
       assert(!r.request().headers().authorization);
+      downloads.push(r.request().url());
+      if (failExtra) return r.fulfill({status:503,headers:{"Access-Control-Allow-Origin":"*"}});
       const image = r.request().url().endsWith("other.jpg") ? "public/posters/film-interstellar.jpg" : refImage;
       return r.fulfill({path:image,headers:{"Access-Control-Allow-Origin":"*"}});
     });
@@ -85,12 +97,27 @@ async function test(engine) {
     await panel.getByText("QA Series",{exact:true}).waitFor();
     await button("Compare image"); await button("Show screenshot");
     await button("Search another title");
+    extended = true;
+    downloads.length = 0;
     await button("Popular");
-    await panel.getByText("No clear match among 9 popular titles.").waitFor();
-    assert.equal(groups.length,4);
-    assert(groups.slice(1).flat().includes("igdb-77"));
+    await panel.getByText("Checked 9 popular titles.").waitFor();
+    await panel.getByRole("heading",{name:"No clear match"}).waitFor();
+    assert.equal(downloads.length,27);
+    assert(downloads.every(url => /-[012]-/.test(url)));
+    const extra = panel.getByRole("button",{name:"Check more stills"});
+    await extra.waitFor();
+    await noOverflow(p);
     await p.setViewportSize({width:320,height:670});
     await noOverflow(p);
+    await extra.click();
+    await panel.getByText("Checked 9 popular titles, including extra stills.").waitFor();
+    await panel.getByRole("heading",{name:"No clear match"}).waitFor();
+    assert.equal(downloads.length,54);
+    assert.equal(new Set(downloads).size,54);
+    assert.equal(await extra.count(),0);
+    assert.equal(groups.length,4);
+    assert(groups.slice(1).flat().includes("igdb-77"));
+    extended = false;
     // The resolved panel is shorter. Scroll the old form right to the top
     // to reproduce an offscreen result on small phones.
     await panel.getByText("More popular").evaluate(b => b.scrollIntoView({block:"center"}));
@@ -103,6 +130,27 @@ async function test(engine) {
     assert.deepEqual(feeds,["1"]);
     assert.equal(groups.slice(1).flat().length,11);
     await noOverflow(p);
+    await button("Search another title");
+    extended = true;
+    await button("Saved");
+    await extra.waitFor();
+    const first = groups.length;
+    const query = panel.getByRole("textbox",{name:"Title to search"});
+    await query.fill("Unconfirmed title");
+    failExtra = true;
+    await extra.click();
+    await panel.getByText(/Couldn’t load more stills/).waitFor();
+    assert.equal(await query.inputValue(),"Unconfirmed title");
+    failExtra = false;
+    await extra.click();
+    await panel.getByText("QA Series",{exact:true}).waitFor();
+    assert.equal(groups.length,first);
+    await button("Search another title");
+    assert.equal(await extra.count(),0);
+    await button("Saved");
+    await extra.waitFor();
+    await button("Clear screenshot");
+    assert.equal(await extra.count(),0);
     await button("Close screenshot search");
     f.document = applyOperations(emptyLibrary(), [{type:"onboard",value:true},{type:"gaming",value:false}]);
     offline = true;
@@ -114,7 +162,7 @@ async function test(engine) {
     assert(!groups.slice(-3).flat().includes("igdb-77"));
     assert.equal(f.writes,0);
     assert.deepEqual(errors, []); assert.deepEqual(requests, []);
-    console.log(engine.name(), "PASS saved, popular, tied stills, paging, Gaming, offline, zero writes and bounded requests");
+    console.log(engine.name(), "PASS saved, popular, optional extra stills, cross-pass ties, paging, retry, reset, Gaming, offline, zero writes and bounded requests");
   } catch (e) {
     console.error("State", (await p.locator("body").innerText()).slice(0,400),errors,requests);
     throw e;

@@ -16,6 +16,14 @@ assert.equal(compareFrames(grid(220), refs), null);
 assert.equal(compareFrames(grid(40), [...refs, { id: "c", src: "three", grid: grid(45) }]), null);
 assert.equal(compareFrames(grid(40), [...refs, { id: "b", src: "three", grid: grid(45) }]).id, "b");
 assert.equal(compareFrames(grid(40), []), null);
+// A dim frame can pass the distance threshold with all highlights misplaced.
+const left = grid(5), right = grid(5);
+for (let i = 0; i < left.length; i++) {
+  if (i % 60 < 6) left[i] = 50;
+  if (i % 60 >= 54) right[i] = 50;
+}
+assert.equal(compareFrames(left,[{ ...refs[0], grid:right }]),null);
+assert.equal(compareFrames(left,[{ ...refs[0], grid:left }]).level,"close");
 assert.equal(compareFrames(new Uint8Array(0), refs), null);
 assert.equal(frameType(Buffer.from("<svg></svg>")), null);
 assert.equal(frameType(Buffer.from("ffd8ff", "hex")), "image/jpeg");

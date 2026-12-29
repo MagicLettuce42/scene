@@ -33,13 +33,15 @@ async function test() {
             { id:91, slug:"excluded", name:"Excluded", themes:[42] }]);
         }
         assert.match(options.body, /where id = \(72\)/);
-        return Response.json([{id:72,screenshots:[{image_id:"frame72"},{image_id:"../../x"}]},
+        return Response.json([{id:72,screenshots:[{image_id:"frame72"},{image_id:"../../x"},{image_id:"frame72"},
+          ...Array.from({length:7},(_,i) => ({image_id:"shot"+i}))]},
           {id:42,screenshots:[{image_id:"unrequested"}]}]);
       }
       assert.equal(u.hostname, "api.themoviedb.org");
       const id = Number(u.pathname.split("/").pop());
       return Response.json({ id, adult:id === 11, images:{backdrops:[
-        {file_path:"https://bad.invalid/f.jpg"}, {file_path:"/good.jpg"}, {file_path:"/bad/other.jpg"},
+        {file_path:"https://bad.invalid/f.jpg"}, {file_path:"/good.jpg"}, {file_path:"/bad/other.jpg"}, {file_path:"/good.jpg"},
+        ...Array.from({length:7},(_,i) => ({file_path:"/pic"+i+".jpg"})),
       ]} });
     };
     auth.requireSceneMember = async () => ({error: new Response(null,{status:401})});
@@ -54,8 +56,10 @@ async function test() {
     const response = await query("id=tmdb-movie-10&id=tmdb-tv-11&id=igdb-72");
     assert.match(response.headers.get("cache-control"), /no-store/);
     assert.deepEqual(await response.json(), {frames:{
-      "tmdb-movie-10":["https://image.tmdb.org/t/p/w300/good.jpg"],
-      "tmdb-tv-11":[], "igdb-72":["https://images.igdb.com/igdb/image/upload/t_screenshot_med/frame72.jpg"],
+      "tmdb-movie-10":["https://image.tmdb.org/t/p/w300/good.jpg",
+        ...Array.from({length:5},(_,i) => "https://image.tmdb.org/t/p/w300/pic"+i+".jpg")],
+      "tmdb-tv-11":[], "igdb-72":["https://images.igdb.com/igdb/image/upload/t_screenshot_med/frame72.jpg",
+        ...Array.from({length:5},(_,i) => "https://images.igdb.com/igdb/image/upload/t_screenshot_med/shot"+i+".jpg")],
     }});
     assert.equal(calls,4);
     const screen = await trending("gaming=0&region=GB");
