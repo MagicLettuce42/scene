@@ -306,7 +306,7 @@ export default function SceneHome({
     } else open();
   }
   function subtitle(item: ShelfItem) {
-    if (shelf !== "covers") return item.subtitle;
+    if (shelf !== "covers" || (item.format === "movie" && item.filmMinutes)) return item.subtitle;
     if (item.format === "game")
       return item.game.genre || (item.status === "playing" ? "Playing" : "Play later");
     if (item.format === "manga")

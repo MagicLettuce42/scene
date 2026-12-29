@@ -1,3 +1,4 @@
+import { readFilmPlace, type FilmPlace, type FilmPlaceChange } from "./film-progress";
 import { applyGoals, goalChange, readGoals, type YearlyGoals, type GoalChange } from "./entertainment-goals";
 import { applyGameProgress, gameProgressChange, readGameProgress, type GameStatsById, type GameProgressChange } from "./game-progress";
 import { applyProgressNote, cleanNoteChange, readProgressNotes, type NoteChange, type ProgressNote } from "./progress-notes";
@@ -41,6 +42,7 @@ export type LibraryEntry = {
   liked?: boolean;
   hidden?: boolean;
   progress?: SeriesProgress;
+  filmPlace?: FilmPlace;
   rating?: number | null;
   note?: string;
 };
@@ -81,6 +83,7 @@ export type LibraryDocument = {
 };
 export type ReviewFields = { rating?: number | null; note?: string };
 export type LibraryOperation =
+  | FilmPlaceChange
   | { type: "weekly-digest"; value: boolean }
   | GoalChange
   | GameProgressChange
@@ -190,7 +193,7 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
         const entry = Object.entries(doc.entries).find(([, e]) => titleKey(e.title) === id);
         if (!entry) continue;
         const [entryKey, current] = entry;
-        if (!current.saved || current.watched || current.hidden || current.progress?.tracking ||
+        if (!current.saved || current.watched || current.hidden || current.filmPlace || current.progress?.tracking ||
             Object.values(current.progress?.episodes || {}).some(s => Object.values(s).some(Boolean))) continue;
         doc.entries[entryKey] = { ...current, saved: false };
       }
@@ -239,7 +242,7 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
             : op.key.startsWith("manga:")
               ? Object.hasOwn(doc.manga, op.key.slice(6)) && doc.manga[op.key.slice(6)].progress.status !== "dropped"
               : Object.values(doc.entries).some(e =>
-                  (e.saved || e.watched || e.progress?.tracking) && titleKey(e.title) === op.key);
+                  (e.saved || e.watched || e.filmPlace || e.progress?.tracking) && titleKey(e.title) === op.key);
           if (!available) continue;
         }
         if(op.value && !old.members[op.key] && Object.values(old.members).filter(Boolean).length>=500)throw Error("A collection can contain up to 500 titles.");
@@ -370,6 +373,22 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
     const key =
         Object.keys(doc.entries).find((k) => sameTitle(doc.entries[k].title, op.title)) || titleKey(op.title),
       old = doc.entries[key];
+    if (op.type === "film-place") {
+      if (op.title.kind !== "movie" || (old && old.title.kind !== "movie") || old?.watched) continue;
+      if (!op.place) {
+        if (old?.filmPlace) {
+          const entry = { ...old };
+          delete entry.filmPlace;
+          doc.entries[key] = entry;
+        }
+        continue;
+      }
+      const place = readFilmPlace(op.place);
+      if (!place) throw Error("Check the film position.");
+      if (!old && Object.keys(doc.entries).length >= 1500) throw Error("Your library is full.");
+      doc.entries[key] = { ...(old ?? { title: op.title }), filmPlace: place };
+      continue;
+    }
     // A catalogue refresh may attach a provider ID to an existing saved title.
     if (old?.saved && !("import" in op && op.import) && titleKey(old.title) !== titleKey(op.title)) {
       const previous = "screen:" + titleKey(old.title);
@@ -409,10 +428,13 @@ export function applyOperations(source: LibraryDocument, operations: LibraryOper
       doc.entries[key] = next;
       continue;
     }
+    // Replaying an older CSV must never discard current progress.
+    if (op.import && next.filmPlace && op.fields.watched) continue;
     for (const field of ["saved", "watched", "liked", "hidden"] as const) {
       if (typeof op.fields[field] === "boolean" && (!op.import || next[field] === undefined))
         next[field] = op.fields[field];
     }
+    if (next.watched) delete next.filmPlace;
     saved("screen:" + titleKey(next.title), !!old?.saved, !!next.saved, op.import);
     // Imported history must not make a title both liked and hidden.
     if (next.hidden && next.liked) next.liked = false;
@@ -457,6 +479,10 @@ export function projectLibrary(doc: LibraryDocument) {
       .filter((e) => e.rating || e.note)
       .map((e) => ({ title: e.title, rating: e.rating || null, note: e.note || "" })),
     onboarded: doc.preferences?.onboarded === true,
+    filmPlaces: entries.flatMap(e => {
+      const place = e.title.kind === "movie" && !e.watched && !e.hidden && readFilmPlace(e.filmPlace);
+      return place ? [{ title: e.title, place }] : [];
+    }),
     tracking: entries
       .filter((e) => e.progress?.tracking && e.title.kind === "series")
       .map((e) => ({ title: e.title, progress: e.progress! })),
@@ -626,6 +652,14 @@ export function validateMutation(body: any): { revision: number; mutation: Mutat
       const change = goalChange(op.year, op.fields);
       if (!change) return null;
       operations.push(change);
+      continue;
+    }
+    if (op?.type === "film-place") {
+      const title = cleanTitle(op.title);
+      const place = readFilmPlace(op.place);
+      if (title?.kind !== "movie" || (!place && op.place !== null)) return null;
+      if (place && title.runtime && place.minutes >= title.runtime && !body.undoOf) return null;
+      operations.push({ type: "film-place", title, place });
       continue;
     }
     if (op?.type === "game-progress") {

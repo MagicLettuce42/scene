@@ -7,6 +7,7 @@ import { canSchedule, type Change } from "./evening-plans";
 import {episodeKey} from "./episode-plans";
 import {activityStamp} from "./activity-history";
 import { goalChange, type GoalPatch } from "./entertainment-goals";
+import { readFilmPlace, type FilmPlace } from "./film-progress";
 import { gameProgressChange, type StatPatch } from "./game-progress";
 import { cleanNoteChange, type NotePoint } from "./progress-notes";
 import type { ShelfItem } from "./scene-shelf";
@@ -328,6 +329,7 @@ export function useLibrarySync(account: Account) {
   return {
     canUndo: Boolean(undo.current && undo.current.userId === account.id && undo.current.epoch === sessionBoundary().epoch &&
       canUndoMutation(visible(envelope.current), undo.current.id, undo.current.before)),
+    undoFilm: undo.current?.operations.find(op => op.type === "film-place")?.title,
     undoLastChange,
     undoNotice,
     clearUndo: () => { undo.current = null; },
@@ -448,13 +450,26 @@ export function useLibrarySync(account: Account) {
       ]);
     },
     setTheme: (value: ThemeId) => enqueue([{ type: "theme", value }]),
+    setFilmPlace: (title: Title, place: FilmPlace | null) => {
+      const current = Object.values(visible(envelope.current).entries).find(e => sameTitle(e.title, title));
+      if (title.kind !== "movie" || current?.watched || current?.hidden ||
+          (place && (!readFilmPlace(place) || (title.runtime && place.minutes >= title.runtime)))) return false;
+      return enqueue([{ type: "film-place", title, place }]);
+    },
     save: (title: Title, value: boolean) => {
       const saved = Object.values(visible(envelope.current).entries).some(e => sameTitle(e.title, title) && e.saved);
       enqueue([{ type: "title", title, fields: { saved: value } }], saved && !value
         ? [{ type: "title", title, fields: { saved: true } }] : undefined);
     },
     service: (key: string, value: boolean) => enqueue([{ type: "service", key, value }]),
-    activity: (title: Title, fields: Partial<Record<FeedbackAction, boolean>>) =>
-      enqueue([{ type: "title", title, fields }]),
+    activity: (title: Title, fields: Partial<Record<FeedbackAction, boolean>>) => {
+      const place = fields.watched && title.kind === "movie"
+        ? Object.values(visible(envelope.current).entries).find(e => sameTitle(e.title, title))?.filmPlace
+        : undefined;
+      return enqueue([{ type: "title", title, fields }], place ? [
+        { type: "title", title, fields: { watched: false } },
+        { type: "film-place", title, place },
+      ] : undefined);
+    },
   };
 }

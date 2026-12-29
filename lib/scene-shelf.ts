@@ -1,3 +1,4 @@
+import { filmSummary } from "./film-progress";
 import { type Title } from "./catalogue";
 import { titleKey, type projectLibrary } from "./library-state";
 import { games, type Game, type GameStatus } from "./gaming";
@@ -11,7 +12,7 @@ export type ShelfItem = {
   group: ShelfGroup;
   subtitle: string;
 } & (
-  | { format: "movie" | "series"; title: Title; progress?: SeriesProgress }
+  | { format: "movie" | "series"; title: Title; progress?: SeriesProgress; filmMinutes?: number }
   | { format: "game"; game: Game; status: GameStatus }
   | ({ format: "manga" } & MangaEntry)
 );
@@ -33,6 +34,11 @@ export function libraryItems(library: ReturnType<typeof projectLibrary>) {
     entries.set(key, { key, format: title.kind, title, name: title.name, group, subtitle, progress });
   }
   for (const { title, progress } of library.tracking) screen(title, "In progress", progress);
+  for (const { title, place } of library.filmPlaces) {
+    const key = "screen:" + titleKey(title);
+    entries.set(key, { key, title, name: title.name, format: "movie", group: "In progress",
+      filmMinutes: place.minutes, subtitle: filmSummary(place.minutes, title.runtime) });
+  }
   for (const title of library.saved) if (!entries.has("screen:" + titleKey(title))) screen(title, "Saved");
   for (const feedback of library.feedback) if (feedback.watched) screen(feedback.title, "Finished");
   if (library.gamingEnabled)
