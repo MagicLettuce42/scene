@@ -154,7 +154,8 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       clearTimeout(timeout);
       const offset = scan.offsets?.[pool] ?? 0;
       const group = review?.group ?? items.slice(offset, offset + batchSize);
-      setBusy(review?.stills.pause ? "Finishing the check…" : "Comparing stills…");
+      setBusy(review?.stills.galleries ? "Finding the remaining stills…" :
+        review?.stills.pause ? "Finishing the check…" : "Comparing stills…");
       const { reference, shared, count, more: stills, added, extra, issue } = await compareResults(scan.grid, group, signal, {
         mode: "stills", deadline, review: review?.stills,
         progress(finished, total) {
@@ -164,7 +165,9 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       if (signal.aborted) return;
       const found = reference && group.find(item => item.id === reference.id);
       const next = offset + group.length;
-      const offsets = review || (issue && !stills) ? scan.offsets : {
+      // Only move to the next group once the first image pass has started.
+      const keepPage = (review && !review.stills.galleries) || stills?.galleries || (issue && !stills);
+      const offsets = keepPage ? scan.offsets : {
         ...scan.offsets, [pool]: (count || stills) && next < items.length ? next : 0,
       };
       const label = pool === "saved" ? "saved" : "popular";
@@ -177,7 +180,8 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
         review: stills ? { pool, group, stills } : retry,
         offsets,
         compared: pool,
-        notice: issue === "interrupted" ? "The download stopped. Resume to retry only the missing images." :
+        notice: stills?.galleries ? "Some titles couldn’t be checked. Resume to retry just those titles." :
+          issue === "interrupted" ? "The download stopped. Resume to retry only the missing images." :
           issue === "catalogue" ? "Some titles couldn’t be checked. Try again or search by title." :
           issue === "unavailable" ? "Some images are unavailable. Try another selection or search by title." :
           stills?.pause ? "Some images took too long to load. Resume to check just the ones left." :
@@ -208,23 +212,30 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
   }
   const review = scan.review;
   const pending = review?.stills.pause?.pending.length;
+  const galleries = review?.stills.galleries;
+  const paused = !!(pending || galleries);
+  const showSaved = library.length > 0 && !(galleries && review.pool === "saved");
+  const showPopular = !(galleries && review.pool === "popular");
   const stillOptions = scan.grid && hasDetail(scan.grid) && <div className="ss-stills">
     {review && <>
       <button type="button" className="ss-more-stills" onClick={() => void checkStills(review.pool, review)}>
-        <ScanLine size={17}/>{pending ? "Resume check" : "Check more stills"}
+        <ScanLine size={17}/>{paused ? "Resume check" : "Check more stills"}
       </button>
-      <small>{pending ? pending + (pending === 1 ? " image left" : " images left") + " in this check." :
+      <small>{galleries ? galleries.checked + " of " + review.group.length + " titles checked for stills." :
+        pending ? pending + (pending === 1 ? " image left" : " images left") + " in this check." :
         "Try up to 3 more shots per title in this group."}</small>
     </>}
-    <h4>{review ? "Or check other titles" : "Compare without a title"}</h4>
-    <div>
-      {library.length > 0 && <button type="button" onClick={() => void checkStills("saved")}>
-        <Library size={17}/>{scan.offsets?.saved ? "More saved" : "Saved"}
-      </button>}
-      <button type="button" onClick={() => void checkStills("popular")}>
-        <TrendingUp size={17}/>{scan.offsets?.popular ? "More popular" : "Popular"}
-      </button>
-    </div>
+    {(showSaved || showPopular) && <>
+      <h4>{review ? "Or check other titles" : "Compare without a title"}</h4>
+      <div>
+        {showSaved && <button type="button" onClick={() => void checkStills("saved")}>
+          <Library size={17}/>{scan.offsets?.saved ? "More saved" : "Saved"}
+        </button>}
+        {showPopular && <button type="button" onClick={() => void checkStills("popular")}>
+          <TrendingUp size={17}/>{scan.offsets?.popular ? "More popular" : "Popular"}
+        </button>}
+      </div>
+    </>}
     {!review && <small>Works best with a similar shot. Scene fetches stills for up to {batchSize} titles by catalogue ID.</small>}
   </div>;
   const pick = () => input.current?.click();
@@ -284,7 +295,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
           <div className="ss-actions">{actions(match)}</div>
           <button type="button" className="ss-edit" onClick={edit}>Search another title</button>
         </div> : scan.src ? <form className="ss-review" onSubmit={e => { e.preventDefault(); void search(); }}>
-          <h3><SearchX size={22}/>{pending ? "Check paused" : scan.items ? "No results for that title" : scan.hints?.length && !scan.compared ? "Check the title" : "No clear match"}</h3>
+          <h3><SearchX size={22}/>{paused ? "Check paused" : scan.items ? "No results for that title" : scan.hints?.length && !scan.compared ? "Check the title" : "No clear match"}</h3>
           {scan.notice && <p role="status">{scan.notice}</p>}
           {scan.choices && <div className="ss-list ss-choices" role="group" aria-label="Titles sharing this image">
             {scan.choices.map((item, i) => <button type="button" key={item.id} onClick={() => chooseTitle(i)}>

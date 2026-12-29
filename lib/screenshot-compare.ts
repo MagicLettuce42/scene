@@ -7,7 +7,13 @@ const allowed = /^https:\/\/(?:image\.tmdb\.org\/t\/p\/w(?:185|300)|images\.igdb
 const maxBytes = 750_000;
 
 type Thumbnail = { ids: string[]; src: string };
+type GalleryBatch = NonNullable<Awaited<ReturnType<typeof thumbnails>>>;
 export type StillsReview = {
+  // Only complete batches from this selection can survive a catalogue retry.
+  galleries: { ready: Map<string, GalleryBatch>; checked: number };
+  pause?: never;
+} | {
+  galleries?: never;
   refs: Reference[];
   remaining: Thumbnail[];
   // A pause resumes the same pass. A normal review starts the optional extra pass.
@@ -94,17 +100,18 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
   const stopped = new Promise<null>(resolve =>
     reader.signal.addEventListener("abort", () => resolve(null), { once: true }));
   const timer = setTimeout(stop, Math.max(0, budget));
-  const review = options?.review;
+  const galleries = options?.review?.galleries;
+  const review = options?.review && "refs" in options.review ? options.review : undefined;
   const pause = review?.pause;
   const extra = pause?.extra ?? !!review;
   const base = pause?.base ?? review?.refs.length ?? 0;
-  const incomplete = (issue: "timeout" | "catalogue" | "unavailable") =>
-    ({ reference: null, shared: undefined, count: 0, added: 0, more: undefined, extra, issue });
+  const incomplete = (issue: "timeout" | "catalogue" | "unavailable", more?: StillsReview) =>
+    ({ reference: null, shared: undefined, count: 0, added: 0, more, extra, issue });
   // Keep the first set in contention. A close runner-up from either pass
   // must still prevent an ambiguous identification.
   const refs: Reference[] = review ? [...review.refs] : [];
   try {
-    if (budget <= 0) return incomplete("timeout");
+    if (budget <= 0) return incomplete("timeout", options?.review);
     const queue: Thumbnail[] = [], remaining: Thumbnail[] = [];
     if (review) {
       // Reuse the validated URLs from this group's existing metadata requests.
@@ -114,14 +121,28 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
       }
     } else {
       const groups = [];
-      for (let i = 0; i < chosen.length; i += 3)
-        groups.push(thumbnails(chosen.slice(i, i + 3), reader.signal, visual));
-      const batches = await Promise.race([Promise.all(groups), stopped]);
+      for (let i = 0; i < chosen.length; i += 3) {
+        const items = chosen.slice(i, i + 3);
+        const key = JSON.stringify(items.map(item => [item.id, stillId(item)]));
+        groups.push({ key, items });
+      }
+      const ready = new Map<string, GalleryBatch>();
+      const requests = groups.map(async ({ key, items }) => {
+        const batch = galleries?.ready.get(key) ?? await thumbnails(items, reader.signal, visual);
+        // A response that finishes after the deadline must not change a paused check.
+        if (batch && !reader.signal.aborted) ready.set(key, batch);
+      });
+      await Promise.race([Promise.all(requests), stopped]);
       signal.throwIfAborted();
-      // If the metadata itself timed out we cannot know the full group.
-      if (!batches || reader.signal.aborted) return incomplete("timeout");
-      if (batches.includes(null)) return incomplete("catalogue");
-      const rows = batches.flatMap(batch => batch ?? []);
+      // Do not download or rank anything while another title could tie.
+      const missing = groups.filter(group => !ready.has(group.key));
+      if (missing.length) {
+        const checked = chosen.length - missing.reduce((n, group) => n + group.items.length, 0);
+        return incomplete(reader.signal.aborted ? "timeout" : "catalogue",
+          visual && checked ? { galleries: { ready, checked } } : undefined);
+      }
+      // Preserve catalogue order even if the last response was a retry.
+      const rows = groups.flatMap(group => ready.get(group.key)!);
       // Give every title one turn before starting its second or third image.
       if (visual) rows.sort((a, b) => a.position - b.position);
       // A remake can list the same still in a later position. Record every

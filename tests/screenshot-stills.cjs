@@ -55,7 +55,7 @@ async function test(engine) {
       }));
       return r.fulfill({json:{ titles:films, games:[{id:"igdb-77", name:"QA Game", image:""}] }});
     });
-    await p.route("**/api/search/frames?*", r => {
+    await p.route("**/api/search/frames?*", async r => {
       const params = new URL(r.request().url()).searchParams;
       const ids = params.getAll("id");
       assert([...params.keys()].every(k => k === "id") && ids.length <= 3 && ids.length > 0);
@@ -88,6 +88,10 @@ async function test(engine) {
       if (ids.includes("tmdb-movie-102")) {
         if (interruption === "provider") return r.fulfill({json:{frames,incomplete:true}});
         if (interruption === "missing") delete frames["tmdb-movie-102"];
+        if (interruption === "slow gallery") {
+          await new Promise(resolve => setTimeout(resolve,13000));
+          return r.abort().catch(() => {});
+        }
       }
       return r.fulfill({json:{frames}});
     });
@@ -111,14 +115,20 @@ async function test(engine) {
     const click = (scope, name) => scope.getByRole("button", { name, exact:true }).first().click();
     const panel = p.locator(".ss-finder");
     const button = name => click(panel, name);
+    const openFinder = async () => {
+      const launch = p.getByRole("button",{name:"Search by screenshot",exact:true});
+      if (engine === webkit) await launch.tap();
+      else await launch.press("Enter");
+      await panel.locator("input[type=file]").setInputFiles(refImage);
+      await panel.locator(".ss-stills").waitFor();
+      assert.equal(await panel.getByRole("button",{name:"Resume check"}).count(),0);
+      await noOverflow(p);
+    };
     const enter = async () => {
       await p.goto(origin);
       await p.locator("nav:visible").first().waitFor();
       await click(p.locator("nav:visible"), "Search");
-      await click(p, "Search by screenshot");
-      await panel.locator("input[type=file]").setInputFiles(refImage);
-      await panel.locator(".ss-stills").waitFor();
-      await noOverflow(p);
+      await openFinder();
     };
     await p.setViewportSize(engine === webkit ? {width:390,height:844} : {width:1380,height:930});
     await enter();
@@ -185,16 +195,33 @@ async function test(engine) {
     await noOverflow(p);
     await button("Search another title");
     extended = true;
-    // A missing catalogue batch must not advance paging or start downloads.
+    // Recover only the missing batch. A second failure must keep the other
+    // six titles without starting downloads or advancing the page.
     downloads.length = 0;
-    for (interruption of ["provider","missing"]) {
-      await button("Popular");
+    const beforeGalleries = groups.length;
+    const retryGallery = panel.getByRole("button",{name:"Resume check",exact:true});
+    const failures = slow ? ["slow gallery","provider","missing"] : ["provider","missing"];
+    for (const [attempt, failure] of failures.entries()) {
+      interruption = failure;
+      if (!attempt) await button("Popular");
+      else if (engine === webkit) await retryGallery.tap();
+      else await retryGallery.press("Enter");
       await panel.getByText(/Some titles couldn’t be checked/).waitFor();
+      await panel.getByText("6 of 9 titles checked for stills.").waitFor();
+      assert.equal(groups.length,beforeGalleries + 3 + attempt);
       assert.equal(downloads.length,0);
+      assert.equal(await panel.getByRole("button",{name:"More popular"}).count(),0);
+      assert.equal(await panel.locator(".ss-found,.ss-choices").count(),0);
+      await noOverflow(p);
     }
     interruption = "gone";
-    await button("Popular");
+    await retryGallery.click();
     await panel.getByText(/Some images are unavailable/).waitFor();
+    const batches = groups.slice(beforeGalleries);
+    const missed = batches.slice(0,3).find(ids => ids.includes("tmdb-movie-102"));
+    assert.deepEqual(batches.slice(3), failures.map(() => missed));
+    assert.equal(downloads.length,27);
+    assert.deepEqual(feeds,["1"]);
     assert.equal(await panel.getByRole("button",{name:"Resume check"}).count(),0);
     // Losing one of two shared stills must never select the other edition.
     downloads.length = 0;
@@ -228,7 +255,7 @@ async function test(engine) {
     if (slow) {
       // A slow Popular lookup leaves just eight seconds of the 20-second
       // action. The outstanding rival must still be resumable at that point.
-      await enter();
+      await openFinder();
       downloads.length = 0;
       slowFeed = true;
       hold = sharedFile;
@@ -243,13 +270,20 @@ async function test(engine) {
       assert.deepEqual(feeds,["1","1"]);
       await button("Close screenshot search");
     }
-    await enter();
+    await openFinder();
     sharedSource = true;
-    interruption = "disconnect";
+    interruption = "provider";
     downloads.length = 0;
     const choices = panel.getByRole("group",{name:"Titles sharing this image"});
     await button("Popular");
+    await panel.getByText("6 of 9 titles checked for stills.").waitFor();
+    await query.fill("Unconfirmed title");
+    const beforeRetry = groups.length;
+    interruption = "disconnect";
+    await retryGallery.click();
     await panel.getByText(/The download stopped/).waitFor();
+    assert.equal(groups.length,beforeRetry+1);
+    assert.equal(await query.inputValue(),"Unconfirmed title");
     assert.equal(await choices.count(),0);
     interruption = "";
     await resume(sharedFile,"These titles share the same image. Choose one to check its details.");
