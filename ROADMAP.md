@@ -1,6 +1,6 @@
 # Scene roadmap
 
-**29 December 2026** · [Shared images release 0171c08](https://github.com/MagicLettuce42/scene/commit/0171c08d646801eb657d407ca929522ef5c6bba8) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
+**29 December 2026** · [Thumbnail sizes release 61cbe0b](https://github.com/MagicLettuce42/scene/commit/61cbe0b5ab57d85e93a1c466950dd7dc0b26c5c1) · [Previous roadmap and release history](https://github.com/MagicLettuce42/scene/blob/af74883eab8fb056d178e2af248f13cc1865a591/ROADMAP.md)
 
 ## Recent releases
 
@@ -17,6 +17,7 @@ In **Search → Search by screenshot**, try **Saved** or **Popular**. If a downl
 | 7 · fdfe4417 | [Interrupted downloads](https://github.com/MagicLettuce42/scene/pull/40) | Small | Resume after a dropped connection or temporary server error. |
 | 8 · 52e3e936 | [Slow Popular lookups](https://github.com/MagicLettuce42/scene/pull/41) | Small | Keep completed comparisons when loading Popular takes most of the available time. |
 | 9 · dd329966 | [Shared images](https://github.com/MagicLettuce42/scene/pull/42) | Small | Choose between editions that share the matching still. |
+| 10 · f6a78138 | [Different thumbnail sizes](https://github.com/MagicLettuce42/scene/pull/43) | Small | Offer every matching edition when the same file appears at different sizes. |
 
 The remaining [Search by Screenshot checks](#search-by-screenshot) cover real devices and the accuracy of visual matches.
 
@@ -73,7 +74,8 @@ After a miss in **Saved** or **Popular**, choose **Check more stills** if extra 
 - [x] Verify [interrupted downloads](#interrupted-downloads) on mobile and desktop.
 - [x] Verify [Resume check after a slow Popular lookup](#slow-popular-lookups) in mobile WebKit emulation and desktop Chromium.
 - [x] Verify [titles that share an image](#titles-that-share-an-image) in Saved and Popular.
-- [ ] Check [different sizes of the same image](#different-thumbnail-sizes-in-review) on mobile and desktop.
+- [x] Verify [different sizes of the same image](#different-thumbnail-sizes) in mobile WebKit emulation and desktop Chromium.
+- [ ] Review [interrupted gallery requests](#interrupted-gallery-requests-in-review) on mobile and desktop.
 - [ ] Test on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Check remakes with similar artwork and interrupted downloads. Keep screenshot processing on the device.
 
 The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
@@ -126,11 +128,17 @@ Two sample editions listed the same still first and sixth in their galleries. Th
 
 On the live site, desktop Chromium and mobile WebKit emulation offered both editions in **Saved** and **Popular** using simulated accounts and catalogue results. The nine-title [release test](https://github.com/MagicLettuce42/scene/blob/0171c08d646801eb657d407ca929522ef5c6bba8/tests/screenshot-stills.cjs) requested 53 distinct images plus one retry across both checks. Switching editions required no new gallery request or library write.
 
-### Different thumbnail sizes (in review)
+### Different thumbnail sizes
 
-In release `dd329966`, one edition can still appear to win if the other lists the same file as a smaller poster. The draft groups approved sizes by provider and case-sensitive filename. A still and a poster from different providers stay separate, even with the same filename.
+**Release f6a78138** · In release `dd329966`, one edition appeared to win if the other listed the same file as a smaller poster. Scene now groups approved sizes by provider and case-sensitive filename. A still and a poster from different providers stay separate, even with the same filename.
 
-The [browser test](tests/screenshot-stills.cjs) adds a third title with the shared image as its poster. All three titles appear after resuming. The two checks now request 52 distinct images and one retry across nine titles.
+On the live site, desktop Chromium and mobile WebKit emulation passed the Saved and Popular checks with simulated accounts and catalogue responses. In the [release test](https://github.com/MagicLettuce42/scene/blob/61cbe0b5ab57d85e93a1c466950dd7dc0b26c5c1/tests/screenshot-stills.cjs), a third title uses the shared image as its poster. All three appeared after resuming. The two checks requested 52 distinct images and one retry across nine titles. Neither browser wrote to the library.
+
+### Interrupted gallery requests (in review)
+
+Scene looks up galleries for up to nine titles in groups of three. If one request fails, the draft keeps the completed groups in memory. **Resume check** retries the missing groups. Scene waits for all the galleries before comparing images. Clearing the screenshot, closing the finder or switching accounts discards that progress.
+
+In a test with nine titles, the same gallery request failed twice. Release `f6a78138` made nine requests in total. The draft made five in each browser. Both kept the typed title and offered all three editions after a separate image download failed and resumed. The [browser checks](tests/screenshot-stills.cjs) also cover a stalled gallery response, incomplete results and missing titles.
 
 <details>
 <summary>Reproduce the screenshot checks and see media credits</summary>
