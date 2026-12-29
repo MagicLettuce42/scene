@@ -72,7 +72,7 @@ async function loadThumbnail(src: string, signal: AbortSignal) {
 }
 
 export async function compareResults(grid: Uint8Array, items: Item[], signal: AbortSignal,
-  options?: { mode: "stills"; review?: StillsReview; progress: (finished: number, total: number) => void }) {
+  options?: { mode: "stills"; deadline: number; review?: StillsReview; progress: (finished: number, total: number) => void }) {
   const visual = options?.mode === "stills";
   const chosen = items.filter(stillId)
     .slice(0, visual ? batchSize : 3);
@@ -80,7 +80,12 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
   const stop = () => reader.abort();
   signal.throwIfAborted();
   signal.addEventListener("abort", stop, { once: true });
-  const timer = setTimeout(stop, visual ? 12000 : 4500);
+  const budget = options ? Math.min(12000, options.deadline - performance.now()) : 4500;
+  // Reading a response body or decoding a blob may outlast a cancelled fetch.
+  // Stop waiting at the deadline. Late samples cannot change the saved pass.
+  const stopped = new Promise<null>(resolve =>
+    reader.signal.addEventListener("abort", () => resolve(null), { once: true }));
+  const timer = setTimeout(stop, Math.max(0, budget));
   const review = options?.review;
   const pause = review?.pause;
   const extra = pause?.extra ?? !!review;
@@ -91,6 +96,7 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
   // must still prevent an ambiguous identification.
   const refs: Reference[] = review ? [...review.refs] : [];
   try {
+    if (budget <= 0) return incomplete("timeout");
     const queue: Thumbnail[] = [], remaining: Thumbnail[] = [];
     if (review) {
       // Reuse the validated URLs from this group's existing metadata requests.
@@ -102,10 +108,10 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
       const groups = [];
       for (let i = 0; i < chosen.length; i += 3)
         groups.push(thumbnails(chosen.slice(i, i + 3), reader.signal, visual));
-      const batches = await Promise.all(groups);
+      const batches = await Promise.race([Promise.all(groups), stopped]);
       signal.throwIfAborted();
       // If the metadata itself timed out we cannot know the full group.
-      if (reader.signal.aborted) return incomplete("timeout");
+      if (!batches || reader.signal.aborted) return incomplete("timeout");
       if (batches.includes(null)) return incomplete("catalogue");
       const rows = batches.flatMap(batch => batch ?? []);
       // Give every title one turn before starting its second or third image.
@@ -129,7 +135,7 @@ export async function compareResults(grid: Uint8Array, items: Item[], signal: Ab
         options?.progress(total - pending.size, total);
       }
     }
-    await Promise.all([compareNext(), compareNext(), compareNext()]);
+    await Promise.race([Promise.all([compareNext(), compareNext(), compareNext()]), stopped]);
     signal.throwIfAborted();
     if (unavailable || (!visual && pending.size)) return incomplete("unavailable");
     const count = new Set(refs.map(row => row.id)).size;

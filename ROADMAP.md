@@ -69,7 +69,7 @@ After a miss in **Saved** or **Popular**, choose **Check more stills** if extra 
 - [x] Compare different moments from two NASA TV launches and a gameplay clip. Both browsers matched 30 of 108 frames on the first check and 49 with extra stills. They missed 59, returned no wrong titles and declined all 108 trials with the right title absent.
 - [x] Verify **Resume check** on mobile and desktop when a thumbnail takes longer than the deadline.
 - [x] Verify [interrupted downloads](#interrupted-downloads) on mobile and desktop.
-- [ ] Keep completed comparisons when a slow **Popular** list leaves less than 12 seconds for images. With a simulated 9.2-second list delay and one stalled image, both browsers lost 26 completed comparisons at the 20-second limit.
+- [ ] Review [Resume check after a slow Popular lookup](#slow-popular-lookups-in-review) on mobile and desktop.
 - [ ] Test on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Check remakes with similar artwork and interrupted downloads. Keep screenshot processing on the device.
 
 The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
@@ -107,6 +107,12 @@ Two simulated editions shared a still. In release `017adbb6`, losing the newer e
 **Release fdfe4417** · Desktop Chromium and mobile WebKit emulation passed the [browser tests](tests/screenshot-stills.cjs) on the live app with simulated accounts, catalogue responses and network failures. After a disconnect or a temporary server error, **Resume check** requested only the missing image. Scene kept the typed title, returned **No clear match** when the stills tied and made no library writes.
 
 If an image is gone, Scene offers title search. If the [catalogue response](tests/screenshot-frames.cjs) is incomplete, Scene keeps the same group and skips image downloads until you try again.
+
+### Slow Popular lookups (in review)
+
+In release `fdfe4417`, a simulated 9.2-second wait for **Popular** left less than 12 seconds for the images. When one download stalled, the overall 20-second timeout discarded 26 completed comparisons in both browsers.
+
+The draft gives the image check up to 12 seconds within the same 20-second limit. In desktop Chromium and mobile WebKit emulation, **Resume check** requested the one missing image without repeating the Popular or gallery requests. Both editions shared that still, so Scene showed **No clear match**. The [slow connection test](tests/screenshot-stills.cjs) also covers a 12-second delay before the list arrives.
 
 <details>
 <summary>Reproduce the screenshot checks and see media credits</summary>
