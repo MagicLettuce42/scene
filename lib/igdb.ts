@@ -113,13 +113,13 @@ export async function igdbFrames(ids: string[]): Promise<Record<string, string[]
   for (const row of rows) {
     const id = "igdb-" + row?.id;
     if (!ids.includes(id) || row.themes?.includes(42) || !Array.isArray(row.screenshots)) continue;
-    const shots: string[] = [];
+    const shots = new Set<string>();
     for (const shot of row.screenshots) {
       if (typeof shot?.image_id === "string" && /^[a-zA-Z0-9_]{1,100}$/.test(shot.image_id))
-        shots.push("https://images.igdb.com/igdb/image/upload/t_screenshot_med/" + shot.image_id + ".jpg");
-      if (shots.length === 4) break;
+        shots.add("https://images.igdb.com/igdb/image/upload/t_screenshot_med/" + shot.image_id + ".jpg");
+      if (shots.size === 6) break;
     }
-    result[id] = shots;
+    result[id] = [...shots];
   }
   return result;
 }

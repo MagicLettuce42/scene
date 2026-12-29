@@ -23,10 +23,11 @@ async function run() {
         color:white; text-align:center; text-shadow:1px 1px 1px black; visibility:hidden }
       .zoom img { transform:scale(1.12) }
       .subtitles footer { visibility:visible }
+      .pillarbox img { width:80%; margin:auto }
       .letterbox img { height:78%; margin-top:6.18% }
     </style><img><footer>We should go back to the station.</footer>`);
     await page.addScriptTag({ content: "window.exports = {};\n" + fs.readFileSync(modulePath, "utf8") });
-    const counts = { resized:0, zoom:0, subtitles:0, letterbox:0 };
+    const counts = { resized:0, zoom:0, subtitles:0, letterbox:0, pillarbox:0 };
     const incorrect = [];
     for (const item of assets) {
       const file = "public" + (item.poster || item.image);

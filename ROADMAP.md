@@ -55,20 +55,36 @@ The original test used a saved 90-minute film with a 25-hour-old Netflix listing
 
 [Image search](https://github.com/MagicLettuce42/scene/pull/30) and [Saved and Popular comparisons](https://github.com/MagicLettuce42/scene/pull/31) shipped on mobile and desktop. Confirmed text searches the wider catalogue. Visual comparison checks up to nine supported titles at a time, with up to three images per title. Screenshots stay on the device.
 
-The [two-film test](tests/screenshot-open-films.cjs) used three reference stills per film and seven unrelated titles. A nearby frame often worked. A different shot from the same film failed every time.
+### In review · More reliable visual matches
 
-| Browser | Nearby frames matched | Different shots matched | Misses | Wrong titles |
+After a miss in **Saved** or **Popular**, choose **Check more stills** if extra images are available. This checks up to three more images per title from the same group. **More saved** and **More popular** move to the next group. Both actions leave the title field editable.
+
+- [x] Compare six references against the original three without increasing the [per-action limits](lib/screenshot-compare.ts). Each check fetches up to 27 thumbnails with three simultaneous downloads. The optional second check reuses catalogue URLs and keeps the first comparisons, so overlapping editions can still produce **No clear match**.
+- [x] Check the positions of light and dark areas before accepting a colour match. This rejected an incorrect match between two dark scenes when the right film was absent. Trim narrow black bars at the sides of a screenshot.
+- [ ] Repeat on a physical iPhone. Measure time from tapping to results on mobile data and Wi-Fi. Try additional TV scenes and gameplay from different moments, especially remakes with similar artwork. Keep screenshot processing on the device.
+
+The [two-film test](tests/screenshot-open-films.cjs) still uses the same 24 test frames and seven unrelated titles. A second check recovered one shot from *Sintel* that was far from the original references. It was only half a second from one new reference. **Most different shots still go unidentified.**
+
+| Browser and references per film | Nearby frames matched | Different shots matched | Misses | Wrong titles |
 | --- | ---: | ---: | ---: | ---: |
-| Chromium | 12/12 | 0/12 | 12 | 0 |
-| WebKit | 11/12 | 0/12 | 13 | 0 |
+| Chromium · 3 | 12/12 | 0/12 | 12 | 0 |
+| Chromium · up to 6 | 12/12 | 1/12 | 11 | 0 |
+| WebKit · 3 | 11/12 | 0/12 | 13 | 0 |
+| WebKit · up to 6 | 11/12 | 1/12 | 12 | 0 |
 
-- [ ] Repeat on a physical iPhone and desktop with rights-cleared TV scenes, gameplay, genuine remake pairs and titles missing from the candidate list. Record wrong answers, misses and time to result separately.
-- [ ] Compare a larger set of reference stills against the same test cases. Expand only if more distinct shots match without increasing wrong answers or exceeding the current [request limits](lib/screenshot-compare.ts). Keep **No clear match** and editable title search. Cloud image processing remains outside this plan.
+Both browsers declined all 24 absent-title cases and 24 simulated ties. Across the other 95 detailed frames, matches rose from 9 to 44 with no wrong titles. That set includes consecutive frames and title cards. The test excluded 38 low-detail frames from that count.
+
+The [capture checks](tests/screenshot-captures.cjs) use smaller JPEG references of the same images. Each browser improved from 21/28 to 28/28 with no wrong titles. The seven recovered images had black bars at the sides. Each browser also declined 28 absent-title cases and 28 ties.
+
+| Browser | TV | Gameplay | Original and remake covers | Misses | Median / 95th percentile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop Chromium | 8/8 | 12/12 | 8/8 | 0 | 7 / 13 ms |
+| Mobile WebKit simulation | 8/8 | 12/12 | 8/8 | 0 | 9 / 17 ms |
+
+Timings cover local decoding and comparison with seven prepared thumbnails in one run. They exclude downloads, text recognition and UI time. In the separate Chromium artwork test, matches with side bars rose from 7/75 to 74/75. The previous four variations stayed at 297/300. No wrong titles were returned.
 
 <details>
 <summary>Reproduce the screenshot checks and see media credits</summary>
-
-Both browsers declined all 24 absent-title cases and all 24 simulated ties. The separate Chromium artwork check covered 75 titles under four transformations. It returned 297 correct matches, three misses and no wrong titles.
 
 Run [the artwork checks](tests/screenshot-match.cjs) and [the variation checks](tests/screenshot-variations.cjs) with the same compiled CommonJS fixture directory as the browser suite. Include `lib/screenshot-compare.ts`, `app/api/search/frames/route.ts` and `app/api/search/popular/route.ts` in the compilation. When new posters or game art arrive, run `node scripts/index-screenshots.cjs <fixture-directory>` from the project root and recompile before testing. [Provider checks](tests/screenshot-frames.cjs) and [browser checks](tests/screenshot-search.cjs) use fixture accounts and provider responses. Run [the stills flow](tests/screenshot-stills.cjs) with `SCENE_TEST_WEBKIT=1` to include mobile WebKit.
 
@@ -80,6 +96,13 @@ ffmpeg -i frames/trailer_400p.ogg -vf "fps=2,scale=384:-2" -start_number 0 -q:v 
 ffmpeg -i frames/sintel_trailer-480p.mp4 -vf "fps=2,scale=384:-2" -start_number 0 -q:v 2 frames/sintel/%03d.jpg
 SCENE_TEST_WEBKIT=1 node tests/screenshot-open-films.cjs "$QA" frames
 ```
+
+For the capture checks, save the linked original images under the following paths. Run `SCENE_TEST_WEBKIT=1 node tests/screenshot-captures.cjs "$QA" frames`. The test resizes, pads, crops and recompresses them in memory. It also uses the two existing *Resident Evil 4* covers.
+
+- `frames/tv/0.jpg` and `frames/tv/1.jpg` · NASA TV [STS-119](https://commons.wikimedia.org/wiki/File:STS-119-2009-03-18-S6-truss-segment-robotic-arm-handover.jpg) and [press conference](https://commons.wikimedia.org/wiki/File:Felisa_Wolfe-Simon.jpg), public domain.
+- `frames/games/0.png` · [SuperTuxKart in-race](https://commons.wikimedia.org/wiki/File:SuperTuxKart_in-race_%282018%29.png), QwertyChouskie, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- `frames/games/1.jpg` · [0 A.D. Alpha 23](https://commons.wikimedia.org/wiki/File:0ad-alpha23.jpg), Wildfire Games, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- `frames/games/2.jpg` · [SuperTuxKart 0.9](https://commons.wikimedia.org/wiki/File:Supertuxkart-0.9-screenshot-2.jpg), SuperTuxKart development team, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 Preview frame sources include [Dune via T3](https://www.t3.com/active/outdoors/did-the-water-from-air-clothes-of-dune-just-become-a-reality), [Severance via Architectural Digest](https://www.admagazine.com/articulos/severance-convierte-una-oficina-en-un-cuarto-de-miedo-con-su-diseno-de-set) and [Cyberpunk 2077 via NoobFeed](https://www.noobfeed.com/articles/geforce-rtx-5080-performance-cyberpunk-2077-path-tracing-dlss-4-tested).
 

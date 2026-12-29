@@ -5,7 +5,7 @@ import { Check, ChevronDown, CircleCheck, CircleHelp, Film, Gamepad2, ImagePlus,
   LockKeyhole, Monitor, ScanLine, Search, SearchX, X } from "lucide-react";
 import { artworkIndex, compareFrames, readFrame, type FrameResult } from "../../lib/screenshot-match";
 import { artwork, builtIn, popularCandidates, format, metadata, samples, searchByName, type Item } from "../../lib/screenshot-catalogue";
-import { batchSize, compareResults, hasDetail } from "../../lib/screenshot-compare";
+import { batchSize, compareResults, hasDetail, type StillsReview } from "../../lib/screenshot-compare";
 import { onSessionBoundaryChange } from "../../lib/auth/session-boundary";
 
 type Pool = "saved" | "popular";
@@ -21,6 +21,7 @@ type Scan = {
   popularItems?: Item[];
   offsets?: Partial<Record<Pool, number>>;
   compared?: Pool;
+  review?: { pool: Pool; group: Item[]; stills: StillsReview };
 };
 type Props = { library: Item[]; gaming: boolean; actions: (item: Item) => ReactNode; close: () => void };
 const icons = [Film, Monitor, Gamepad2];
@@ -112,9 +113,10 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
   async function search() {
     if (busy || query.trim().length < 2) return;
     const controller = start("Searching Scene…");
+    const current = { ...scan, review: undefined };
     const timer = setTimeout(() => {
       if (controller.signal.aborted) return;
-      controller.abort(); setBusy(""); setScan({ ...scan, notice: "Search timed out. Try again." });
+      controller.abort(); setBusy(""); setScan({ ...current, notice: "Search timed out. Try again." });
     }, 20000);
     try {
       const result = await searchByName(query, gaming, controller.signal);
@@ -124,15 +126,15 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       const reference = comparison?.reference;
       if (controller.signal.aborted) return;
       if (reference) select(Math.max(0, result.items.findIndex(t => t.id === reference.id)));
-      setScan({ ...scan, ...result, reference, compared: undefined });
+      setScan({ ...current, ...result, reference, compared: undefined });
     } catch {
-      if (!controller.signal.aborted) setScan({ ...scan, notice: "Search is unavailable. Check your connection and try again." });
+      if (!controller.signal.aborted) setScan({ ...current, notice: "Search is unavailable. Check your connection and try again." });
     } finally {
       clearTimeout(timer);
       if (!controller.signal.aborted) setBusy("");
     }
   }
-  async function checkStills(pool: Pool) {
+  async function checkStills(pool: Pool, review?: Scan["review"]) {
     if (!scan.grid || !scan.src) return;
     const controller = start("Finding stills…");
     const { signal } = controller;
@@ -146,10 +148,10 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       const items = pool === "saved" ? library : scan.popularItems ?? await popularCandidates(gaming, signal);
       if (signal.aborted) return;
       const offset = scan.offsets?.[pool] ?? 0;
-      const group = items.slice(offset, offset + batchSize);
+      const group = review?.group ?? items.slice(offset, offset + batchSize);
       setBusy("Comparing stills…");
-      const { reference, count } = await compareResults(scan.grid, group, signal, {
-        mode: "stills",
+      const { reference, count, more: stills, added } = await compareResults(scan.grid, group, signal, {
+        mode: "stills", review: review?.stills,
         progress(finished, total) {
           if (!signal.aborted) report({ finished, total });
         },
@@ -161,10 +163,12 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
       const summary = count + " " + label + (count === 1 ? " title" : " titles");
       setScan({ ...scan, reference, items: found ? [found] : undefined,
         popularItems: pool === "popular" ? items : scan.popularItems,
-        offsets: { ...scan.offsets, [pool]: count && more ? offset + group.length : 0 },
+        review: stills ? { pool, group, stills } : review && !added ? review : undefined,
+        offsets: review ? scan.offsets : { ...scan.offsets, [pool]: count && more ? offset + group.length : 0 },
         compared: pool,
         notice: !count ? "No stills were available. Try again or search by title." :
-          found ? undefined : "No clear match among " + summary + "." +
+          review && !added ? "Couldn’t load more stills. Try again or search by title." :
+          found ? undefined : "Checked " + summary + (review ? ", including extra stills." : ".") +
             (count < group.length ? " Some stills were unavailable." : ""),
       });
     } catch {
@@ -176,11 +180,18 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
   }
 
   function edit() {
-    setScan({ ...scan, reference: null, items: undefined, compared: undefined, notice: undefined });
+    setScan({ ...scan, reference: null, items: undefined, compared: undefined, review: undefined, notice: undefined });
     select(0); toggleCompare(false);
   }
+  const review = scan.review;
   const stillOptions = scan.grid && hasDetail(scan.grid) && <div className="ss-stills">
-    <h4>Compare without a title</h4>
+    {review && <>
+      <button type="button" className="ss-more-stills" onClick={() => void checkStills(review.pool, review)}>
+        <ScanLine size={17}/>Check more stills
+      </button>
+      <small>Try up to 3 more shots per title in this group.</small>
+    </>}
+    <h4>{review ? "Or check other titles" : "Compare without a title"}</h4>
     <div>
       {library.length > 0 && <button type="button" onClick={() => void checkStills("saved")}>
         <Library size={17}/>{scan.offsets?.saved ? "More saved" : "Saved"}
@@ -189,7 +200,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
         <TrendingUp size={17}/>{scan.offsets?.popular ? "More popular" : "Popular"}
       </button>
     </div>
-    <small>Works best with a similar shot. Scene fetches stills for up to {batchSize} titles by catalogue ID.</small>
+    {!review && <small>Works best with a similar shot. Scene fetches stills for up to {batchSize} titles by catalogue ID.</small>}
   </div>;
   const pick = () => input.current?.click();
   const name = scan.sample ? scan.sample + " sample" : "Your screenshot";
@@ -248,7 +259,7 @@ export default function ScreenshotFinder({ library, gaming, actions, close }: Pr
           <div className="ss-actions">{actions(match)}</div>
           <button type="button" className="ss-edit" onClick={edit}>Search another title</button>
         </div> : scan.src ? <form className="ss-review" onSubmit={e => { e.preventDefault(); void search(); }}>
-          <h3><SearchX size={22}/>{scan.items ? "No results for that title" : scan.hints?.length ? "Check the title" : "No clear match"}</h3>
+          <h3><SearchX size={22}/>{scan.items ? "No results for that title" : scan.hints?.length && !scan.compared ? "Check the title" : "No clear match"}</h3>
           {scan.notice && <p role="status">{scan.notice}</p>}
           {!scan.hints?.length && stillOptions}
           <p>{scan.hints?.length ? "Review the suggestion and remove any private text before searching." :

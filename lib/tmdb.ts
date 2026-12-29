@@ -897,13 +897,13 @@ export async function tmdbFrames(id: string): Promise<string[]> {
   if (!match || !hasTMDB()) return [];
   const data = await tmdb(match[1] + "/" + match[2], { append_to_response: "images", include_image_language: "null,en" });
   if (!data || data.adult || data.id !== Number(match[2])) return [];
-  const stills: string[] = [];
+  const stills = new Set<string>();
   for (const row of (Array.isArray(data.images?.backdrops) ? data.images.backdrops : [])) {
     if (typeof row?.file_path === "string" && /^\/[a-zA-Z0-9_-]{1,110}\.jpg$/.test(row.file_path))
-      stills.push("https://image.tmdb.org/t/p/w300" + row.file_path);
-    if (stills.length === 4) break;
+      stills.add("https://image.tmdb.org/t/p/w300" + row.file_path);
+    if (stills.size === 6) break;
   }
-  return stills;
+  return [...stills];
 }
 
 // Weekly candidates for a member-initiated still comparison. This is a single
