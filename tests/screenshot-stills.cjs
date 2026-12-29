@@ -35,6 +35,7 @@ async function test(engine) {
     }
     const refImage = "public/branding/screening-room.webp";
     const frameUrl = "https://image.tmdb.org/t/p/w300/";
+    const sharedFile = "tmdb-movie-102-0-reference.jpg";
     const groups = [], feeds = [];
     const downloads = [];
     let offline = false, extended = false, failExtra = false, sharedSource = false;
@@ -48,7 +49,8 @@ async function test(engine) {
       assert.equal(params.get("region"), "GB");
       assert.equal(r.request().method(), "GET");
       const films = Array.from({ length:10 }, (_,i) => ({
-        ...titles[0], id:"tmdb-movie-" + (100+i), kind:"movie", poster:null, backdrop:null,
+        ...titles[0], id:"tmdb-movie-" + (100+i), kind:"movie", backdrop:null,
+        poster:sharedSource && i===3 ? "https://image.tmdb.org/t/p/w500/" + sharedFile : null,
         name:i===1 || i===2 ? "QA Editions" : "Candidate " + i, year:i===1 ? 1980 : 2020,
       }));
       return r.fulfill({json:{ titles:films, games:[{id:"igdb-77", name:"QA Game", image:""}] }});
@@ -76,7 +78,10 @@ async function test(engine) {
           frames[id] = Array.from({length:6}, (_,i) => frameUrl + id + "-" + i + "-other.jpg");
           // The same URL appears in the first and sixth slots of two
           // different metadata batches. Neither edition should win.
-          if (shared) frames[id][id === "tmdb-movie-101" ? 0 : 5] = frameUrl + "tmdb-movie-102-0-reference.jpg";
+          if (shared) frames[id][id === "tmdb-movie-101" ? 0 : 5] = frameUrl + sharedFile;
+          // The third title uses a different size of the same file as its
+          // poster, after five stills. It belongs in the first choice too.
+          if (id === "tmdb-movie-103") frames[id].pop();
         }
         frames[id].splice(1,0,frames[id][0],"https://bad.invalid/extra.jpg");
       }
@@ -94,7 +99,7 @@ async function test(engine) {
         await new Promise(resolve => setTimeout(resolve,13000));
         return r.abort().catch(() => {});
       }
-      if (r.request().url().endsWith("tmdb-movie-102-0-reference.jpg")) {
+      if (r.request().url().endsWith(sharedFile)) {
         if (interruption === "disconnect") return r.abort("connectionreset");
         if (interruption === "gone") return r.fulfill({status:404, headers:{"Access-Control-Allow-Origin":"*"}});
       }
@@ -125,7 +130,7 @@ async function test(engine) {
     extended = true;
     downloads.length = 0;
     // One title would appear to win outright if the check ignored its slow rival.
-    if (slow) hold = "tmdb-movie-102-0-reference.jpg";
+    if (slow) hold = sharedFile;
     await button("Popular");
     const resume = async (suffix, message, matched = false) => {
       await panel.getByRole("heading",{name:"Check paused"}).waitFor();
@@ -143,7 +148,7 @@ async function test(engine) {
       assert(downloads.at(-1).endsWith(suffix));
       assert(downloads.slice(0,before).includes(downloads.at(-1)));
     };
-    if (slow) await resume("tmdb-movie-102-0-reference.jpg","Checked 9 popular titles.");
+    if (slow) await resume(sharedFile,"Checked 9 popular titles.");
     await panel.getByText("Checked 9 popular titles.").waitFor();
     await panel.getByRole("heading",{name:"No clear match"}).waitFor();
     assert.equal(downloads.length,slow ? 28 : 27);
@@ -198,7 +203,7 @@ async function test(engine) {
     await panel.getByText(/The download stopped/).waitFor();
     assert.equal(downloads.length,27);
     interruption = "";
-    await resume("tmdb-movie-102-0-reference.jpg","Checked 9 popular titles.");
+    await resume(sharedFile,"Checked 9 popular titles.");
     await panel.getByRole("heading",{name:"No clear match"}).waitFor();
     await button("Saved");
     await extra.waitFor();
@@ -226,13 +231,13 @@ async function test(engine) {
       await enter();
       downloads.length = 0;
       slowFeed = true;
-      hold = "tmdb-movie-102-0-reference.jpg";
+      hold = sharedFile;
       const before = groups.length;
       await button("Popular");
       await panel.getByRole("heading",{name:"Check paused"}).waitFor({timeout:22500});
       slowFeed = false;
       assert.equal(downloads.length,27);
-      await resume("tmdb-movie-102-0-reference.jpg","Checked 9 popular titles.");
+      await resume(sharedFile,"Checked 9 popular titles.");
       await panel.getByRole("heading",{name:"No clear match"}).waitFor();
       assert.equal(groups.length,before+3);
       assert.deepEqual(feeds,["1","1"]);
@@ -247,16 +252,18 @@ async function test(engine) {
     await panel.getByText(/The download stopped/).waitFor();
     assert.equal(await choices.count(),0);
     interruption = "";
-    await resume("tmdb-movie-102-0-reference.jpg","These titles share the same image. Choose one to check its details.");
+    await resume(sharedFile,"These titles share the same image. Choose one to check its details.");
     await choices.waitFor();
     assert.equal(await panel.locator(".ss-found").count(),0);
-    assert.equal(await choices.getByRole("button").count(),2);
+    assert.equal(await choices.getByRole("button").count(),3);
+    await choices.getByRole("button",{name:/Candidate 3/}).waitFor();
     assert.equal(downloads.length,28);
     const beforeExtra = groups.length;
     await extra.click();
     await choices.waitFor();
-    assert.equal(downloads.length,54); // 27 first, one retry, 26 additional.
-    assert.equal(new Set(downloads).size,53);
+    assert.equal(downloads.length,53); // 27 first, one retry, 25 additional.
+    assert.equal(new Set(downloads).size,52);
+    assert.deepEqual(downloads.filter(url => url.endsWith(sharedFile)),[frameUrl + sharedFile,frameUrl + sharedFile]);
     assert.equal(groups.length,beforeExtra);
     assert.equal(await query.inputValue(),"Unconfirmed title");
     for (const width of [320,390,768,1380]) {
